@@ -56,16 +56,34 @@ module Ledger
                 result = write(&)
                 raise Sequel::Rollback if dry?
             end
+            record_session(result) unless dry?
             result
         end
 
         private
+
+        # The session that wrote, noted for the waker (docs/journal.md,
+        # section 8) outside the event: undo never takes it back. A
+        # failure here costs the record, never the committed write.
+        def record_session(result)
+            id = ENV["CLAUDE_CODE_SESSION_ID"].to_s
+            return if id.empty? || !@place
+
+            require "ledger/hooks/sessions"
+            row = { cwd: @place.delete_suffix("/.claude"),
+                    socket: ENV.fetch(Hooks::Sessions::SOCKET, nil),
+                    at: Write.now }
+            Hooks::Sessions.add(db, id, result.event[:ledger_id], row)
+        rescue StandardError
+            nil
+        end
 
         def db = @journal.db
         def dry? = @options.fetch(:dry)
 
         def write
             ledger = @journal.ledger(@address)
+            @place = ledger[:place]
             before = Snapshot.read(db, ledger[:id])
             change = handle(ledger)
             value = yield change

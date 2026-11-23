@@ -1500,7 +1500,13 @@ messaging socket's path (`CLAUDE_CODE_MESSAGING_SOCKET`; the token,
 `CLAUDE_CODE_MESSAGING_TOKEN`, is never read), its directory, and the
 live ledgers of that directory (the session's ledgers, section 7),
 which replace what it had; a directory without a ledger records
-nothing. `stamp` (Stop) records each turn's end. Registering both is
+nothing. A write that commits (`Write`, with `CLAUDE_CODE_SESSION_ID`
+set; never a dry run or a refusal) records the session too: the row
+upserted (socket as above, `cwd` the ledger's place without a trailing
+`/.claude`) and the ledger added to its links, the others kept, so a
+ledger opened after the session started is found by the waker. That
+record is outside the event's rows, so undo and restore never take it
+back, and an error writing it is swallowed after the commit. `stamp` (Stop) records each turn's end. Registering both is
 the user's (README, The waker).
 
 **The switch.** `ledger waker PATH on|off` and the switch in the

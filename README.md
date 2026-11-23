@@ -54,6 +54,10 @@ never 2, which would block the session.
 `rake check` checks the gems, the configuration, the external tools and
 the addresses; `rake help` lists every task.
 
+A session is recorded for the waker at session-start and at each `bin/ledger`
+write that commits made with `CLAUDE_CODE_SESSION_ID` set (a write adds its
+ledger to the session's links, never taking others away).
+
 `rake check:waker` (also run by `rake check`) reports, as `ok` or `warn` and
 never blocking, whether the waker can wake a session here: a
 `bin/ledger-waker` of this checkout running while a live ledger has the

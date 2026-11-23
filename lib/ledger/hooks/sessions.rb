@@ -42,10 +42,28 @@ module Ledger
                 db.transaction(mode: :immediate) { replace(db, id, row, ids) }
             end
 
-            # The session row upserted, its ledgers replaced by IDS.
-            def replace(db, id, row, ids)
+            # A committed write's record (Write): the session row upserted
+            # and LEDGER_ID added to its ledgers, the others kept; ROW holds
+            # the socket, cwd and at. Nothing without a sessions table.
+            def add(db, id, ledger_id, row)
+                return unless db.table_exists?(:sessions)
+
+                db.transaction(mode: :immediate) do
+                    upsert(db, id, row)
+                    db[:session_ledgers].insert_conflict.insert(
+                        session_id: id, ledger_id:
+                    )
+                end
+            end
+
+            def upsert(db, id, row)
                 db[:sessions].insert_conflict(target: :session_id, update: row)
                              .insert(session_id: id, **row)
+            end
+
+            # The session row upserted, its ledgers replaced by IDS.
+            def replace(db, id, row, ids)
+                upsert(db, id, row)
                 ledgers = db[:session_ledgers]
                 ledgers.where(session_id: id).delete
                 ledgers.import(%i[session_id ledger_id], ids.map { [id, it] })

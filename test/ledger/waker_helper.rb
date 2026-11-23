@@ -17,6 +17,8 @@ class WakerCase < JournalTest
     IDLE = Seen.new(field: "status", word: "idle", short: nil)
     DONE = Seen.new(field: "state", word: "done", short: "aaaa1111")
     BUSY = Seen.new(field: "status", word: "busy", short: nil)
+    SESSION_ENV = %w[CLAUDE_CODE_SESSION_ID
+                     CLAUDE_CODE_MESSAGING_SOCKET].freeze
     MINUTE = 60_000
     NOW = 1_800_000_000_000
     TEXT = "ledger: an entry from the user waits on #{ADDRESS}; " \
@@ -43,6 +45,9 @@ class WakerCase < JournalTest
 
     def setup
         super
+        # The running session's id would be recorded by every write.
+        @session_env = ENV.to_h.slice(*SESSION_ENV)
+        SESSION_ENV.each { ENV.delete(it) }
         # A short directory: a socket path has a length limit.
         @sockets = Dir.mktmpdir("lw", "/tmp")
         @server = UNIXServer.new(File.join(@sockets, "s.sock"))
@@ -52,6 +57,7 @@ class WakerCase < JournalTest
     end
 
     def teardown
+        SESSION_ENV.each { ENV[it] = @session_env[it] }
         @server.close
         FileUtils.rm_rf(@sockets)
         super
