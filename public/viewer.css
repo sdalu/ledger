@@ -1685,7 +1685,17 @@
         grid-column: 1 / -1;
         grid-row: 2;
         margin-block: var(--space-xs);
-        & button.a-expand { box-sizing: border-box; inline-size: 100%; block-size: auto; aspect-ratio: 3 / 2; }
+        /* a text thumbnail never wraps: without a column that may shrink,
+           its longest line sets the tile's width past the card's */
+        grid-template-columns: minmax(0, 1fr);
+        min-inline-size: 0;
+        /* the form's filled-button rule matches this button too: the
+           thumbnail keeps the page's ink and plain weight */
+        & button.a-expand {
+          box-sizing: border-box; inline-size: 100%; block-size: auto; aspect-ratio: 3 / 2;
+          color: var(--ink); font-weight: normal;
+          &:hover { filter: none; }
+        }
         & iframe { inline-size: 100%; block-size: 100%; transform: none; }
         & figcaption { max-inline-size: none; }
       }

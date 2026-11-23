@@ -7,9 +7,10 @@ require_relative "ledger_commands"
 
 # A ledger of one question with three options, for test/browser/
 # choices.cjs: O1 has its own picture and pictures on A and C, none on
-# B. Made by bin/ledger's words in the caller's journal, in one
-# transaction; the pictures are copies of the main fixture's SVGs under
-# names of their own, beside the ledger.
+# B; C's is a text figure wider than any option card. Made by
+# bin/ledger's words in the caller's journal, in one transaction; the
+# SVG pictures are copies of the main fixture's under names of their
+# own, beside the ledger.
 module ChoicesFixture
     GOAL = ["--goal", "an option shows what it does", "--title",
             "Options with pictures", "--short", "pictures per option",
@@ -23,8 +24,10 @@ module ChoicesFixture
     # [the picture's name, its source in the main fixture, its place].
     PICTURES = [["layout-before.svg", "reorder-before.svg", []],
                 ["layout-a.svg", "reorder-after.svg", ["--choice", "A"]],
-                ["layout-c.svg", "reorder-after.svg", ["--choice", "C"]]]
+                ["layout-c.txt", nil, ["--choice", "C"]]]
                .freeze
+    # A text figure that never wraps: each line wider than an option card.
+    WIDE = Array.new(8) { "│ #{"column " * 14}│" }.join("\n")
 
     def self.build(journal, address)
         run = lambda do |word, *args|
@@ -41,7 +44,11 @@ module ChoicesFixture
 
     def self.place(run, dir, name, source, flags)
         file = File.join(dir, name)
-        FileUtils.cp(File.join(BrowserFixture::MOCKUPS, source), file)
+        if source
+            FileUtils.cp(File.join(BrowserFixture::MOCKUPS, source), file)
+        else
+            File.write(file, WIDE)
+        end
         run.call("mockup", file, "--question", "O1", *flags)
     end
 end

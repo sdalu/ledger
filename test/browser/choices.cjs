@@ -1,7 +1,8 @@
 // choices.cjs -- the pictures of a question's options in a real browser:
 // run by test/browser_run.rb as `node choices.cjs PAGE_URL BROWSER`
 // against the ledger of test/support/choices_fixture.rb (O1 with options
-// A, B, C; its own picture, and pictures on A and C). Checked at 1280
+// A, B, C; its own picture, an SVG on A, a wide text figure on C), in
+// ink, not the colour of its background. Checked at 1280
 // and at 390 px: two thumbnails in the tiles of A and C and none in B's,
 // the question's own picture reading Before, a click opening the
 // picture in the expand pane, equal tile heights in a row. Prints one
@@ -33,7 +34,15 @@ const [url, which] = process.argv.slice(2);
   const wide = all[0].rect.top === all[1].rect.top;
   t('tiles of a row keep equal heights', !wide || all.every(c => Math.abs(c.rect.height - all[0].rect.height) < 1),
     JSON.stringify(all.map(c => c.rect.height)));
-  t('a thumbnail stays inside its tile', all.filter(c => c.shot).every(c => c.shot.left >= c.rect.left - 1 && c.shot.right <= c.rect.right + 1));
+  t('a thumbnail stays inside its tile', all.filter(c => c.shot).every(c => c.shot.left >= c.rect.left - 1 && c.shot.right <= c.rect.right + 1),
+    JSON.stringify(all.map(c => [c.option, c.rect.right, c.shot && c.shot.right])));
+  const ink = await p.evaluate(() => {
+    const b = document.querySelectorAll('#q-O1 .choice')[2].querySelector('button.a-expand');
+    const pre = b.querySelector('pre');
+    return { text: getComputedStyle(pre).color, back: getComputedStyle(pre).backgroundColor, button: getComputedStyle(b).backgroundColor };
+  });
+  t('a text thumbnail reads in ink, not the colour of its background',
+    !!ink.text && ink.text !== ink.back && ink.text !== ink.button, JSON.stringify(ink));
   const before = await p.evaluate(() => ({
     label: document.querySelector('#q-O1 .mock-label')?.textContent.trim(),
     own: document.querySelectorAll('#q-O1 .mock-strip:not(.choice *) button.a-expand').length }));
