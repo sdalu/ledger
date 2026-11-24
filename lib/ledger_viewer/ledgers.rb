@@ -3,6 +3,7 @@
 require "digest"
 
 require "ledger"
+require "ledger/abandon"
 require "ledger/read"
 require "ledger/waker"
 
@@ -11,13 +12,21 @@ require_relative "render/age"
 module LedgerViewer
     # The live ledgers of the journal, read afresh each time, and what a
     # page reads of one: its JSON v1 document (Ledger::Read). A closed
-    # ledger keeps its live one's address, so it has no id of its own in
-    # a URL and is not listed.
+    # ledger keeps its live one's address, so its URL id would name the
+    # live one: it is told by its row id, L<n> (`closed`, `find_closed`),
+    # never among `all`.
     class Ledgers
         # id: what names a ledger in a URL, the first ten hex digits of
         # sha1(address); path: its address; ledger_id: its row; version:
         # its last event, which moves whenever the ledger does.
         Entry = Data.define(:id, :path, :project, :ledger_id, :version)
+
+        # A closed ledger: its entry (id "L<n>"), when it closed (a Time)
+        # and whether it was abandoned rather than finished.
+        Closed = Data.define(:entry, :closed_at, :abandoned)
+
+        # What names a closed ledger in a URL.
+        CLOSED_ID = /\AL[1-9]\d*\z/
 
         attr_reader :journal
 
@@ -34,6 +43,32 @@ module LedgerViewer
         end
 
         def find(lid) = all.find { it.id == lid }
+
+        # Every closed ledger, the last closed first.
+        def closed
+            rows = closed_rows.order(Sequel.desc(:closed_at),
+                                     Sequel.desc(:id)).all
+            gone = Ledger::Abandon.ids(@journal.db, rows.map { it[:id] })
+            rows.map { closed_of(it, gone.include?(it[:id])) }
+        end
+
+        # The closed ledger LID (L<n>) names, or nil: a live ledger, a row
+        # the journal lacks and a name of another shape are not found.
+        def find_closed(lid)
+            return unless CLOSED_ID.match?(lid)
+
+            row = closed_rows.where(id: lid[1..].to_i).first or return
+            gone = Ledger::Abandon.abandoned?(@journal.db, row[:id])
+            closed_of(row, gone)
+        end
+
+        # The entry a page or a picture names by LID: a live ledger's
+        # URL id, or a closed one's L<n>; nil when none.
+        def locate(lid)
+            return find(lid) unless CLOSED_ID.match?(lid)
+
+            find_closed(lid)&.entry
+        end
 
         # The ledger's JSON v1 document, string keys. The private-use
         # characters that bracket an age are dropped from its texts here:
@@ -86,6 +121,20 @@ module LedgerViewer
         def self.url_id(address) = Digest::SHA1.hexdigest(address)[0, 10]
 
         private
+
+        def closed_rows
+            db = @journal.db
+            last = db[:events].where(ledger_id: Sequel[:ledgers][:id])
+                              .select { max(:id) }
+            db[:ledgers].exclude(closed_at: nil)
+                        .select_append(last.as(:version))
+        end
+
+        def closed_of(row, abandoned)
+            entry = entry(row).with(id: "L#{row[:id]}")
+            Closed.new(entry:, abandoned:,
+                       closed_at: Time.at(row[:closed_at] / 1000.0))
+        end
 
         def entry(row)
             address = Ledger::Address.new(place: row[:place],

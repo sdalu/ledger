@@ -1,5 +1,6 @@
 <h1>What waits on you</h1>
 <p class="queue-summary"><%= summary %></p>
+<p class="crumbs"><a href="/closed">Closed ledgers</a></p>
 <% if queue.empty? %><p class="queue-empty">Nothing waits on you.</p><% else %><ol class="queue"><%== queue.join %></ol><% end %>
 <div class="index-panels">
 <% unless theirs.empty? %><section class="theirs"><h2>The sessions' turn</h2><ul><%== theirs.join %></ul></section><% end %>

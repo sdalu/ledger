@@ -9,15 +9,25 @@ module LedgerViewer
         module Why
             # The ids that have a links page: a piece or a decision.
             STARTABLE = /\A[PX][1-9]\d*\z/
+            # A closed ledger's id (its row, L<n>): never a live ledger's,
+            # whose id is ten hex digits.
+            CLOSED = /\AL[1-9]\d*\z/
 
             module_function
 
-            def path(lid, id) = "/l/#{lid}/why/#{id}"
+            # The ledger's page: a live one's, or a closed one's.
+            def base(lid) = CLOSED.match?(lid) ? "/closed/#{lid}" : "/l/#{lid}"
 
-            # The ledger page's crumbs line, the ledger named after them.
+            def path(lid, id) = "#{base(lid)}/why/#{id}"
+
+            # The ledger page's crumbs line, the ledger named after them
+            # (a closed one's after the list of closed ledgers).
             def crumbs(lid, name)
-                ledger = %(<a href="/l/#{lid}">#{Text.escape(name)}</a>)
-                %(<p class="crumbs"><a href="/">All ledgers</a> / #{ledger}</p>)
+                ledger = %(<a href="#{base(lid)}">#{Text.escape(name)}</a>)
+                closed = ' / <a href="/closed">Closed ledgers</a>' if
+                    CLOSED.match?(lid)
+                %(<p class="crumbs"><a href="/">All ledgers</a>#{closed} / ) +
+                    "#{ledger}</p>"
             end
 
             # Where `id` stands on its ledger's page: a piece's card, a
@@ -26,7 +36,7 @@ module LedgerViewer
             def card(lid, id, decisions)
                 at = "piece-#{id}"
                 at = "dec-#{decisions.index(id)}" if id.start_with?("X")
-                "/l/#{lid}##{at}"
+                "#{base(lid)}##{at}"
             end
 
             # The icon beside an id chip that leads to its links page, the

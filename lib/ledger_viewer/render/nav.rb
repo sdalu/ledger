@@ -16,7 +16,10 @@ module LedgerViewer
             ICONS = { "Sent" => "send", "Being prepared" => "hourglass",
                       "Elsewhere" => "signpost" }.freeze
 
-            def initialize(kit)
+            # closed: a closed ledger's list, which holds no part of what
+            # waits, no inbox and no note.
+            def initialize(kit, closed: false)
+                @closed = closed
                 @scope = kit.scope
                 @reading = kit.reading
                 @lid = kit.lid
@@ -24,6 +27,8 @@ module LedgerViewer
             end
 
             def html
+                return elsewhere if @closed
+
                 [waiting, questions, flight, elsewhere].join
             end
 
@@ -94,11 +99,12 @@ module LedgerViewer
                       link("#criteria", "criteria", "Criteria not met",
                            @reading.unmet.length)
                   end),
-                 (if @reading.said_count.positive?
+                 (if @reading.said_count.positive? && !@closed
                       link("#inbox", "inbox", "Your messages",
                            @reading.said_count)
                   end),
-                 note, link("#record", "record", "On record", nil)].compact
+                 (note unless @closed),
+                 link("#record", "record", "On record", nil)].compact
             end
 
             def link(href, icon, text, count)

@@ -6,7 +6,8 @@ require "sesam/sinatra"
 module LedgerViewer
     # The viewer: /health open to anyone, the sign-in and invitation
     # pages, sesam's JSON routes, and behind the gate the index of the
-    # journal's live ledgers, a ledger's page and its pictures, drawn by
+    # journal's live ledgers, a ledger's page and its pictures, and the
+    # read-only pages of the closed ones, drawn by
     # Render. Pages and pictures carry their policy headers
     # (Headers). Errors are answers: show_exceptions and raise_errors
     # are off, 404 and 422 have pages, and a journal still busy after
@@ -18,7 +19,7 @@ module LedgerViewer
         PUBLIC = %w[/health /sign-in /invite /viewer.css].freeze
 
         register Sesam::Sinatra
-        register Sends, WakerSwitch, MockupFiles
+        register Sends, WakerSwitch, MockupFiles, ClosedPages
 
         set :root, File.expand_path("../..", __dir__)
         set :erb, escape_html: true

@@ -8,17 +8,21 @@ module LedgerViewer
     # /m/k/TOKEN/ID/NAME[/PATH] (MockupToken), for the frame of a mockup,
     # which sends no session. A Sinatra extension registered on Web.
     module MockupFiles
+        # What names a ledger in a path: a live one's id (ten hex digits)
+        # or a closed one's (L<n>, its row).
+        ID = "[0-9a-f]{10}|L[1-9]\\d*"
+
         # The path of a file under a key: the token, the ledger's id, the
         # rest.
-        KEYED = %r{\A/m/k/([^/]+)/([0-9a-f]{10})/(.+)\z}
+        KEYED = %r{\A/m/k/([^/]+)/(#{ID})/(.+)\z}
 
         def self.registered(app)
             app.helpers Helpers
-            app.get(%r{/m/([0-9a-f]{10})/(.+)}) do |lid, rest|
+            app.get(%r{/m/(#{ID})/(.+)}) do |lid, rest|
                 picture(lid, rest)
             end
             # A page swapped in by a live update carries a fresh key.
-            app.get(%r{/m/k/([^/]+)/([0-9a-f]{10})/(.+)}) do |_key, lid, rest|
+            app.get(%r{/m/k/([^/]+)/(#{ID})/(.+)}) do |_key, lid, rest|
                 picture(lid, rest)
             end
         end
@@ -43,7 +47,7 @@ module LedgerViewer
 
             # The file REST names under ledger LID, with the mockup policy.
             def picture(lid, rest)
-                entry = settings.ledgers.find(lid) or not_found
+                entry = settings.ledgers.locate(lid) or not_found
                 row = settings.ledgers.picture_at(entry, unquoted(rest)) or
                     not_found
                 headers Headers::MOCKUP

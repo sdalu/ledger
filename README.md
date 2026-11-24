@@ -646,6 +646,27 @@ or no longer served* with a link to *All ledgers*, or *Signed out* with
 a *Sign in* link. The status goes by itself once the page follows the
 ledger again. The user starts it; no hook does.
 
+**Closed ledgers.** The index head links to *Closed ledgers*, `/closed`:
+a table of every closed ledger, the last closed first, each row its
+`L<n>` and title (the last goal's, else the project's name), project,
+the day it closed (`2026-11-23`), *finished* or *abandoned* (told by the
+close's `--abandon`) and the criteria met, a link to its page. A closed
+ledger's page, `/closed/L<n>`, is the ledger page drawn read-only, under
+a banner *Closed DATE, finished* or *Closed DATE, abandoned*: its head,
+Goal, criteria not met, and the record of pieces and decisions, with the
+folds, the links (to `/closed/L<n>/why/…`, which is read-only too) and
+*Open in a new tab* as on a live page, and none of what writes: no form,
+no send, word, answer, comment, drop, close or abandon, no waker switch,
+batch switch or tray, no *Leave a note*, no inbox, no Waiting on you
+(`Mute` stands for the form builders, so no part can draw one). Its body
+carries `data-page="closed"`, which the page script gives no parts and
+never polls `/stamp` or `/events` for, nor fetches again to renew keys:
+the page stays as drawn. A closed ledger has no URL id of its own (it
+shares its address with the next live ledger there), hence the row id;
+the pictures of a closed ledger are served under the same signed keys as a
+live one's, `/m/k/TOKEN/L<n>/NAME`. Nothing is posted to a closed ledger:
+there is no route for it.
+
 A ledger page reads, top to bottom and in the tab order: crumbs, the
 title, the goal's short line, the next step (the id, then `Your word:
 TITLE`, the words as icons and in text), *Details* folded, the tiles
@@ -1099,8 +1120,12 @@ sesam's JSON routes. Behind the
 sign-in: `/` (the index), `/l/ID` (a ledger's page; ID is ten hex
 digits), `/l/ID/why/P<n>` or `/l/ID/why/X<n>` (the links page of a piece
 or a decision: what led to it, what it led to; an id the ledger does not
-hold is a 404), `/m/ID/NAME[/PATH]` and `/m/k/TOKEN/ID/NAME[/PATH]` (the
-pictures), `/stamp` and `/events`, and the POSTs `/l/ID/say`,
+hold is a 404), `/closed` (the closed ledgers, below), `/closed/L<n>` and
+`/closed/L<n>/why/P<n>` or `/closed/L<n>/why/X<n>` (a closed ledger's page
+and its links page; `L<n>` is its row id, and a live ledger's or one the
+journal lacks is a 404), `/m/ID/NAME[/PATH]` and
+`/m/k/TOKEN/ID/NAME[/PATH]` (the pictures; ID is a live ledger's or a
+closed one's `L<n>`), `/stamp` and `/events`, and the POSTs `/l/ID/say`,
 `/l/ID/say-all`, `/l/ID/say-batch` and `/l/ID/waker`. A browser
 navigating (a GET accepting HTML) without a session is sent to
 `/sign-in`; a program is refused. A request outside these is a 404 page,

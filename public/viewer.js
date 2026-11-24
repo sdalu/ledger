@@ -505,6 +505,9 @@
   // a changed ledger is pushed over /events; the poll stays as the fallback,
   // every 3 s while the stream is not open and every 30 s while it is
   const ledgerPage = document.body.dataset.page === 'ledger';
+  // a closed ledger's page, and the list of them, are read-only and never change:
+  // no stamp is polled, no stream opened, no page fetched again
+  const closedPage = document.body.dataset.page === 'closed';
   // a send in flight, or its own stamp not yet taken as the page's: the
   // user's own send is not a change to announce
   let sending = false;
@@ -988,7 +991,7 @@
     if (mine && fresh && !sending) renew(mine, fresh);
     renewing = false;
   };
-  setInterval(keepKeys, 5000);
+  if (!closedPage) setInterval(keepKeys, 5000);
   const changed = stamp => {
     if (sending || stamp.trim() === here) return;
     if (last) outside();
@@ -1862,7 +1865,7 @@
     } catch (e) {}
     setTimeout(poll, live ? 30000 : 3000);
   };
-  if (window.EventSource) {
+  if (window.EventSource && !closedPage) {
     // a stream down for 10 s is shown, quietly: a status in the head, no
     // focus; the poll carries on meanwhile. A failed connection closes the
     // source for good, so it is opened again after 2 s, doubling to 30 s,
@@ -1895,5 +1898,5 @@
     };
     open();
   }
-  setTimeout(poll, 3000);
+  if (!closedPage) setTimeout(poll, 3000);
 })();

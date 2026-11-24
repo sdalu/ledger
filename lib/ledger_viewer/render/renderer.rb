@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 require_relative "../links_graph"
+require_relative "closed_list"
+require_relative "closed_page"
 require_relative "helpers"
 require_relative "index"
 require_relative "notices"
@@ -46,16 +48,36 @@ module LedgerViewer
                 @index.html(entries, readings, Stamp.of(entries))
             end
 
+            # The page listing the closed ledgers, newest first.
+            def closed_index
+                closed = @ledgers.closed
+                readings = closed.to_h do |one|
+                    [one.entry.id, @ledgers.read(one.entry)]
+                end
+                ClosedList.new(@scope, @page).html(closed, readings)
+            end
+
+            # The read-only page of the closed ledger `closed`
+            # (Ledgers::Closed).
+            def closed_ledger(closed, token)
+                entry = closed.entry
+                @ledger.read_only(closed).html(entry, @ledgers.read(entry), "",
+                                               token)
+            end
+
             # The links page of piece or decision `id` of the ledger
             # `entry`: what led to it, what it led to (LinksGraph). Raises
-            # LinksGraph::Error when the ledger has no such item.
-            def links(entry, id)
+            # LinksGraph::Error when the ledger has no such item. A closed
+            # ledger's (`closed`) is read-only like its page.
+            def links(entry, id, closed: false)
                 name = Helpers.project_name(entry.project, entry.path)
                 locals = links_locals(entry, id, @ledgers.read(entry), name)
                 body = @views.render("ledger/links", @scope, locals)
+                look = if closed then { closed: true, stamp: "" }
+                       else { links: true, stamp: Stamp.of(@ledgers.all) }
+                       end
                 @page.html(title: "Why #{id} — #{name}", body:,
-                           stamp: Stamp.of(@ledgers.all),
-                           styles: [@links_css], links: true)
+                           styles: [@links_css], **look)
             end
 
             # The page that says a send was refused, or was not taken

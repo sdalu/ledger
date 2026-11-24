@@ -160,6 +160,18 @@
     font-size: var(--text-xs);
     color: var(--muted);
   }
+  /* what a closed ledger's page says first: when it closed and how; the
+     word says it, the edge colour only echoes it */
+  .closed-banner {
+    margin-block: 0 var(--space-m);
+    padding: var(--space-xs) var(--space-s);
+    border: 1px solid var(--rule);
+    border-inline-start: 4px solid var(--ok);
+    border-radius: var(--radius);
+    background: var(--panel);
+    font-weight: 600;
+    &.is-abandoned { border-inline-start-color: var(--fail); }
+  }
   .live-note {
     margin-block-start: var(--space-xl);
     padding-block-start: var(--space-m);

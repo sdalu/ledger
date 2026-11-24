@@ -30,6 +30,8 @@ module LedgerViewer
         # Waiting on you, the list beside the page, the goal, the note,
         # Sent and Being prepared) ends where the section of unfinished
         # pieces opens; what follows is the rest, which closes the page.
+        # A closed ledger's page is a ClosedPage, which leaves out every
+        # part that writes.
         class LedgerPage
             CRUMBS = '<p class="crumbs"><a href="/">All ledgers</a></p>'
             NOTE = "A note to the session working on this ledger"
@@ -41,33 +43,45 @@ module LedgerViewer
                 @scope = scope
                 @page = page
                 @ledgers = ledgers
-                @secret = config.session_secret
+                @config = config
             end
 
             # The page of the ledger `entry`, its document `data`.
             def html(entry, data, stamp, token)
-                wrap(entry, body(entry, Reading.new(data), token).join, stamp)
+                body = body(entry, Reading.new(data), token)
+                name = Helpers.project_name(entry.project, entry.path)
+                @page.html(title: "Ledger #{name}", body: body.join, stamp:,
+                           **look)
+            end
+
+            # The same page of the closed ledger `closed` (a
+            # Ledgers::Closed), read-only: a ClosedPage.
+            def read_only(closed)
+                ClosedPage.new(@scope, @page, @ledgers, @config, closed)
             end
 
             private
 
-            def wrap(entry, body, stamp)
-                name = Helpers.project_name(entry.project, entry.path)
-                @page.html(title: "Ledger #{name}", body:, stamp:, skip: true,
-                           ledger: true)
-            end
+            # The page's look: Page#html's keywords.
+            def look = { skip: true, ledger: true }
 
             # [the top half of the body, the rest of it].
             def body(entry, reading, token)
                 kit = kit(entry, reading, token)
+                switch, kept = waker(kit, entry, token)
+                head = Head.new(kit, entry, switch, **kept)
+                [top(entry) + head.html + layout(kit, token), rest(kit)]
+            end
+
+            # What opens the page, above its head.
+            def top(_entry) = CRUMBS
+
+            # The waker's part of the head: [its switch, its keywords].
+            def waker(kit, entry, token)
                 waking = @ledgers.waker(entry)
                 switch = Waker.new(kit.scope, kit.lid, token)
-                head = Head.new(kit, entry, switch.html(waking),
-                                on: waking.on,
-                                unread: switch.unread(waking,
-                                                      kit.reading.unread))
-                top = CRUMBS + head.html + layout(kit, token)
-                [top, rest(kit)]
+                unread = switch.unread(waking, kit.reading.unread)
+                [switch.html(waking), { on: waking.on, unread: }]
             end
 
             # What follows Being prepared: the unfinished pieces and the
@@ -83,11 +97,14 @@ module LedgerViewer
                 goals = Goals.new(kit.scope, kit.blocks, kit.lid)
                 kit.scope.partial(
                     "ledger/layout",
-                    { lid: kit.lid, waiting:, below:, nav: Nav.new(kit).html,
+                    { lid: kit.lid, waiting:, below:, nav: nav(kit),
                       note: note(kit), goals: goals.html(kit.reading.goals),
                       criteria: criteria(kit) }
                 )
             end
+
+            # The list beside the page.
+            def nav(kit) = Nav.new(kit).html
 
             # The criteria not met, under the Goal; none once nothing
             # remains, when the page says what closes the ledger instead.
@@ -95,6 +112,7 @@ module LedgerViewer
                 kit.reading.settled? ? "" : Unmet.new(kit).html
             end
 
+            # [Waiting on you, what is drawn below it].
             def sections(kit, token)
                 next_waiting = NextWaiting.new(kit.scope, kit.reading)
                 cards = Cards.new(kit, next_waiting)
@@ -123,7 +141,7 @@ module LedgerViewer
             # for this ledger and an hour, which a frame without a session
             # needs. A page swapped in later carries a fresh one.
             def files_path(lid)
-                "/m/k/#{MockupToken.issue(@secret, lid)}/#{lid}"
+                "/m/k/#{MockupToken.issue(@config.session_secret, lid)}/#{lid}"
             end
 
             # The builders of the page's forms: answers, words, pictures.

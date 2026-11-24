@@ -1,0 +1,7 @@
+<%# <%== carries the rows built by ClosedList, each with its own escaping. %>
+<p class="crumbs"><a href="/">All ledgers</a></p>
+<h1>Closed ledgers</h1>
+<div class="index-panels">
+<section class="ledgers"><h2>Closed, newest first</h2>
+<% if rows.empty? %><p>No closed ledger in the journal.</p><% else %><table><thead><tr><th scope="col">Ledger</th><th scope="col">Project</th><th scope="col">Closed</th><th scope="col">How</th><th scope="col">Criteria met</th></tr></thead><tbody><%== rows.join %></tbody></table><% end %>
+</section></div>

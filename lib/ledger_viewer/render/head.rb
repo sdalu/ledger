@@ -19,6 +19,8 @@ module LedgerViewer
             # begin: the page already names its ledger.
             TITLE_HEAD = /\AStatus \(.*?\) — (?=criteria \d)/
 
+            # on: whether the waker is on, nil on a closed ledger, whose
+            # head offers nothing to do.
             def initialize(kit, entry, waker, on:, unread: "")
                 @scope = kit.scope
                 @reading = kit.reading
@@ -28,6 +30,7 @@ module LedgerViewer
                 @waker = waker
                 @on = on
                 @unread = unread
+                @live = !on.nil?
             end
 
             def html
@@ -39,20 +42,27 @@ module LedgerViewer
             def locals
                 data = @reading
                 path = @entry.path
-                { lid: @lid, nxt: next_step, tiles:, close: @word.close(data),
-                  abandon: @word.abandon(data), short:, view:,
-                  waker: @waker, unread: @unread,
-                  waking: "waker #{@on ? "on" : "off"}",
+                { lid: @lid, nxt: next_step, tiles:, note: @live,
+                  close: @word.close(data), abandon: @word.abandon(data),
+                  short:, view:, waker: @waker, unread: @unread, waking:,
                   path: Clock.short(path), status: untitled,
                   name: Helpers.project_name(@entry.project, path),
                   updated: Clock.updated(data.updated),
                   changed: Helpers.when_text(data.updated) }
             end
 
+            # What the Details fold's summary says: the waker's state, or
+            # that the ledger is closed, which no waker serves.
+            def waking
+                return "closed" unless @live
+
+                "waker #{@on ? "on" : "off"}"
+            end
+
             # The order and filter of Waiting on you, when something
             # waits to be ordered or filtered; "" otherwise.
             def view
-                return "" if @reading.waiting_on_you.empty?
+                return "" if @reading.waiting_on_you.empty? || !@live
 
                 @scope.partial("ledger/waiting_view")
             end
@@ -113,7 +123,8 @@ module LedgerViewer
             def tiles
                 figures = @reading.figures
                 @scope.partial("ledger/tiles", lid: @lid, c: figures,
-                                               asked: asked(figures))
+                                               asked: asked(figures),
+                                               waiting: @live)
             end
 
             # The Waiting-on-you tile's line: how long, and what is not

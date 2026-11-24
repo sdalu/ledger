@@ -34,6 +34,7 @@ require "ledger_viewer"
 require_relative "support/browser_fixture"
 require_relative "support/builds_fixture"
 require_relative "support/choices_fixture"
+require_relative "support/closed_fixture"
 require_relative "support/gates_fixture"
 require_relative "support/groups_fixture"
 require_relative "support/live_fixture"
@@ -210,6 +211,7 @@ module BrowserRun
                ["ties", TiesFixture, "ties.cjs"],
                ["meters", MetersFixture, "meters.cjs"],
                ["gates", GatesFixture, "gates.cjs"],
+               ["closed", ClosedFixture, "closed.cjs"],
                ["risk", RiskFixture, "risk.cjs"],
                ["builds", BuildsFixture, "builds.cjs"],
                ["live", LiveFixture, "live.cjs"]].freeze

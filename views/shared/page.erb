@@ -8,11 +8,11 @@
 <% styles.each do |style| %><style><%== style %></style>
 <% end %>
 </head>
-<body data-stamp="<%= stamp %>"<% if ledger %> data-page="ledger"<% end %><% if index %> data-page="index"<% end %><% if links %> data-page="links"<% end %>>
+<body data-stamp="<%= stamp %>"<% if ledger %> data-page="ledger"<% end %><% if index %> data-page="index"<% end %><% if links %> data-page="links"<% end %><% if closed %> data-page="closed"<% end %>>
 <% if skip %><a class="skip-link" href="#waiting">Skip to waiting work</a><% end %>
 <main>
 <%== body %>
-<p class="live-note">Rebuilt from the journal on every request; a change made elsewhere updates the changed parts in place, and a part you hold says so and waits for you. What you send goes to the ledger's inbox, never into the ledger: its session files it there.</p>
+<% if closed %><p class="live-note">Closed ledgers are read-only: nothing is sent from these pages, and they do not change.</p><% else %><p class="live-note">Rebuilt from the journal on every request; a change made elsewhere updates the changed parts in place, and a part you hold says so and waits for you. What you send goes to the ledger's inbox, never into the ledger: its session files it there.</p><% end %>
 </main>
 <% if live %><script><%== js %></script><% end %>
 </body>
