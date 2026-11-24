@@ -2,6 +2,7 @@
 
 require "date"
 
+require_relative "answered"
 require_relative "entry"
 require_relative "text"
 require_relative "why"
@@ -20,11 +21,13 @@ module LedgerViewer
             # The parts of a parsed line: the words, who, the note.
             Parsed = Data.define(:words, :who, :note)
 
-            # `lid`: the ledger's, for each decision's links page.
-            def initialize(scope, entry, lid)
+            # `lid`: the ledger's, for each decision's links page;
+            # `mockups`: the Mockups that draw the option a decision chose.
+            def initialize(scope, entry, lid, mockups)
                 @scope = scope
                 @entry = entry
                 @lid = lid
+                @mockups = mockups
             end
 
             # A line that does not parse keeps the plain row, in its
@@ -99,7 +102,15 @@ module LedgerViewer
                 mark = ident ? "#{@scope.chip(ident[1])} " : ""
                 @scope.partial("ledger/decision",
                                { at:, mark:, what: @scope.inline(what),
-                                 meta: meta(why, parsed), why: why_link(at) })
+                                 meta: meta(why, parsed), why: why_link(at),
+                                 picture: picture(ident, words) })
+            end
+
+            # The picture of the option a decision on a question chose.
+            def picture(ident, words)
+                return "" unless ident
+
+                @mockups.chosen(ident[1], Answered.quoted(words).first)
             end
 
             # A quoted choice is one piece: its own " — " does not split it.

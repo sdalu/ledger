@@ -975,6 +975,14 @@ default size) scaled to the tile. The answer box comes under it. A
 picture belongs to one ledger, and a
 ledger shows only the pictures its questions name.
 
+The record's folds, on a live page and on a closed ledger's, draw the
+pictures beside their items: a settled piece under *Pieces verified,
+kept or dropped* shows its before and after as one tile (its reason for
+none is not repeated there), and a decision on a question (`O<n>: "A =
+…"`) shows the picture of the option it chose, a tile in a strip under
+the row. Both open the pane like any thumbnail. A decision whose option
+has no picture, or whose letter names none, shows none.
+
 `bin/ledger mockup PATH FILE|DIR... --question O<n> [--name NAME]`
 places them. The files are read into the journal as `pictures` rows (the
 bytes as they are, with the content type the viewer serves; each distinct

@@ -26,6 +26,10 @@ module LedgerViewer
 
             def facts = @data.fetch("facts")
 
+            # The questions answered, with their options and the pictures
+            # of those.
+            def closed_questions = @data.fetch("closed_questions")
+
             # The decisions as the lines `show` prints them.
             def decisions = lines("decisions")
 

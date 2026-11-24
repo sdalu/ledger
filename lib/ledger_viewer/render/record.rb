@@ -26,11 +26,10 @@ module LedgerViewer
                 @lid = kit.lid
                 @raid = kit.raid
                 @ties = kit.ties
+                @mockups = kit.mockups
                 @raid_fold = RaidFold.new(kit)
                 @entry = Entry.new(@scope)
-                @serving = Serving.new(@scope, @reading)
-                @decisions = Decisions.new(@scope, @entry, @lid)
-                @sourced = Sourced.new(@scope, @entry)
+                rows(kit)
             end
 
             def html
@@ -42,6 +41,13 @@ module LedgerViewer
             RAID_TITLE = "Risks, assumptions, issues, dependencies"
 
             private
+
+            # The builders of the rows that need more than the entry.
+            def rows(kit)
+                @serving = Serving.new(@scope, @reading)
+                @decisions = Decisions.new(@scope, @entry, @lid, kit.mockups)
+                @sourced = Sourced.new(@scope, @entry)
+            end
 
             def folds
                 reading = @reading
@@ -120,7 +126,8 @@ module LedgerViewer
                             anchor: "piece-#{piece["id"]}",
                             why: Why.icon(@lid, piece["id"]),
                             by: @ties.successor(piece),
-                            fold: @ties.piece(piece) + @raid.piece(piece),
+                            fold: @ties.piece(piece) + @raid.piece(piece) +
+                                  @mockups.settled(piece),
                             **Links.fields(piece))
             end
         end

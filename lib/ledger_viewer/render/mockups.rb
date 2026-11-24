@@ -44,11 +44,25 @@ module LedgerViewer
             # picture is being redrawn, a muted line says why in place of
             # the pair.
             def sides(piece)
-                names = piece.fetch("pictures", [])
-                             .to_h { [it["role"], it["name"]] }
+                names = names(piece)
                 why = piece["no_picture"].to_s
                 reason = muted("no picture: ", why) unless why.empty?
                 "#{redrawn(piece) || pair(piece, names)}#{reason}"
+            end
+
+            # A settled piece's before/after in a strip of its own, for
+            # the record; "" when it has none, whatever its reason.
+            def settled(piece) = pair(piece, names(piece))
+
+            # The picture of the option LABEL of the answered question
+            # QUESTION, in a strip of its own; "" when it has none.
+            def chosen(question, label)
+                row = @reading.closed_questions.find { it["id"] == question }
+                choice = row&.fetch("choices")&.find { it["label"] == label }
+                name = choice&.[]("picture")
+                return "" unless name
+
+                %(<div class="mock-strip">#{@shots.shot(name)}</div>)
             end
 
             # The line of a picture being redrawn; nil when it is not.
@@ -66,6 +80,11 @@ module LedgerViewer
             end
 
             private
+
+            # {role => name} of a piece's pictures.
+            def names(piece)
+                piece.fetch("pictures", []).to_h { [it["role"], it["name"]] }
+            end
 
             def muted(label, why)
                 %(<p class="no-picture">#{label}#{Text.escape(why)}</p>)

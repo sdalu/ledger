@@ -64,6 +64,33 @@ const WRITES = ['form', 'textarea', 'select', 'input', 'button[type="submit"]',
   t('nothing the script adds writes', await p.evaluate(sels => sels.filter(s => document.querySelector(s)), WRITES).then(a => a.length === 0));
   t('no horizontal overflow', await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
 
+  // the record's pictures: a verified piece's before and after, and the
+  // picture of the option a decision chose, each loaded under the page's
+  // signed key, and each opens the picture's pane (a dialog at this width)
+  for (const key of ['pieces-settled', 'decisions']) {
+    await p.locator('details.done-fold[id$="-' + key + '"]').evaluate(d => { d.open = true; });
+  }
+  const pair = p.locator('details[id$="-pieces-settled"] figure.mock-tile.is-pair');
+  t('a verified piece shows its before and after', await pair.count() === 1 && await pair.locator('.side-name').allTextContents().then(a => a.join() === 'Before,After'));
+  const chosen = p.locator('details[id$="-decisions"] figure.mock-tile');
+  t('a decision shows the picture of the option it chose', await chosen.count() === 1 && (await chosen.locator('button.a-expand').getAttribute('data-src')).endsWith('/flat.svg'));
+  const pictures = () => [...document.querySelectorAll('details[id$="-pieces-settled"] .mock-tile img, details[id$="-decisions"] .mock-tile img')].map(i => i.complete && i.naturalWidth > 0);
+  // the thumbnails load lazily, so each is brought into view first
+  for (const img of await p.locator('details[id$="-pieces-settled"] .mock-tile img, details[id$="-decisions"] .mock-tile img').all()) await img.scrollIntoViewIfNeeded();
+  await p.waitForFunction(() => [...document.querySelectorAll('details[id$="-pieces-settled"] .mock-tile img, details[id$="-decisions"] .mock-tile img')].every(i => i.complete && i.naturalWidth > 0), null, {timeout: 5000}).catch(() => {});
+  const loaded = await p.evaluate(pictures);
+  t('the record\'s pictures load', loaded.length === 3 && loaded.every(Boolean), JSON.stringify(loaded));
+  t('no horizontal overflow with the record open', await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+  if (process.env.RECORD_SHOT) {
+    await p.locator('details[id$="-decisions"]').scrollIntoViewIfNeeded();
+    await p.screenshot({path: process.env.RECORD_SHOT.replace('.png', '-' + which + '.png')});
+  }
+  await chosen.locator('button.a-expand').click();
+  const pane = p.locator('aside.mock-pane, dialog.mock-dialog').first();
+  await pane.waitFor();
+  t('the picture opens in the pane from the record', await pane.isVisible());
+  await p.keyboard.press('Escape');
+
   // its links page: read-only, among the closed
   const why = p.locator('a.why-icon[href*="/closed/"]').first();
   await why.click();
