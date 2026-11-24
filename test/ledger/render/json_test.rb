@@ -137,7 +137,7 @@ class JsonTest < JsonCase
                problem risk plan verified_by claim irreversible step_risk
                work_risk ready hold ready_since unsent
                stalled touched_at settled brief criteria returns assessments
-               gates report pictures no_picture picture_pending builds
+               gates report diff pictures no_picture picture_pending builds
                obsoleted_by line].freeze
     QUESTION = %i[id title detail problem risk recommend choices items by see
                   pictures rests_on_assumptions preparing preparing_status

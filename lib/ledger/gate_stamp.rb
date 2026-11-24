@@ -50,6 +50,16 @@ module Ledger
             []
         end
 
+        # The last tree stamped in the file named REPO (a repo_id) beside
+        # JOURNAL, a journal's path; nil when none is readable. The
+        # viewer's way to a stamp: it never asks git.
+        def last_stamped(journal, repo)
+            path = File.join(File.dirname(journal), "stamps", repo)
+            File.readlines(path, chomp: true).reject(&:empty?).last
+        rescue SystemCallError
+            nil
+        end
+
         def stamped?(repo, tree) = !tree.nil? && trees(repo).include?(tree)
 
         # TREE appended to REPO's stamps, moved to the end when already

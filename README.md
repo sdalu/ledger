@@ -258,6 +258,19 @@ the live ones, until `--confirmed "the user's words"` is given, and the
 new ledger then holds those words as a Decision by user; `--confirmed`
 with no live ledger beside is refused.
 
+`piece PATH P<n> --diff` captures the diff a piece awaiting its commit
+word would commit: `piece --awaits commit` does it on its own, and
+`--diff` refreshes it after the index changed. The tool runs `git diff
+--cached --no-color --no-ext-diff` and `git write-tree` in the ledger's
+project (the directory of its address) and stores the text, the tree and
+the id of the project's gate stamps file in `piece_diffs`, one row per
+piece, a later capture replacing it. The diff is cut after the last whole
+line within 512 KiB, and the write says so (`diff: stored +12 -3, tree
+a1b2c3d (cut at 512 KiB of 700 KiB)`); an empty index stores nothing and
+says `diff: nothing is staged; none stored`, leaving a diff already held.
+A project that is no git working tree refuses `--diff`, and is only said
+beside `--awaits`. A hook never captures: hooks write no ledger.
+
 `inbox PATH` prints the viewer's entries no session has taken, or `inbox:
 nothing pending`, and writes nothing; `--wait` blocks until one is pending
 and exits 1 when `--timeout S` runs out, `--follow` prints each entry once
@@ -1066,6 +1079,19 @@ carries both flags. A write that leaves a piece stale, awaiting commit,
 deploy, push or merge and not being redrawn is refused; it passes with
 `--picture-pending WHY` or `--picture-holds WHY` in the same write, or
 once a new picture is placed.
+
+A piece awaiting its commit word shows, under its card, the staged diff
+captured for it (`piece --diff`), drawn from the journal: the viewer
+never runs git. Up to 60 changed lines (added plus removed) it is drawn
+inline, one coloured row per line (added in the done colour, removed in
+the failure colour, monospace, never wrapped, scrolling sideways on its
+own); past that, a summary lists each file with its `+`/`-` counts and,
+when the piece's scope text names the file's path, the part of it that
+does, each file a closed fold holding its diff. A binary file says
+`binary`. A cut diff says so. When the stamp file the capture names (the
+tree of the last passing gate, `gate-stamp`) is readable and holds
+another tree than the diff's, the card says the gate last passed for
+another tree; with no readable stamp it says nothing.
 
 It writes inbox entries, never a ledger's items: under each open
 question an answer box, and one note box per ledger, each send filed

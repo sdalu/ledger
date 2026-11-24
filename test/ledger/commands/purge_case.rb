@@ -24,6 +24,8 @@ class PurgeCase < CommandCase
         piece_gates: { piece_id: :piece, event_id: :event, name: "unit",
                        state: "passed" },
         piece_reports: { piece_id: :piece, event_id: :event, status: "DONE" },
+        piece_diffs: { piece_id: :piece, event_id: :event, tree: "a" * 40,
+                       repo: "r", diff: "+x\n", size: 3 },
         piece_briefs: { piece_id: :piece, version: 1, text: "b",
                         event_id: :event },
         piece_pictures: { piece_id: :piece, position: 1, role: "before",

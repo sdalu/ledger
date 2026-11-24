@@ -844,6 +844,44 @@
     }
   }
   .entries li .gate-failure { margin-block-start: var(--space-xs); font-size: var(--text-s); color: var(--fail); overflow-wrap: anywhere; }
+  /* the staged diff under a card awaiting its commit word: a few lines
+     inline, else a summary with one closed fold per file; added and removed
+     lines mixed from the done and failure colours, one line per row, never
+     wrapped, each file scrolling sideways on its own */
+  .commit-diff {
+    margin-block-start: var(--space-s);
+    font-size: var(--text-s);
+    & .commit-diff-head { margin: 0; }
+    & .commit-diff-note { margin-block-start: var(--space-xs); color: var(--muted); }
+    & .add { color: var(--ok); font-family: var(--font-mono); }
+    & .del { color: var(--fail); font-family: var(--font-mono); }
+    & .diff-binary { color: var(--muted); font-style: italic; }
+    & .diff-what { color: var(--muted); margin-inline-start: var(--space-xs); }
+    & .diff-files { list-style: none; margin: var(--space-xs) 0 0; padding: 0; }
+    & .diff-path { margin: var(--space-xs) 0 0; }
+    & .diff-name { overflow-wrap: anywhere; }
+    & details > summary { min-block-size: 1.5rem; cursor: pointer; }
+    & .diff-text {
+      margin: var(--space-xs) 0 0;
+      padding: var(--space-xs) 0;
+      overflow-x: auto;
+      border-radius: var(--radius);
+      background: var(--inset);
+      font: var(--text-xs)/1.5 var(--font-mono);
+      white-space: pre;
+      /* the global code rule would make it an inline box around blocks */
+      & code { display: block; padding: 0; font: inherit; }
+    }
+    & .diff-line {
+      display: block;
+      inline-size: max-content;
+      min-inline-size: 100%;
+      padding-inline: var(--space-s);
+      &.is-add { background: color-mix(in oklab, var(--ok) 16%, var(--inset)); }
+      &.is-del { background: color-mix(in oklab, var(--fail) 16%, var(--inset)); }
+      &.is-hunk { color: var(--muted); }
+    }
+  }
   .entries li .report {
     margin-block-start: var(--space-s);
     & > summary { min-block-size: 1.5rem; font-size: var(--text-s); font-weight: 600; color: var(--muted); }

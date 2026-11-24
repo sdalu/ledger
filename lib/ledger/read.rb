@@ -83,7 +83,7 @@ module Ledger
         # takes.
         def events(db, snapshot)
             ids = %i[piece_briefs piece_returns piece_assessments piece_gates
-                     piece_reports]
+                     piece_reports piece_diffs]
                   .flat_map { |table| snapshot[table].map { it[:event_id] } }
             ids += snapshot.inbox_entries.filter_map { it[:taken_id] }
             db[:events].where(id: ids).select(:id, :at, :actor).all

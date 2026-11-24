@@ -4,6 +4,7 @@ require "digest"
 
 require "ledger"
 require "ledger/abandon"
+require "ledger/gate_stamp"
 require "ledger/read"
 require "ledger/waker"
 
@@ -76,7 +77,20 @@ module LedgerViewer
         # text holding them would otherwise forge an element.
         def read(entry)
             document = Ledger::Read.ledger(@journal, entry.ledger_id)
-            Ledger::Read.parse(Render::Age.strip(JSON.generate(document)))
+            stamped(Ledger::Read.parse(Render::Age.strip(JSON.generate(document))))
+        end
+
+        # The document with each piece's captured diff told the last tree
+        # a gate stamped for its project (`stamped`, nil when no stamp is
+        # readable).
+        def stamped(document)
+            document["pieces"].each do |piece|
+                diff = piece["diff"] or next
+                diff["stamped"] = Ledger::GateStamp.last_stamped(
+                    @journal.path, diff["repo"]
+                )
+            end
+            document
         end
 
         # The bytes and type of a picture's file, or nil: NAME is a

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "clock"
+require_relative "commit_diff"
 require_relative "reading"
 require_relative "terms"
 require_relative "text"
@@ -17,6 +18,7 @@ module LedgerViewer
                 @scope = kit.scope
                 @reading = kit.reading
                 @waiting = waiting
+                @diff = CommitDiff.new(@scope)
             end
 
             def html(piece)
@@ -67,11 +69,11 @@ module LedgerViewer
             end
 
             # What the card says under its head: what an other word
-            # needs, the piece's before/after or why it has none, and the
-            # commits that landed it.
+            # needs, the piece's before/after or why it has none, the staged
+            # diff it would commit, and the commits that landed it.
             def below(piece)
                 needed(piece) + @kit.mockups.sides(piece) +
-                    @kit.cases.commits(piece)
+                    @diff.html(piece) + @kit.cases.commits(piece)
             end
 
             def needed(piece)

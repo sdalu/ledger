@@ -15,6 +15,15 @@ module Ledger
                 irreversible_flag(parser)
                 report_flag(parser)
                 claim_flag(parser)
+                diff_flag(parser)
+            end
+
+            def diff_flag(parser)
+                parser.on("--diff", "capture the staged diff of the " \
+                                    "ledger's project for the piece, as " \
+                                    "--awaits commit does") do
+                    @opts["diff"] = true
+                end
             end
 
             def claim_flag(parser)

@@ -5,10 +5,11 @@ require "ledger/render/refs"
 module Ledger
     module Render
         class Json
-            # A piece's gates and its helper's report: `gates`, one per
-            # name in the order first recorded, each with the time of its
-            # state; `report`, its status line and the lines after it, or
-            # null.
+            # A piece's gates, its helper's report and its staged diff:
+            # `gates`, one per name in the order first recorded, each
+            # with the time of its state; `report`, its status line and
+            # the lines after it, or null; `diff`, the diff captured for
+            # its commit word (piece --diff), or null.
             class Gates
                 def initialize(snapshot, context)
                     @context = context
@@ -16,11 +17,15 @@ module Ledger
                     @reports = snapshot.piece_reports.to_h do |row|
                         [row[:piece_id], row]
                     end
+                    @diffs = snapshot.piece_diffs.to_h do |row|
+                        [row[:piece_id], row]
+                    end
                 end
 
                 def call(piece)
                     { gates: @gates.fetch(piece[:id], []).map { gate(it) },
-                      report: report(@reports[piece[:id]]) }
+                      report: report(@reports[piece[:id]]),
+                      diff: diff(@diffs[piece[:id]]) }
                 end
 
                 private
@@ -35,6 +40,14 @@ module Ledger
 
                     { status: row[:status], lines: row[:body].to_s.split("\n"),
                       at: at(row) }
+                end
+
+                # The text may be cut: `size` is the whole diff's bytes.
+                def diff(row)
+                    return unless row
+
+                    { tree: row[:tree], repo: row[:repo], size: row[:size],
+                      text: row[:diff], at: at(row) }
                 end
 
                 def at(row)

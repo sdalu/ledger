@@ -4,6 +4,7 @@ require "ledger/commands/piece_announce"
 require "ledger/commands/piece_builds"
 require "ledger/commands/piece_by"
 require "ledger/commands/piece_commits"
+require "ledger/commands/piece_diff"
 require "ledger/commands/piece_ready"
 require "ledger/commands/piece_flags"
 require "ledger/commands/piece_gates"
@@ -22,7 +23,7 @@ module Ledger
         # --verified-by --session --by --cause --until --no-picture
         # --picture-pending --picture-holds --no-commit --builds
         # --obsoleted-by --commits --[no-]irreversible --gate --report
-        # --hold]`:
+        # --hold --diff]`:
         # add a piece or change one; `--status deferred --until
         # CONDITION` defers it; `--by X<n>` writes the decision's
         # led_to edge to it, `--status out` claims it for the session
@@ -41,7 +42,8 @@ module Ledger
         # "NAME: STATE (DETAIL)"` a gate's state (PieceGates), `--report
         # FILE` a helper's report (PieceReport); `--hold WHY` that a
         # planned piece is held back on purpose ('' clears it; any other
-        # status does);
+        # status does); `--diff` captures the staged diff of the
+        # project for the piece, as `--awaits commit` does (PieceDiff);
         # `--announce FILE` records a dispatch's ANNOUNCE block
         # (PieceAnnounce), `--status back --handback` a delegate's
         # hand-back (PieceHandback).
@@ -121,8 +123,8 @@ module Ledger
             # `now ready: P<a>, P<b>` after the status line of a landing
             # (--commits) that frees started pieces; nothing when none.
             def landed(result, target)
-                return if result.dry || !@opts.key?("commits") ||
-                          !ID.match?(target)
+                @diff&.say(@out)
+                return if result.dry || target == "new" || @opts["commits"].nil?
 
                 n = target.delete_prefix("P").to_i
                 names = PieceReady.names(result.after, n)
@@ -148,11 +150,12 @@ module Ledger
                 "claimed: #{target} from #{@previous || "no one"}"
             end
 
-            def save(path, target, holder)
+            def save(path, target, who)
                 writer = nil
+                @diff = PieceDiff.take(@opts, Address.parse(path).place)
                 result = write(path,
                                own: (target unless target == "new")) do |chg|
-                    writer = PieceWriter.new(chg, journal.db, @opts, holder)
+                    writer = PieceWriter.new(chg, journal.db, @opts, who, @diff)
                     writer.call(target, Address.parse(path))
                 end
                 @previous = writer.previous
@@ -176,11 +179,12 @@ module Ledger
             LINKS = { "after" => %w[P after_id],
                       "for" => %w[D criterion_id] }.freeze
 
-            def initialize(change, db, opts, session)
+            def initialize(change, db, opts, session, diff = nil)
                 @change = change
                 @db = db
                 @opts = opts
                 @session = session
+                @diff = diff
             end
 
             # -> the piece's visible id, once every row is written.
@@ -280,6 +284,7 @@ module Ledger
                 PieceCommits.new(@change, @db, @opts).append(id)
                 PieceGates.new(@change, @db, @opts).record(id)
                 PieceReport.new(@change, @db, report).store(id)
+                @diff&.store(@change, @db, id)
             end
 
             def report
