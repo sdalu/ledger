@@ -9,6 +9,7 @@ require "fileutils"
 $LOAD_PATH.unshift File.expand_path("../lib", __dir__)
 
 require "ledger_viewer"
+require "ledger_viewer/listeners"
 
 settings = LedgerViewer::Config.load(root: File.expand_path("..", __dir__))
 
@@ -21,7 +22,15 @@ pidfile "tmp/puma.pid"
 workers 0
 threads 0, LedgerViewer::THREADS
 
-settings.listeners.each { bind it }
+# An address this host cannot bind now (another network, an interface
+# gone) is left out and said, rather than refusing every listener; none
+# left is an error (LedgerViewer::Listeners).
+kept, dropped = LedgerViewer::Listeners.served(settings)
+dropped.each do |address|
+    warn "ledger-viewer: #{address} not assignable here (EADDRNOTAVAIL), " \
+         "not served"
+end
+kept.each { bind it }
 
 # A request here is short: a restart waits for what is in flight, and no
 # longer than this for one that hangs.

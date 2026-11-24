@@ -1117,7 +1117,12 @@ a restart does not sign everyone out) and `tls`. A key outside
 `bind`, `session_days`, `session_secret`, `tls`, `tls_dir` and `lan` is
 refused at boot, as is a `lan` network that does not parse. `bind` is
 `host:port` or `tcp://host:port`, one or a list, and the Host header may
-carry those hosts and `localhost`. With `tls` nil the viewer serves
+carry those hosts and `localhost`. An address this host cannot bind at
+start (the host on another network, an interface gone) is left out with
+a line `ledger-viewer: HOST:PORT not assignable here (EADDRNOTAVAIL), not
+served`, and the others are served; none left is an error. An address
+that comes back is served after `rake server:restart`
+(`lib/ledger_viewer/listeners.rb`). With `tls` nil the viewer serves
 http; with a Hash (`ca:`, `protocol:` `own` or `acme`, `root:`, optional
 `names:`) it serves https from the certificate and key kept in `tls_dir`
 (`~/.config/ledger-viewer/tls` by default). `rake tls:cert` asks the
