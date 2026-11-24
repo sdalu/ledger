@@ -1130,6 +1130,8 @@
       background: var(--panel);
       cursor: pointer;
     }
+    /* a text figure the pane beside the page shows: its text framed */
+    &:has(button.a-expand[aria-current="true"]) .figure-text { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
   }
 
   /* a picture as a thumbnail tile: 15rem wide, the whole thumbnail is the
@@ -1178,6 +1180,8 @@
       text-align: start;
       cursor: pointer;
       &:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      /* the one the pane beside the page shows */
+      &[aria-current="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
     }
     & img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; object-position: top; }
     /* a page laid out 64rem wide (1024px at the default size), scaled to

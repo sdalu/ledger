@@ -626,6 +626,11 @@ t('an open row draws its drop icon in its head line, as far from the edge as a c
   t('pane beside the page, sandboxed', await p.locator('aside.mock-pane').isVisible()
     && await p.getAttribute('aside.mock-pane iframe', 'sandbox') === 'allow-scripts'
     && await p.evaluate(() => document.body.classList.contains('is-paned')));
+  t('the picture the pane shows is marked on the page, and only it', await p.evaluate(() => {
+    const on = [...document.querySelectorAll('button.a-expand[aria-current="true"]')];
+    const b = document.querySelector('#q-O1 button.a-expand[data-kind="page"]');
+    return on.length === 1 && on[0] === b && getComputedStyle(b).boxShadow !== 'none';
+  }));
   // Full window beside Close: the pane covers the browser's viewport, not the screen; Esc steps out of it first
   await p.click('aside.mock-pane button.a-full');
   const fullOn = await p.evaluate(() => {
@@ -644,6 +649,7 @@ t('an open row draws its drop icon in its head line, as far from the edge as a c
   await p.keyboard.press('Escape');
   t('Esc closes it, focus back on Expand', !(await p.locator('aside.mock-pane').isVisible())
     && await p.evaluate(() => document.activeElement?.classList.contains('a-expand')));
+  t('closing the pane drops the mark', await p.locator('button.a-expand[aria-current]').count() === 0);
   // the tile's own thumbnail is the button: tapping it opens the pane
   const tile = p.locator('#q-O1 figure.mock-tile > button.a-expand');
   t('a page is a tile: thumbnail frame scaled down, not clickable itself', await p.evaluate(() => {

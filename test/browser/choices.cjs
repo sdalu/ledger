@@ -51,6 +51,11 @@ const [url, which] = process.argv.slice(2);
   t('a click on a thumbnail opens the picture in the pane',
     await p.locator('aside.mock-pane').isVisible()
     && /layout-a\.svg/.test(await p.getAttribute('aside.mock-pane img', 'src') || ''));
+  await p.locator('#q-O1 .choice').nth(2).locator('button.a-expand').click();
+  t('another thumbnail opened moves the mark to it, the first unmarked', await p.evaluate(() => {
+    const on = [...document.querySelectorAll('button.a-expand[aria-current="true"]')];
+    return on.length === 1 && on[0] === document.querySelectorAll('#q-O1 .choice')[2].querySelector('button.a-expand');
+  }));
   await p.keyboard.press('Escape');
   await p.setViewportSize({width: 390, height: 844});
   const narrow = await tiles();

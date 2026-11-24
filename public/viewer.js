@@ -420,15 +420,23 @@
     view.append(el);
   };
   const paneOpen = () => pane && !pane.hidden;
+  // the picture the pane shows is marked on the page, so the eye finds
+  // which one it is among its neighbours; one at a time
+  const markShown = b => {
+    for (const m of document.querySelectorAll('button.a-expand[aria-current]')) m.removeAttribute('aria-current');
+    if (b) b.setAttribute('aria-current', 'true');
+  };
   const closePane = (refocus = true) => {
     if (!paneOpen()) return;
     setFull(pane, false);
     pane.hidden = true;
     document.body.classList.remove('is-paned');
+    markShown(null);
     if (refocus && opener) opener.focus();
   };
   const expand = b => {
     opener = b;
+    markShown(wide.matches ? b : null);
     if (wide.matches) {
       if (!pane) {
         pane = shell('aside', 'mock-pane', 'mock-pane-title');
