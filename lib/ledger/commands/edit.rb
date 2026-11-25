@@ -11,9 +11,12 @@ module Ledger
         # staying), a constraint's line, a decision's body, a question's
         # detail, a noticed line (Z<n>); and `edit PATH goal` the latest
         # Goal block's title (--text), In short (--short) and Context
-        # (--context), its quote staying the user's words.
+        # (--context), its quote staying the user's words. `--until
+        # P<n>:commit|verified` on a fact or a noticed line sets the event
+        # that ends it (an empty value clears it), alone or with its words.
         class Edit < CLI::Command
             include EditRows
+            include Expiring
 
             USAGE = "PATH ID"
             SYNOPSIS = "PATH ID --text T | goal [--text --short --context]"
@@ -24,7 +27,8 @@ module Ledger
                 text: ["--text TEXT", "the new words"],
                 short: ["--short SENTENCE", "goal: its In short"],
                 context: ["--context POINTERS", "goal: its Context"],
-                pointer: ["--pointer WHERE", "a fact: where it was found"]
+                pointer: ["--pointer WHERE", "a fact: where it was found"],
+                until: Expiring::OPTION
             }.freeze
 
             private
@@ -37,10 +41,49 @@ module Ledger
                 own_flags!(id)
                 words = words(id)
                 result = write(path, own: id) do |change|
-                    change_item(change, id, words)
+                    change_item(change, id, words) unless words.empty?
+                    expire(change, id)
                 end
-                emit(result, path, lines: [shown(result.after, id)])
+                emit(result, path, lines: lines(result.after, id))
                 0
+            end
+
+            # The line as it reads now, and its expiry when --until was
+            # given.
+            def lines(snapshot, id)
+                return [shown(snapshot, id)] unless @opts.key?(:until)
+
+                state = Expiry.state(snapshot, row(snapshot, id))
+                [shown(snapshot, id), "until: #{state[:until] || "none"}"]
+            end
+
+            def row(snapshot, id)
+                return snapshot.noticed.find { "Z#{it[:id]}" == id } if
+                    Z.match?(id)
+
+                snapshot.facts.find { "F#{it[:n]}" == id }
+            end
+
+            # --until, on a line that is live: done or retired, it has no
+            # event left to wait for.
+            def expire(change, id)
+                return unless @opts.key?(:until)
+
+                table, row = expiring_row(change, id)
+                unless Expiry.live?(row)
+                    refuse("#{id} is out of the live list: --until has " \
+                           "nothing to end")
+                end
+                expiring(change, table, row[:id])
+            end
+
+            def expiring_row(change, id)
+                return change.resolve(id) if id.start_with?("F")
+
+                row = journal.db[:noticed].where(ledger_id: change.ledger_id,
+                                                 id: id[1..].to_i).first
+                refuse("#{id} is not this ledger's") unless row
+                [:noticed, row]
             end
 
             def own_flags!(id)
@@ -48,14 +91,18 @@ module Ledger
                     @opts.key?(:short) || @opts.key?(:context)
                 refuse("--pointer is a fact's") if
                     @opts.key?(:pointer) && !id.start_with?("F")
+                refuse("--until is a fact's or a noticed line's") if
+                    @opts.key?(:until) && !id.match?(/\A[FZ]/)
             end
 
-            # A fact's text and pointer, either or both; else the text.
+            # A fact's text and pointer, either or both; else the text; none
+            # when --until is all that was given.
             def words(id)
+                given = %i[text pointer].select { @opts.key?(it) }
+                return {} if given.empty? && @opts.key?(:until)
                 return { text: line(@opts[:text], "--text") } unless
                     id.start_with?("F")
 
-                given = %i[text pointer].select { @opts.key?(it) }
                 refuse("a fact takes --text, --pointer or both") if
                     given.empty?
                 given.to_h { [it, line(@opts[it], "--#{it}")] }

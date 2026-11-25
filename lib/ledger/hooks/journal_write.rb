@@ -23,8 +23,8 @@ module Ledger
         # every Bash call.
         class JournalWrite
             COMMANDS = %w[piece ask answer word fact constraint decide noticed
-                          criterion edit renumber choice mockup take undo
-                          restore close].freeze
+                          criterion edit retire renumber choice mockup take
+                          undo restore close].freeze
             SHELLS = %w[sh bash zsh dash].freeze
             REDIRECT = /\A\d*>+\|?\z/
             ANY_REDIRECT = /\A\d*[<>]+[|&]?\z/

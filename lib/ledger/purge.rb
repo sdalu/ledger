@@ -54,12 +54,14 @@ module Ledger
 
         # Deletes every row counted, in one transaction the caller holds;
         # -> the counts. A piece's builds_id points at a question, which
-        # goes before the pieces: cleared first, the cycle is broken. The
+        # goes before the pieces: cleared first, the cycle is broken, and
+        # so is a fact's or a noticed line's expiry on a piece. The
         # blobs are named before the pictures go, and deleted after them,
         # which point at them.
         def delete
             @db[:pieces].where(ledger_id: @id).exclude(builds_id: nil)
                         .update(builds_id: nil)
+            unexpire
             gone = blobs.select_map(:sha256)
             TABLES.to_h { |table, *spec| [table, rows(table, *spec).delete] }
                   .merge(picture_blobs: @db[:picture_blobs]
@@ -67,6 +69,13 @@ module Ledger
         end
 
         private
+
+        # The facts' and noticed lines' expiries point at pieces.
+        def unexpire
+            Expiry::TABLES.each do |table|
+                @db[table].where(ledger_id: @id).update(Expiry::NONE)
+            end
+        end
 
         # The blobs of the ledger's pictures that no other ledger's
         # picture points to: a content placed in two ledgers stays.

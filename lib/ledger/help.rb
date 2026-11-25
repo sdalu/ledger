@@ -14,7 +14,7 @@ module Ledger
             "A ledger" => %w[new goal close],
             "Reading" => %w[check show status survey stats brief],
             "Items" => %w[fact assume constraint decide noticed criterion
-                          edit],
+                          edit retire],
             "Pieces and questions" => %w[piece ask choice mockup],
             "The user's word" => %w[inbox take answer word waker],
             "History" => %w[renumber undo restore purge prune-pictures vacuum],

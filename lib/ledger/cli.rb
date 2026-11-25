@@ -24,14 +24,15 @@ module Ledger
 
     class CLI
         WORDS = %w[new goal check show status close fact assume constraint
-                   decide noticed criterion edit piece ask answer word choice
-                   renumber undo restore inbox take mockup survey stats
+                   decide noticed criterion edit retire piece ask answer word
+                   choice renumber undo restore inbox take mockup survey stats
                    waker purge vacuum githook gate-stamp brief
                    prune-pictures].freeze
         # The words that write to the journal: their refusals are the
         # practice's, recorded in outcomes (RefusalOutcomes).
         WRITERS = %w[new goal fact assume constraint decide noticed criterion
-                     edit piece ask answer word choice renumber undo restore
+                     edit retire piece ask answer word choice renumber undo
+                     restore
                      take mockup close purge vacuum waker
                      prune-pictures].freeze
         # Words of other pieces of the build: refused as not built yet.
@@ -282,11 +283,13 @@ require "ledger/commands/check"
 require "ledger/commands/show"
 require "ledger/commands/status"
 require "ledger/commands/close"
+require "ledger/commands/expiring"
 require "ledger/commands/fact"
 require "ledger/commands/assume"
 require "ledger/commands/constraint"
 require "ledger/commands/decide"
 require "ledger/commands/noticed"
+require "ledger/commands/retire"
 require "ledger/commands/criterion"
 require "ledger/commands/edit"
 require "ledger/commands/piece"

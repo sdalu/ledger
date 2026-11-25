@@ -16,17 +16,20 @@ module Ledger
                 @opts = opts
             end
 
-            # Appends the ids given to PIECE (a row id).
+            # Appends the ids given to PIECE (a row id); -> how many were
+            # new.
             def append(piece)
-                return unless @opts.key?("commits")
+                return 0 unless @opts.key?("commits")
 
                 held = @db[:piece_commits].where(piece_id: piece)
                 have = held.select_map(:sha)
                 last = held.max(:position) || -1
-                (listed - have).each_with_index do |sha, offset|
+                added = listed - have
+                added.each_with_index do |sha, offset|
                     @change.insert(:piece_commits, piece_id: piece, sha:,
                                                    position: last + 1 + offset)
                 end
+                added.size
             end
 
             private

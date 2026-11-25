@@ -94,8 +94,10 @@ module Ledger
 
                 ledger = closed(carry) or
                     refuse("--carry #{carry}: no closed ledger")
-                journal.db[:noticed].where(ledger_id: ledger[:id]).order(:id)
-                       .select_map(:line)
+                journal.db[:noticed].where(ledger_id: ledger[:id],
+                                           done_event_id: nil,
+                                           retired_event_id: nil)
+                       .order(:id).select_map(:line)
             end
 
             def closed(carry)

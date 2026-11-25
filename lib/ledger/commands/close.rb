@@ -109,7 +109,7 @@ module Ledger
                 "not abandoned; an entry is pending"
             end
 
-            def noticed(snapshot) = snapshot.noticed.map { it[:line] }
+            def noticed(snapshot) = snapshot.live_noticed.map { it[:line] }
 
             # The rules a close passes; an abandon passes the inbox's alone.
             def reports(snapshot)

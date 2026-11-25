@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "ledger/expiry"
 require "ledger/stamps"
 
 module Ledger
@@ -73,5 +74,10 @@ module Ledger
         def to_h = { ledger:, tables: }
 
         TABLES.each { |table| define_method(table) { tables.fetch(table) } }
+
+        # The facts and noticed lines neither done nor retired
+        # (Expiry): the ones every live list shows.
+        def live_facts = facts.select { Expiry.live?(it) }
+        def live_noticed = noticed.select { Expiry.live?(it) }
     end
 end

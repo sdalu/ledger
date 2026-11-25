@@ -139,7 +139,10 @@ in any live ledger; it writes nothing and counts no heartbeat.
 `abandoned: TIME`); `show PATH ID` prints
 one item's fields (a piece, question, criterion, fact, constraint,
 decision `X<n>` with its links, or a noticed line `Z<n>`), one `key:
-value` per line, an unknown id exiting 2. `brief PATH P<n>` prints, as one JSON object and
+value` per line, an unknown id exiting 2; the facts and noticed lines
+that are done or retired are left out of `show`, `status`, the checks and
+the viewer, and `show PATH --all` keeps them, each marked `[done E<n>]`
+or `[retired E<n>: WHY]`. `brief PATH P<n>` prints, as one JSON object and
 writing nothing, what a brief for the piece is built from: the piece
 (id, title, what, done when, route), the Goal blocks not done, every
 constraint with its quote and where, the facts whose pointer names a
@@ -209,7 +212,16 @@ piece awaits and leaves its `awaits` once every awaited word is given);
 `decide PATH TEXT --by user|me [--note N] [--date D]` and `noticed PATH
 TEXT` add one line to Facts, Constraints, Decisions and Out of scope,
 noticed (`constraint` strips one pair of outer double quotes from
-QUOTE). A command that gives a new id prints it alone on its first line.
+QUOTE). `fact` and `noticed` take `--until P<n>:commit` or
+`--until P<n>:verified`: the line is done, and out of the live view, in the
+write that records a commit on that piece (`piece --commits`) or sets it
+verified; `edit PATH F<n>|Z<n> --until EVENT` sets or changes it (an empty
+EVENT clears it), and any other form, an unknown piece or an event the
+piece has already reached is refused. `retire PATH F<n>|Z<n> --why WORDS`
+takes a fact or noticed line out of the live view by the user's word, an
+event `undo` and `restore` take back; the line stays in the history and
+a decision citing it keeps its reference. A command that gives a new id
+prints it alone on its first line.
 The user's words are traced to the user's own messages in the running
 session's transcript (found from `$CLAUDE_CODE_SESSION_ID` under
 `~/.claude/projects/`): `word`, `answer` and `decide --by user` without

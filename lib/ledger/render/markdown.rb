@@ -29,15 +29,20 @@ module Ledger
                          "Decisions" => "X" }.freeze
 
             # IDS true ends each noticed line with its Z<n>, the id edit and
-            # show take; the file's own text has none.
-            def self.render(snapshot, ids: false) = new(snapshot, ids:).render
+            # show take; the file's own text has none. ALL true keeps the
+            # facts and noticed lines that are done or retired, each marked
+            # (Expiry.mark); else they are left out.
+            def self.render(snapshot, ids: false, all: false)
+                new(snapshot, ids:, all:).render
+            end
 
             # The line of the item REF names (P, O, D, C, F, A or X).
             def self.line(snapshot, ref) = new(snapshot).line(ref)
 
-            def initialize(snapshot, ids: false)
+            def initialize(snapshot, ids: false, all: false)
                 @snapshot = snapshot
                 @ids = ids
+                @all = all
                 refs = Refs.new(snapshot)
                 @piece = PieceLine.new(snapshot, refs)
                 @question = QuestionLine.new(snapshot, refs)
@@ -65,8 +70,12 @@ module Ledger
                 [*goals, *SECTIONS.map { |label, kind| section(label, kind) },
                  labelled("Pieces", @snapshot.pieces.map { @piece.call(it) }),
                  labelled("Open", open_questions.map { @question.call(it) }),
-                 labelled("Out of scope, noticed",
-                          @snapshot.noticed.map { noticed(it) })]
+                 labelled("Out of scope, noticed", noticed_lines)]
+            end
+
+            def noticed_lines
+                kept(@snapshot.noticed, @snapshot.live_noticed)
+                    .map { noticed(it) }
             end
 
             def goals
@@ -76,8 +85,12 @@ module Ledger
             end
 
             def noticed(row)
-                @ids ? "#{row[:line]} (Z#{row[:id]})" : row[:line]
+                line = @ids ? "#{row[:line]} (Z#{row[:id]})" : row[:line]
+                "#{line}#{Expiry.mark(row) if @all}"
             end
+
+            # EVERY with --all, else the LIVE ones.
+            def kept(every, live) = @all ? every : live
 
             def labelled(label, lines) = ["#{label}:", *lines]
 
@@ -89,10 +102,19 @@ module Ledger
                 end
 
                 table, builder = ITEMS.fetch(kind)
-                labelled(label, @snapshot[table].map do |row|
-                    Items.public_send(builder, row)
+                labelled(label, standing(table).map do |row|
+                    "#{Items.public_send(builder, row)}#{fact_mark(kind, row)}"
                 end)
             end
+
+            # The rows of a table the file lists: a fact's only when live.
+            def standing(table)
+                return @snapshot[table] unless table == :facts
+
+                kept(@snapshot.facts, @snapshot.live_facts)
+            end
+
+            def fact_mark(kind, row) = (Expiry.mark(row) if @all && kind == "F")
 
             def open_questions
                 @snapshot.questions.select { it[:closed_at].nil? }

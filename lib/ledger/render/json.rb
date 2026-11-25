@@ -74,7 +74,7 @@ module Ledger
 
             # noticed, inbox, asked, status and fails.
             def tail
-                { noticed: @snapshot.noticed.map { it[:line] },
+                { noticed: @snapshot.live_noticed.map { it[:line] },
                   inbox: inbox, asked: asked, status: status_line,
                   fails: fails }
             end
@@ -165,7 +165,7 @@ module Ledger
                       constraints: lined("C", :constraints, CONSTRAINT,
                                          &Text::Pointer.method(:of_constraint)),
                       facts: lined("F", :facts, %i[text pointer],
-                                   &Text::Pointer.method(:of_fact)),
+                                   rows: @snapshot.live_facts) { fact(it) },
                       assumptions: lined("A", :assumptions,
                                          %i[text check state]) { assumed(it) },
                       decisions: lined("X", :decisions,
@@ -173,6 +173,12 @@ module Ledger
                 end
 
                 private
+
+                # The kind of its pointer, and what it says of its expiry.
+                def fact(row)
+                    Text::Pointer.of_fact(row)
+                                 .merge(Expiry.state(@snapshot, row))
+                end
 
                 # The fact that settled it, what it rests on, what rests
                 # on it.
@@ -184,8 +190,8 @@ module Ledger
 
                 # A block adds the columns it derives from the row, after
                 # the row's own.
-                def lined(kind, table, columns)
-                    @snapshot[table].map do |row|
+                def lined(kind, table, columns, rows: @snapshot[table])
+                    rows.map do |row|
                         { id: "#{kind}#{row[:n]}", **row.slice(*columns),
                           **(block_given? ? yield(row) : {}),
                           line: @markdown.line("#{kind}#{row[:n]}") }

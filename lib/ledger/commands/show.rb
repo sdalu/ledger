@@ -11,13 +11,16 @@ module Ledger
         # item as `key: value` lines; either one as JSON v1. PATH is a live
         # ledger's address or `L<id>`, live or closed; a closed one's
         # Markdown ends with the line saying how it closed (Abandon.line).
+        # A fact or noticed line that is done or retired is left out of
+        # both; `--all` keeps it in the Markdown, marked.
         class Show < CLI::Command
             include ShowHistory
 
             USAGE = "PATH [ID]"
             LEDGER = /\AL([1-9]\d*)\z/
             SUMMARY = "the whole ledger as Markdown, or one item's fields " \
-                      "and links"
+                      "and links; --all keeps the facts and noticed lines " \
+                      "that are done or retired"
             # The lists of the JSON document an id's letter is looked up in.
             LISTS = { "P" => %i[pieces], "O" => %i[questions closed_questions],
                       "D" => %i[criteria], "C" => %i[constraints],
@@ -30,9 +33,15 @@ module Ledger
 
             def flags(parser)
                 parser.on("--json", "JSON v1") { @opts[:json] = true }
+                parser.on("--all", "the Markdown with the done and retired " \
+                                   "facts and noticed lines, marked") do
+                    @opts[:all] = true
+                end
             end
 
             def run(path, ref = nil)
+                refuse("--all is for the whole ledger's Markdown") if
+                    @opts[:all] && (ref || @opts[:json])
                 id = row(path)[:id]
                 snapshot = Snapshot.read(journal.db, id)
                 return ledger(id, snapshot) unless ref
@@ -54,11 +63,15 @@ module Ledger
                 if @opts[:json]
                     @out.puts Render::Json.generate(Read.ledger(journal, id))
                 else
-                    @out.print Render::Markdown.render(snapshot, ids: true)
+                    @out.print markdown(snapshot)
                     closed = Abandon.line(journal.db, snapshot.ledger)
                     @out.puts "\n#{closed}" if closed
                 end
                 0
+            end
+
+            def markdown(snapshot)
+                Render::Markdown.render(snapshot, ids: true, all: @opts[:all])
             end
 
             def item(id, snapshot, ref)
@@ -67,13 +80,26 @@ module Ledger
                 lists = LISTS.fetch(ref[0], [])
                 doc = Read.ledger(journal, id)
                 found = doc.values_at(*lists).flatten.find { it[:id] == ref }
+                found ||= out_of_list(snapshot, ref)
                 found && with_links(found, doc[:links], ref)
+            end
+
+            # A fact done or retired is not in the document's list; its
+            # item is still asked for by id.
+            def out_of_list(snapshot, ref)
+                row = snapshot.facts.find { "F#{it[:n]}" == ref }
+                return unless row
+
+                { id: ref, **row.slice(:text, :pointer),
+                  **Expiry.state(snapshot, row) }
             end
 
             # A noticed line has the id of its row, nowhere else printed.
             def noticed(snapshot, ref)
                 row = snapshot.noticed.find { "Z#{it[:id]}" == ref }
-                { id: ref, line: row[:line] } if row
+                return unless row
+
+                { id: ref, line: row[:line], **Expiry.state(snapshot, row) }
             end
 
             def with_links(item, links, ref)

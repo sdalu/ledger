@@ -194,9 +194,10 @@ module Ledger
                 id = save(old, row)
                 links(id)
                 PieceWords.new(@change, @db, id).sync(row.awaits, row.scopes)
-                beside(id)
+                commits = beside(id)
                 claim(id, row)
                 returned(id, row)
+                Expiry.record(@change, @db, id, old&.dig(:status), commits)
                 @change.own
             end
 
@@ -277,14 +278,15 @@ module Ledger
 
             # What a piece takes besides its own columns: the decision of
             # `--by`, the commits of `--commits`, the gate of `--gate`, the
-            # report of `--report`.
+            # report of `--report`; -> the commits added.
             def beside(id)
                 PieceHold.new(@change, @opts).check
                 PieceBy.new(@change, @db, @opts).link(id)
-                PieceCommits.new(@change, @db, @opts).append(id)
+                commits = PieceCommits.new(@change, @db, @opts).append(id)
                 PieceGates.new(@change, @db, @opts).record(id)
                 PieceReport.new(@change, @db, report).store(id)
                 @diff&.store(@change, @db, id)
+                commits
             end
 
             def report

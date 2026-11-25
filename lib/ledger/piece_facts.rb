@@ -22,7 +22,8 @@ module Ledger
         def facts
             ids = linked
             named = Text::Paths.scan("#{@piece[:detail]}\n#{@piece[:plan]}")
-            rows = @db[:facts].where(ledger_id: @ledger_id).order(:n).all
+            rows = @db[:facts].where(ledger_id: @ledger_id, done_event_id: nil,
+                                     retired_event_id: nil).order(:n).all
             rows.select { ids.include?(it[:id]) || pointed?(it, named) }
                 .map { entry(it) }
         end

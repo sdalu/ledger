@@ -84,14 +84,16 @@ module Ledger
                     .map { Text::Options.code(it) }
             end
 
-            # Decisions, facts, constraints' where, noticed lines.
+            # Decisions, facts, constraints' where, noticed lines; a fact
+            # or a line done or retired is not read.
             def standing(derive)
                 snap = derive.snapshot
                 where = snap.constraints.map do |row|
                     ["C#{row[:n]}", where_codes(row)]
                 end
                 rest = STANDING.flat_map do |table, kind, columns|
-                    snap[table].map { [id(kind, it), codes(it, columns)] }
+                    snap[table].select { Expiry.live?(it) }
+                               .map { [id(kind, it), codes(it, columns)] }
                 end
                 where + rest
             end
