@@ -523,6 +523,16 @@ also what the waker needs, registered by the user (The waker, below).
   push word after the last push the hook let through for the repository
   (kept in `pushes` beside the journal). No live ledger, a delegate and
   any other command pass silently.
+- **skill-gate** (PreToolUse, Bash): in the main session (no `agent_id`)
+  with a live ledger in its place, a `bin/ledger` command that writes is
+  refused until the session has invoked the orchestration skill with the
+  Skill tool (or its slash command), also through nice, timeout,
+  low-priority, env, `sh -c` and `sh bin/ledger`. The transcript is
+  scanned for the call, stopping at the first hit, and a hit is kept in
+  `skill_calls/SESSION_ID` beside the journal. `show`, `check --peek`,
+  `status`, `stats`, `survey`, `brief`, `help` and `inbox` pass, as do a
+  delegate, a place with no live ledger, an unreadable transcript and
+  any other command.
 - **uncommitted** (Stop): the recorded files a git repository still
   shows as changed (`git status --porcelain -- PATH`), in a repository
   whose project has a live ledger where no piece awaits commit, none
@@ -535,7 +545,10 @@ also what the waker needs, registered by the user (The waker, below).
   and on a start, resume or compaction the resume view of the session's
   ledgers. First it records the session for the waker: its id, its
   messaging socket's path (`CLAUDE_CODE_MESSAGING_SOCKET`; the token
-  beside it is never read), its directory and its ledgers.
+  beside it is never read), its directory and its ledgers. Whenever a live
+  ledger is in the place, whatever the source (a cleared session has
+  lost the skill too), the context opens with `Invoke the orchestration
+  skill with the Skill tool before anything else.`
 - **stamp** (Stop): the turn's end in `session_stops`, the waker's test
   of idle. It starts without the bundle and writes through the
   `sqlite3` program (`/usr/local/bin/sqlite3`, `LEDGER_SQLITE`
@@ -1342,7 +1355,8 @@ Written:
   unless noted: `edits/ID` (the paths edit-record appends) and
   `edits/ID.sent` (the digest uncommitted sent), `heads/ID`
   (commit-record), `status/ID` (status-stop), `dispatches/ID`
-  (brief-piece's writing dispatches), `pushes` (word-gate, one line per
+  (brief-piece's writing dispatches), `skill_calls/ID` (skill-gate, empty:
+  its presence says the skill was invoked), `pushes` (word-gate, one line per
   repository) and `stamps/REPO` (the gate stamps, Tests below). Each is
   replaced whole through a temporary name, except the two a hook appends
   to, `edits/ID` and `dispatches/ID`.

@@ -17,6 +17,7 @@ module Ledger
         #     #             dir="/r">]
         module GitCommands
             Call = Data.define(:action, :args, :dir)
+            Program = Data.define(:name, :args)
 
             ACTIONS = %w[commit push merge].freeze
             SHELLS = %w[sh bash zsh dash].freeze
@@ -29,24 +30,34 @@ module Ledger
             module_function
 
             # -> the Calls of COMMAND, in the order they are written.
-            def in(command, depth = 0)
+            def in(command)
+                programs(command).filter_map do |program|
+                    git(program.args) if program.name == "git"
+                end
+            end
+
+            # What each program of COMMAND is run with: its basename and
+            # the words after it, redirects left out, in the order they
+            # are written. A segment whose launcher has an option the
+            # table does not know cannot be read: it yields nothing.
+            # Shared by the hooks that look for one program (git here,
+            # the ledger launcher in LedgerCommands).
+            def programs(command, depth = 0)
                 return [] if depth > DEPTH
 
                 inner = Substitutions.in(command)
-                                     .flat_map { self.in(it, depth + 1) }
-                inner + Words.segments(command).flat_map { segment(it, depth) }
+                                     .flat_map { programs(it, depth + 1) }
+                inner + Words.segments(command)
+                             .flat_map { program(it, depth) }
             end
 
-            # A segment whose launcher has an option the table does not
-            # know cannot be read: it yields nothing.
-            def segment(segment, depth)
+            def program(segment, depth)
                 words = segment.map(&:text)
                 at = Launchers.program_at(words) or return []
-                program = words[at] ? File.basename(words[at]) : ""
+                name = words[at] ? File.basename(words[at]) : ""
                 args = segment.drop(at + 1).reject { redirect?(it) }
-                return nested(program, args, depth) unless program == "git"
-
-                [git(args.map(&:text))].compact
+                nested(name, args, depth) +
+                    [Program.new(name:, args: args.map(&:text))]
             end
 
             def redirect?(word) = !word.quoted && REDIRECT.match?(word.text)
@@ -61,7 +72,7 @@ module Ledger
                         else
                             []
                         end
-                texts.flat_map { self.in(it, depth + 1) }
+                texts.flat_map { programs(it, depth + 1) }
             end
 
             # The Call of the words after `git`, nil when the subcommand

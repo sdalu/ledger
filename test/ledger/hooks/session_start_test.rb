@@ -26,7 +26,8 @@ class SessionStartTest < HookTest
 
     def test_the_view_holds_goals_constraints_open_and_in_flight
         fill
-        text = context("startup")
+        line = Ledger::Hooks::SessionStart::SKILL_LINE
+        text = context("startup").delete_prefix("#{line}\n\n")
 
         assert text.start_with?("Ledger #{ADDRESS} — bin/ledger show " \
                                 "#{ADDRESS} for the whole\n" \
@@ -84,14 +85,15 @@ class SessionStartTest < HookTest
         assert_includes text, "assuming: A1"
     end
 
-    def test_clear_shows_nothing_but_entries
+    def test_clear_shows_the_skill_line_and_entries_but_no_view
         fill
+        line = Ledger::Hooks::SessionStart::SKILL_LINE
 
-        assert_nil context("clear")
+        assert_equal line, context("clear")
         write("import") { entry(it, text: "while you were away") }
 
-        assert_match(/\AEntries are waiting.*before anything else/m,
-                     context("clear"))
+        head = /\A#{Regexp.escape(line)}\n\nEntries are waiting/
+        assert_match(/#{head}.*before anything else/m, context("clear"))
         assert_includes context("resume"), "Ledger #{ADDRESS}"
     end
 

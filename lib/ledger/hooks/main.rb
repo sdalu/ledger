@@ -22,6 +22,7 @@ module Ledger
                   "edit-record" => :EditRecord,
                   "commit-record" => :CommitRecord,
                   "word-gate" => :WordGate,
+                  "skill-gate" => :SkillGate,
                   "uncommitted" => :Uncommitted,
                   "session-start" => :SessionStart,
                   "status-stop" => :StatusStop,
