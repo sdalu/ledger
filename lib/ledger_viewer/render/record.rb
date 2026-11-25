@@ -5,6 +5,7 @@ require_relative "entry"
 require_relative "links"
 require_relative "raid_fold"
 require_relative "reading"
+require_relative "running"
 require_relative "serving"
 require_relative "sourced"
 require_relative "status"
@@ -124,7 +125,8 @@ module LedgerViewer
                             text: Reading.what(piece), state: Status.of(piece),
                             tag_tip: Status.tip(piece),
                             anchor: "piece-#{piece["id"]}",
-                            why: Why.icon(@lid, piece["id"]),
+                            why: Running.html(piece) +
+                                 Why.icon(@lid, piece["id"]),
                             by: @ties.successor(piece),
                             fold: @ties.piece(piece) + @raid.piece(piece) +
                                   @mockups.settled(piece),

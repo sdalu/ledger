@@ -240,13 +240,14 @@ module Ledger
         end
 
         # U12: `out` stores the session and is refused under another
-        # holder; any other status clears the claim, and the hold a
-        # planned piece carried.
+        # holder; any other status clears the claim, the hold a planned
+        # piece carried and the step an out piece was being worked at.
         def status(piece_id, status, session: nil)
             if status == "out"
                 claim(piece_id, session)
             else
-                update(:pieces, piece_id, status:, claimed_by: nil, hold: nil)
+                update(:pieces, piece_id, status:, claimed_by: nil, hold: nil,
+                                          doing: nil)
             end
         end
 

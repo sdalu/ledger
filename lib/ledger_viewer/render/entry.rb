@@ -8,18 +8,21 @@ module LedgerViewer
         # text is its heading. `kase` is the
         # facets under a card's head, `fold` ready-made markup after its
         # meta, `state` a status tag of its own before the id tag,
-        # `tag_tip` what the status (else the tag) means, said on hover, and
-        # `why` the icon to the links page, after the id tag, and `by`
-        # the chip of an obsolete piece's successor, before it.
+        # `tag_tip` what the status (else the tag) means, said on hover,
+        # `run` the icon of a piece being worked on (Running), after a
+        # card's status, and `why` the icon to the links page, after the
+        # id tag, and `by` the chip of an obsolete piece's successor,
+        # before it.
         class Entry
             Spec = Data.define(
                 :cls, :tag, :text, :meta, :evidence, :done, :card, :anchor,
-                :extra, :tag_tip, :detail, :state, :kase, :fold, :why, :by
+                :extra, :tag_tip, :detail, :state, :kase, :fold, :why, :by,
+                :run
             )
             BLANK = Spec.new(
                 cls: "", tag: "", text: "", meta: "", evidence: "", done: "",
                 card: false, anchor: "", extra: "", tag_tip: "", detail: "",
-                state: "", kase: "", fold: "", why: "", by: ""
+                state: "", kase: "", fold: "", why: "", by: "", run: ""
             )
 
             def initialize(scope) = @scope = scope
@@ -64,12 +67,14 @@ module LedgerViewer
             # The id tag, with the status's tag before it.
             def tags(spec)
                 id = spec.tag.empty? ? "" : @scope.chip(spec.tag)
-                return "#{folded(spec)} #{id}" if spec.card && status?(spec)
+                return card_tags(spec, id) if spec.card && status?(spec)
                 return stated(spec, id) unless spec.state.empty?
                 return id if spec.tag.empty? || spec.tag_tip.empty?
 
                 tipped(spec)
             end
+
+            def card_tags(spec, id) = "#{folded(spec)} #{spec.run} #{id}"
 
             def tipped(spec)
                 attrs, box = @scope.tip(spec.tag_tip)

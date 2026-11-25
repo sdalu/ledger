@@ -5,6 +5,7 @@ require "ledger/commands/piece_builds"
 require "ledger/commands/piece_by"
 require "ledger/commands/piece_commits"
 require "ledger/commands/piece_diff"
+require "ledger/commands/piece_doing"
 require "ledger/commands/piece_ready"
 require "ledger/commands/piece_flags"
 require "ledger/commands/piece_gates"
@@ -23,7 +24,7 @@ module Ledger
         # --verified-by --session --by --cause --until --no-picture
         # --picture-pending --picture-holds --no-commit --builds
         # --obsoleted-by --commits --[no-]irreversible --gate --report
-        # --hold --diff]`:
+        # --hold --diff --doing]`:
         # add a piece or change one; `--status deferred --until
         # CONDITION` defers it; `--by X<n>` writes the decision's
         # led_to edge to it, `--status out` claims it for the session
@@ -46,7 +47,9 @@ module Ledger
         # project for the piece, as `--awaits commit` does (PieceDiff);
         # `--announce FILE` records a dispatch's ANNOUNCE block
         # (PieceAnnounce), `--status back --handback` a delegate's
-        # hand-back (PieceHandback).
+        # hand-back (PieceHandback); `--doing STEP` the step the session
+        # itself is working a piece out at ('' clears it; any status but
+        # out does).
         class Piece < CLI::Command
             include PieceFlags
             include PieceHandback
@@ -220,7 +223,7 @@ module Ledger
             def checked(old)
                 awaits = PieceWords.listed(@db, old, :awaits)
                 scopes = PieceWords.listed(@db, old, :scopes)
-                row = PieceRow.new(old, @opts, awaits:, scopes:)
+                row = PieceRow.new(old, @opts, awaits:, scopes:, db: @db)
                 PieceWordScope.new(@change, @db, old, @opts)
                               .check(awaits, row.awaits, scopes)
                 row
@@ -625,11 +628,12 @@ module Ledger
         # the stored [[word, what]] and [[word, text]] lists.
         class PieceRow
             include PieceFlags
+            include PieceDoing
             include PieceCause
             include PiecePicture
 
             COLUMNS = (%i[status kept_reason until dash title detail
-                          risk_rating no_picture irreversible] +
+                          risk_rating no_picture irreversible doing] +
                        NO_ROUTE.keys + PROSE.values).freeze
             NEW = COLUMNS.to_h { [it, nil] }
                          .merge(status: "planned", dash: true,
@@ -639,13 +643,15 @@ module Ledger
 
             attr_reader :awaits, :scopes
 
-            def initialize(old, opts, awaits:, scopes:)
+            def initialize(old, opts, awaits:, scopes:, db:)
                 @old = old
+                @committed = PieceDoing.committed?(db, old, opts)
                 @opts = opts
                 @row = (old || NEW).slice(*COLUMNS)
                 [method(:what), method(:prose), method(:route),
                  method(:status), method(:no_picture),
-                 method(:irreversible), method(:hold)].each(&:call)
+                 method(:irreversible), method(:hold),
+                 method(:doing)].each(&:call)
                 words(awaits, scopes)
                 complete
             end

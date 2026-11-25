@@ -16,6 +16,7 @@ module Ledger
         NAMES = { "heartbeat" => :Heartbeat,
                   "brief-constraints" => :BriefConstraints,
                   "brief-piece" => :BriefPiece,
+                  "delegate-seen" => :DelegateSeen,
                   "journal-write" => :JournalWrite,
                   "finish" => :Finish,
                   "inbox" => :Inbox,

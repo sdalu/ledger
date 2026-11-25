@@ -186,7 +186,7 @@ Every item has a writer, and no ledger is edited by hand. `piece
 PATH new|P<n>` adds a piece with the next free id or changes one
 (`--title`, `--what` for the detail, `--status`, `--route`,
 `--done-when`, `--evidence`, `--after`, `--for`, `--by`, `--verified-by`,
-`--cause`, `--awaits WORDS` (the user's words it cannot move without, comma-joined: start, commit, deploy, push, merge or `other (what)`, any other refused), `--problem`, `--risk "N/10 — what is at stake"` and `--plan` (a piece that awaits a word is refused without a problem and a risk rated 0 to 10), `--scope "WORD = what it authorises | …"` (refused for a word the piece does not await), `--no-picture WHY`, `--picture-pending WHY`, `--picture-holds WHY`, `--no-commit WHY`, `--hold WHY`, `--announce FILE`, `--status back --handback`, `--builds O<n>`,
+`--cause`, `--awaits WORDS` (the user's words it cannot move without, comma-joined: start, commit, deploy, push, merge or `other (what)`, any other refused), `--problem`, `--risk "N/10 — what is at stake"` and `--plan` (a piece that awaits a word is refused without a problem and a risk rated 0 to 10), `--scope "WORD = what it authorises | …"` (refused for a word the piece does not await), `--no-picture WHY`, `--picture-pending WHY`, `--picture-holds WHY`, `--no-commit WHY`, `--hold WHY`, `--doing STEP` (the step the session itself is working a piece at, on one that is out, back, or verified and not yet committed; shown as `— doing: STEP` and `doing: P3 (STEP)` in the status line; `''` clears it, any change of status does, and so does a commit landing on a verified piece; a piece in any other state refuses it), `--announce FILE`, `--status back --handback`, `--builds O<n>`,
 `--status obsolete --obsoleted-by P<n>`, `--commits SHA[,SHA...]` (appends the commits that landed it, then prints `now ready: P63` after the status line when that frees started pieces), `--[no-]irreversible` (its step cannot be taken back: 3 more on the step risk of each word it awaits, `— irreversible` on its line), `--gate "NAME: STATE (DETAIL)"` (a gate's state, queued, running, passed or failed, one per name, a later state replacing it: `— gates: unit failed (2 failures)`), `--report FILE` (a helper's report, its status line and up to 12 lines, alone or with `--status back --handback`, which then stores it even on a piece not out, the status untouched: `— report: DONE_WITH_CONCERNS`); an empty value clears a link); a piece not done that
 waits on an event to come, not on the user, is `--status deferred
 --until CONDITION`, the event kept on its line (`— until: three
@@ -457,6 +457,25 @@ also what the waker needs, registered by the user (The waker, below).
   refused, naming the piece, while another piece is out with a writing
   dispatch this hook let through (kept in `dispatches/SESSION_ID` beside
   the journal); readers always pass. No live ledger: it passes silently.
+- **delegate-seen** (PreToolUse and PostToolUse, any tool): what a
+  delegate does is seen, not written by the delegate. A call carrying
+  `agent_id` is a delegate's; on an agent's first call its own
+  transcript (the payload's `agent_transcript_path`, else
+  `<session transcript without .jsonl>/subagents/agent-ID.jsonl`) is read
+  for its first 64 KiB, and the `Piece: <address> P<n>` header of the
+  brief in its first message binds the agent to that piece, the commands
+  of its `Gates:` header (in backticks, else its clauses split at `;` and
+  `then`, less a trailing `green`, `passed` or `clean`) kept with the
+  binding. An agent whose brief has no such header records nothing. Every
+  call of a bound agent is recorded against its piece; a Bash call whose
+  command contains a named gate command is a gate running until its
+  PostToolUse. All of it goes to `delegates/SESSION_ID` beside the
+  journal, never to the ledger's history, and a session's file untouched
+  for seven days is removed when another is written; the viewer reads it
+  (see Viewer). It answers nothing and never opens the journal; the
+  standard library alone, no bundle. Registered by the user's settings on
+  both events for every tool, which is its cost: a hook on every delegate
+  tool call.
 - **journal-write** (PreToolUse, Bash): refuses a command that writes
   the journal file, or its `-wal` or `-shm` companion, by hand: `sqlite3`
   on it without `-readonly`, `>`, `>>`, `tee`, `cp`, `mv`, `rm`,
@@ -621,6 +640,19 @@ out or back shows its gates as chips (`unit failed`, coloured by
 state, the time on hover), the detail of the last one failed under
 them, and its helper's report folded (*Report: DONE_WITH_CONCERNS*);
 once verified it shows neither, and `show PATH P<n>` keeps both.
+A piece being worked on carries a running icon beside its status tag: a
+turning one for the session's own step (`piece --doing`), a gate running
+(`piece --gate NAME: running`, or a gate command named in the brief that
+a delegate's call is running, as delegate-seen saw it) or a delegate
+seen acting (its last call within 20 minutes); a still, muted clock once
+a piece out has had no delegate call for 20 minutes ("Quiet for N min").
+The step shows on the card of a piece out or back and on that of a
+verified piece awaiting its word (and its row in the record). Its words
+are the icon's title and accessible name; with `prefers-reduced-motion`
+the running icon stands still. A piece with no step, no gate and no
+delegate seen shows none.
+A delegate's calls move the page's stamp, so the icon is drawn as they
+come.
 Every piece card (in flight, waiting on a word, on record) and every
 question card carries a RAID line under its case, each part left out
 when it has nothing to say: the risk (its ten-step meter; on a piece
@@ -1356,10 +1388,12 @@ Written:
   `edits/ID.sent` (the digest uncommitted sent), `heads/ID`
   (commit-record), `status/ID` (status-stop), `dispatches/ID`
   (brief-piece's writing dispatches), `skill_calls/ID` (skill-gate, empty:
-  its presence says the skill was invoked), `pushes` (word-gate, one line per
-  repository) and `stamps/REPO` (the gate stamps, Tests below). Each is
-  replaced whole through a temporary name, except the two a hook appends
-  to, `edits/ID` and `dispatches/ID`.
+  its presence says the skill was invoked), `delegates/ID` (delegate-seen),
+  `pushes` (word-gate, one line per repository) and `stamps/REPO` (the
+  gate stamps, Tests below). Each is replaced whole through a temporary
+  name, except the three a hook appends to, `edits/ID`, `dispatches/ID`
+  and `delegates/ID`; the viewer reads the `delegates/` files touched in
+  the last seven days.
 - **Backups**, beside the journal, mode 0600, made by `purge`, `vacuum`
   and `prune-pictures` before they change it:
   `journal.db.before-purge-L<n>-STAMP`, `journal.db.before-vacuum-STAMP`
@@ -1381,6 +1415,8 @@ Read only:
 
 - The `journal-write` and `heartbeat` hooks read no file, only the
   command and the output in the hook payload.
+- `delegate-seen` reads and appends its session's `delegates/ID` and
+  opens no journal.
 - `brief-constraints`, `brief-piece`, `finish`, `inbox`, `status-stop`, `one-list` and
   `session-start` open the
   journal read-only (a missing file means no ledgers, and the hook

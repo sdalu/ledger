@@ -6,6 +6,7 @@ require "ledger/render/refs"
 module Ledger
     module Render
         # The fields that close a piece's line, after its evidence: `—
+        # doing: STEP` (a piece out, the step the session works it at), `—
         # held: WHY`, `— no commit: WHY`, `— commits: a1b2c3d, e4f5a6b`,
         # `— picture: being redrawn (WHY)` and `— picture: holds (WHY)`,
         # then `— dispatched: N× (last: …)` when a dispatch was announced
@@ -24,7 +25,8 @@ module Ledger
 
             # [[name, value]] of the fields, the empty ones included.
             def call(piece)
-                [["held", Hold.active(piece, @pieces)],
+                [["doing", piece[:doing]],
+                 ["held", Hold.active(piece, @pieces)],
                  ["no commit", piece[:no_commit]], ["commits", commits(piece)],
                  ["picture", redrawn(piece)], ["picture", holds(piece)],
                  ["dispatched", dispatched(piece)], ["gates", gates(piece)],

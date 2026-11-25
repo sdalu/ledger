@@ -16,6 +16,13 @@ module Ledger
                 report_flag(parser)
                 claim_flag(parser)
                 diff_flag(parser)
+                doing_flag(parser)
+            end
+
+            def doing_flag(parser)
+                said = "the step the session is working a piece out at; " \
+                       "'' clears it"
+                parser.on("--doing STEP", said) { |step| @opts["doing"] = step }
             end
 
             def diff_flag(parser)

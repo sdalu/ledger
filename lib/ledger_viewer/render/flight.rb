@@ -6,6 +6,7 @@ require_relative "flight_row"
 require_relative "gates"
 require_relative "links"
 require_relative "order"
+require_relative "running"
 require_relative "sectioned"
 require_relative "say_form"
 require_relative "status"
@@ -99,7 +100,7 @@ module LedgerViewer
                   text: piece["title"], card: true, state: piece["status"],
                   detail:, kase:, anchor: "piece-#{piece["id"]}",
                   why: Why.icon(@kit.lid, piece["id"]),
-                  tag_tip: Status.tip(piece) }
+                  run: Running.html(piece), tag_tip: Status.tip(piece) }
             end
 
             # A blocked piece's case: what blocks it is the first thing to

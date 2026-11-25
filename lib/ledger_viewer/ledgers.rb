@@ -8,6 +8,7 @@ require "ledger/gate_stamp"
 require "ledger/read"
 require "ledger/waker"
 
+require_relative "observed"
 require_relative "render/age"
 
 module LedgerViewer
@@ -35,12 +36,8 @@ module LedgerViewer
 
         # Every live ledger, in the journal's order.
         def all
-            db = @journal.db
-            last = db[:events].where(ledger_id: Sequel[:ledgers][:id])
-                              .select { max(:id) }
-            db[:ledgers].where(closed_at: nil).order(:id)
-                        .select_append(last.as(:version)).all
-                        .map { entry(it) }
+            seen = Observed.read(@journal.path)
+            live_rows.map { entry(it, seen) }
         end
 
         def find(lid) = all.find { it.id == lid }
@@ -77,7 +74,9 @@ module LedgerViewer
         # text holding them would otherwise forge an element.
         def read(entry)
             document = Ledger::Read.ledger(@journal, entry.ledger_id)
-            stamped(Ledger::Read.parse(Render::Age.strip(JSON.generate(document))))
+            document = Render::Age.strip(JSON.generate(document))
+            Observed.document(stamped(Ledger::Read.parse(document)),
+                              @journal.path, entry.path)
         end
 
         # The document with each piece's captured diff told the last tree
@@ -136,6 +135,14 @@ module LedgerViewer
 
         private
 
+        def live_rows
+            db = @journal.db
+            last = db[:events].where(ledger_id: Sequel[:ledgers][:id])
+                              .select { max(:id) }
+            db[:ledgers].where(closed_at: nil).order(:id)
+                        .select_append(last.as(:version)).all
+        end
+
         def closed_rows
             db = @journal.db
             last = db[:events].where(ledger_id: Sequel[:ledgers][:id])
@@ -150,12 +157,15 @@ module LedgerViewer
                        closed_at: Time.at(row[:closed_at] / 1000.0))
         end
 
-        def entry(row)
+        # SEEN (Observed.read) moves the version of a ledger a delegate
+        # was seen working.
+        def entry(row, seen = {})
             address = Ledger::Address.new(place: row[:place],
                                           name: row[:name]).to_s
             Entry.new(id: self.class.url_id(address), path: address,
                       project: row[:project], ledger_id: row[:id],
-                      version: row[:version] || 0)
+                      version: Observed.version(row[:version] || 0, address,
+                                                seen))
         end
     end
 end

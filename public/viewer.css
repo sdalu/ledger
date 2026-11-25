@@ -913,6 +913,25 @@
     .head-tags > & { margin-inline-start: 0; }
   }
 
+  /* a piece being worked on: a turning icon beside its status, in the
+     accent; a piece out whose delegate has been silent for a while shows a
+     still, muted clock instead. Its words are its title and accessible
+     name; with reduced motion the icon is the same, standing still */
+  .run {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 1.75rem;
+    min-block-size: 1.75rem;
+    color: var(--accent);
+    & > .icon { inline-size: 1.1rem; block-size: 1.1rem; margin: 0; }
+    &.is-running > .icon {
+      animation: spin 1.2s linear infinite;
+      @media (prefers-reduced-motion: reduce) { animation: none; }
+    }
+    &.is-quiet { color: var(--muted); }
+  }
+
   /* the case under a question: problem, risk, the options, the one recommended */
   .case {
     display: grid;
@@ -2319,6 +2338,10 @@
     overflow: hidden;
     white-space: nowrap;
   }
+}
+
+@keyframes spin {
+  to { rotate: 1turn; }
 }
 
 @keyframes pulse {

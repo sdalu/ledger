@@ -3,6 +3,7 @@
 require_relative "clock"
 require_relative "commit_diff"
 require_relative "reading"
+require_relative "running"
 require_relative "terms"
 require_relative "text"
 require_relative "why"
@@ -48,7 +49,8 @@ module LedgerViewer
                       detail: piece["detail"].to_s, meta: meta(piece),
                       kase: kase(piece),
                       extra: @kit.word.drop(piece["id"]),
-                      why: Why.icon(@kit.lid, piece["id"]) }
+                      why: Running.html(piece) +
+                           Why.icon(@kit.lid, piece["id"]) }
                 )
             end
 
