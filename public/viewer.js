@@ -71,6 +71,100 @@
   let labelBatch = () => {};
   // the controls that need script, woken in a root: the whole page on load,
   // a card swapped in after a send
+  // The form of a question with choices, wired once per form: a click on
+  // the picked radio clears it, and the Clear choice button, shown while
+  // a pick is made, does the same for the keyboard and a screen reader
+  // (Space on a checked radio keeps it); a choice that asks for a comment
+  // opens its fold and requires the text while it is picked; a comment on
+  // an option that is not the one picked is said, beside it; with nothing
+  // picked and a comment written, the submit button sends the comments as
+  // a comment on the question; Send comment only shows while a pick and a
+  // comment both stand. The server refuses what is left unsaid here.
+  const choiceForm = form => {
+    const radios = [...form.querySelectorAll('input[name="choice"], input[name^="pick:"]')];
+    const tiles = [...form.querySelectorAll('.choice')].filter(c => c.querySelector('textarea'));
+    const clears = [...form.querySelectorAll('button.a-clear-choice')];
+    const main = form.querySelector('.actions > button[type="submit"]:not(.a-comment-only)');
+    const only = form.querySelector('button.a-comment-only');
+    const status = form.querySelector('.say-status');
+    const label = main && [...main.childNodes].filter(n => n.nodeType === 3 && n.nodeValue.trim()).pop();
+    const usual = label && label.nodeValue;
+    // the line saying an option is not the choice stands from the start,
+    // tied to its comment box, so that it is read when the box is
+    const warns = new Map();
+    for (const c of tiles) {
+      const ta = c.querySelector('textarea');
+      const w = document.createElement('p');
+      w.className = 'comment-unchosen';
+      w.id = c.querySelector('input[type="radio"]').id + '-unchosen';
+      w.setAttribute('role', 'status');
+      ta.setAttribute('aria-describedby', [ta.getAttribute('aria-describedby'), w.id].filter(Boolean).join(' '));
+      ta.after(w);
+      warns.set(c, w);
+    }
+    // a send in flight holds the card's buttons: they are not touched
+    const busy = () => !!(form.closest('li') || document).querySelector('[aria-busy="true"]');
+    const sync = () => {
+      const picked = radios.some(r => r.checked);
+      const written = [...form.querySelectorAll('textarea[name="text"], textarea[name^="note:"]')]
+        .some(t => t.value.trim() !== '');
+      for (const c of tiles) {
+        const ta = c.querySelector('textarea');
+        const on = c.querySelector('input[type="radio"]').checked;
+        if (c.querySelector('.comment-needed')) {
+          ta.required = on;
+          if (on) c.querySelector('details').open = true;
+        }
+        const said = ta.value.trim() !== '' && picked && !on ? 'This option is not your choice' : '';
+        const w = warns.get(c);
+        if (w.textContent !== said) w.textContent = said;
+      }
+      for (const b of clears) b.hidden = !b.closest('fieldset').querySelector('input[type="radio"]:checked');
+      if (only) only.hidden = !(picked && written);
+      if (!main || busy()) return;
+      const asComment = !picked && written;
+      main.disabled = !picked && !written;
+      main.formNoValidate = asComment;
+      if (asComment) main.dataset.asComment = '1'; else delete main.dataset.asComment;
+      if (label) label.nodeValue = asComment ? 'Send comments' : usual;
+    };
+    const say = text => {
+      if (!status) return;
+      status.textContent = '';
+      setTimeout(() => { status.textContent = text; });
+    };
+    const unpick = group => {
+      for (const r of group) r.checked = false;
+      sync();
+      const item = group[0].closest('fieldset.pick');
+      say(item ? 'Choice cleared for ' + item.querySelector('legend').textContent : 'Choice cleared');
+      group[0].focus();
+    };
+    for (const b of clears) {
+      b.addEventListener('click', () => unpick([...b.closest('fieldset').querySelectorAll('input[type="radio"]')]));
+    }
+    // a pointer press on the picked radio or its label arms the click that
+    // follows to clear it; a key never arms
+    let armed = null;
+    const disarm = () => setTimeout(() => { armed = null; });
+    form.addEventListener('pointerdown', e => {
+      const hit = e.target.closest ? e.target.closest('input[type="radio"], label') : null;
+      const r = hit && (hit.matches('input') ? hit : hit.control);
+      armed = r && radios.includes(r) && r.checked ? r : null;
+    }, true);
+    form.addEventListener('pointerup', disarm, true);
+    form.addEventListener('pointercancel', disarm, true);
+    form.addEventListener('click', e => {
+      if (!armed || e.target !== armed) return;
+      const r = armed;
+      armed = null;
+      unpick(radios.filter(x => x.name === r.name));
+    });
+    form.addEventListener('input', sync);
+    form.addEventListener('change', sync);
+    form.addEventListener('reset', () => setTimeout(sync));
+    sync();
+  };
   const wire = root => {
     labelBatch(root);
     // the proposed order as a list of titles moved up and down, written
@@ -127,46 +221,10 @@
         ta.setSelectionRange(ta.value.length, ta.value.length);
       });
     }
-    // a choice that asks for a comment opens its fold and requires the text
-    // while it is picked
-    for (const radio of root.querySelectorAll('form.say input[type="radio"][name="choice"]')) {
-      const form = radio.form;
-      const sync = () => {
-        for (const c of form.querySelectorAll('.choice')) {
-          const need = c.querySelector('.comment-needed');
-          if (!need) continue;
-          const picked = c.querySelector('input[type="radio"]').checked;
-          const ta = c.querySelector('textarea');
-          ta.required = picked;
-          if (picked) c.querySelector('details').open = true;
-        }
-      };
-      radio.addEventListener('change', sync);
-      sync();
-    }
-    // a comment written on an option that is not the one picked is said,
-    // beside it, so that it is not mistaken for the answer's; nothing is
-    // blocked, the comment goes with the answer as it is
     for (const form of root.querySelectorAll('form.say')) {
-      const tiles = [...form.querySelectorAll('.choice')].filter(c => c.querySelector('textarea'));
-      if (!tiles.length) continue;
-      const warn = () => {
-        for (const c of tiles) {
-          const ta = c.querySelector('textarea');
-          const off = ta.value.trim() !== '' && !c.querySelector('input[type="radio"]').checked;
-          let w = c.querySelector('.comment-unchosen');
-          if (off && !w) {
-            w = document.createElement('p');
-            w.className = 'comment-unchosen';
-            w.setAttribute('role', 'status');
-            w.textContent = 'This option is not your choice';
-            ta.after(w);
-          } else if (!off && w) w.remove();
-        }
-      };
-      form.addEventListener('input', warn);
-      form.addEventListener('change', warn);
-      warn();
+      if (form.dataset.choices || !form.querySelector('input[name="choice"], input[name^="pick:"]')) continue;
+      form.dataset.choices = '1';
+      choiceForm(form);
     }
     // a word sent while the comment box holds text carries the comment:
     // each word button says so, so that it is not taken for the word alone
@@ -187,17 +245,6 @@
         }
       };
       ta.addEventListener('input', mark);
-      form.addEventListener('reset', () => setTimeout(mark));
-      mark();
-    }
-    // Send comment only shows once the overall comment holds text
-    for (const form of root.querySelectorAll('form.say')) {
-      const ta = form.querySelector('.overall textarea');
-      const only = form.querySelector('button.a-comment-only');
-      if (!ta || !only) continue;
-      const mark = () => { only.hidden = ta.value.trim() === ''; };
-      ta.addEventListener('input', mark);
-      ta.addEventListener('change', mark);
       form.addEventListener('reset', () => setTimeout(mark));
       mark();
     }
@@ -239,8 +286,13 @@
   // what a form holds that the server did not send, or null
   const draftOf = f => {
     const radios = {}, texts = {};
-    for (const r of f.querySelectorAll('input[type="radio"]')) {
+    const all = [...f.querySelectorAll('input[type="radio"]')];
+    for (const r of all) {
       if (r.checked && r.checked !== r.defaultChecked) radios[r.name] = r.value;
+    }
+    // a pick the server drew checked and the user cleared: kept as empty
+    for (const r of all) {
+      if (r.defaultChecked && !all.some(x => x.name === r.name && x.checked)) radios[r.name] = '';
     }
     for (const t of f.querySelectorAll('textarea, input[type="text"]')) {
       if (t.value !== t.defaultValue) texts[t.name] = t.value;
@@ -268,6 +320,14 @@
   const putBack = (f, d, since) => {
     const kept = [], gone = [];
     for (const [name, value] of Object.entries(d.radios || {})) {
+      if (value === '') {
+        const group = [...f.querySelectorAll('input[type="radio"]')].filter(x => x.name === name);
+        if (!group.length) continue;
+        for (const x of group) x.checked = false;
+        group[0].dispatchEvent(new Event('change', {bubbles: true}));
+        kept.push('your cleared choice');
+        continue;
+      }
       const r = [...f.querySelectorAll('input[type="radio"]')].find(x => x.name === name && x.value === value);
       if (r) {
         r.checked = true;
@@ -1103,8 +1163,9 @@
       const kind = trayKind(f, e.submitter);
       if (kind) { e.preventDefault(); toTray(f, e.submitter, kind); return; }
     }
-    // Send comment only: the overall comment goes as a comment on the question
-    const comment = !!(e.submitter && e.submitter.classList.contains('a-comment-only'));
+    // Send comment only, or the submit button reading Send comments (nothing
+    // picked): the comments go as a comment on the question
+    const comment = !!(e.submitter && (e.submitter.classList.contains('a-comment-only') || e.submitter.dataset.asComment));
     const card = f.closest('li.is-card[id]');
     if (!card || !/^[qp]-/.test(card.id) || !/\/say$/.test(new URL(f.action).pathname)) return;
     e.preventDefault();
@@ -1135,6 +1196,8 @@
         b.removeAttribute('aria-busy');
         b.disabled = false;
       }
+      // a choice form works its buttons out again from what it holds
+      f.dispatchEvent(new Event('input', {bubbles: true}));
       if (focused && e.submitter.isConnected && document.activeElement !== e.submitter) e.submitter.focus({preventScroll: true});
     };
     const plain = () => {
@@ -1216,11 +1279,15 @@
       for (const [g, ref] of formsIn(card)) {
         if (g === f) try { sessionStorage.removeItem('draft:' + lid + ':' + ref); } catch (err) {}
       }
-      // a comment only empties the overall comment: the pick and the
-      // option comments stay, and the draft of what remains is kept again
+      // a comment empties the overall comment and the option comments with
+      // it, which went along: the pick stays, and the draft of what remains
+      // is kept again
       if (comment) {
-        const box = f.querySelector('.overall textarea');
-        if (box) { box.value = ''; box.defaultValue = ''; box.dispatchEvent(new Event('input', {bubbles: true})); }
+        for (const box of f.querySelectorAll('textarea[name="text"], textarea[name^="note:"]')) {
+          box.value = '';
+          box.defaultValue = '';
+        }
+        f.dispatchEvent(new Event('input', {bubbles: true}));
         keepDrafts();
       } else f.reset();
       // the answer moved the card or no longer has it: the page is drawn
@@ -1312,7 +1379,7 @@
     // piece building the question goes as a post of its own, after it;
     // an answer refused sends nothing more. A start that fails leaves the
     // answer sent, and the card says why and offers the start again.
-    const starts = doc && e.submitter && e.submitter.dataset.start;
+    const starts = doc && !comment && e.submitter && e.submitter.dataset.start;
     let unstarted = null;
     if (starts) {
       try {

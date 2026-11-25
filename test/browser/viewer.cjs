@@ -373,7 +373,7 @@ t('an open row draws its drop icon in its head line, as far from the edge as a c
   t('R7: picking B opens its comment, says what to write there and requires it', await p.evaluate(() => {
     const c = document.querySelectorAll('#q-O1 .choice')[1], ta = c.querySelector('textarea'), n = c.querySelector('.comment-needed');
     return c.querySelector('details').open && /^Needed for B: /.test(n.textContent) && ta.required
-      && ta.getAttribute('aria-describedby') === n.id && !document.querySelector('#q-O1 > form.say').checkValidity();
+      && ta.getAttribute('aria-describedby').split(' ')[0] === n.id && !document.querySelector('#q-O1 > form.say').checkValidity();
   }));
   // R10: what was picked and typed, kept for the tab, comes back on a reload
   t('R10: after a reload the kept choice and comment are back, open, with a line saying so', await p.evaluate(() => {
@@ -1131,10 +1131,11 @@ t('an open row draws its drop icon in its head line, as far from the edge as a c
   t('N6: writing on an option not chosen shows "this option is not your choice" beside that comment', await p.evaluate(() => {
     const c = document.querySelectorAll('#q-O1 .choice'), w = c[1].querySelector('.comment-unchosen');
     return !!w && /this option is not your choice/i.test(w.textContent) && w.previousElementSibling === c[1].querySelector('textarea')
-      && w.getAttribute('role') === 'status' && !c[0].querySelector('.comment-unchosen');
+      && w.getAttribute('role') === 'status' && c[1].querySelector('textarea').getAttribute('aria-describedby').split(' ').includes(w.id)
+      && c[0].querySelector('.comment-unchosen').textContent === '';
   }));
   await p.evaluate(() => { document.querySelectorAll('#q-O1 input[name="choice"]')[1].click(); });
-  t('N6: choosing that option takes the warning away', await p.evaluate(() => !document.querySelector('#q-O1 .comment-unchosen')));
+  t('N6: choosing that option takes the warning away', await p.evaluate(() => ![...document.querySelectorAll('#q-O1 .comment-unchosen')].some(w => w.textContent)));
   await p.evaluate(() => { const lid = location.pathname.split('/')[2]; sessionStorage.removeItem('draft:' + lid + ':O1'); });
   // a word sent with text in the comment box carries it: the word buttons say so
   const commitSays = () => p.evaluate(() => document.querySelector('#p-P4 button[name="word"][value="commit"]').innerText.replace(/\s+/g, " ").trim());

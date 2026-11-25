@@ -1,10 +1,11 @@
 // comment_only.cjs -- Send comment only on a question, in a real browser:
 // run by test/browser_run.rb as `node comment_only.cjs PAGE_URL BROWSER`
 // against the ledger of test/support/choices_fixture.rb (O1 with options
-// A, B, C). The button sits beside Send answer, appears once the overall
-// comment holds text, files the comment as a comment on the question
-// (the card keeps its picker, shows the asked line, stays open) and
-// empties the box; with script off it never shows. Prints one ok/FAIL
+// A, B, C). The button sits beside Send answer, appears once an option is
+// picked and a comment written (overall or on an option), files the
+// comments as a comment on the question (the card keeps its picker, shows
+// the asked line, stays open) and empties the boxes; with nothing picked
+// Send answer reads Send comments instead; with script off it never shows. Prints one ok/FAIL
 // line per check; exit 1 on any FAIL.
 const pw = require(process.env.PLAYWRIGHT_CORE);
 const [url, which] = process.argv.slice(2);
@@ -19,11 +20,15 @@ const [url, which] = process.argv.slice(2);
   await p.goto(url);
   const only = p.locator('#q-O1 button.a-comment-only');
   const box = p.locator('#q-O1 details.overall textarea');
+  const submit = p.locator('#q-O1 > form.say > .actions > button[type="submit"]:not(.a-comment-only)');
   t('one Send comment only button, hidden while the comment is empty',
     await only.count() === 1 && await only.isHidden());
   await p.locator('#q-O1 details.overall summary').click();
   await box.fill('is B cheaper than C?');
-  t('the button shows once the comment holds text', await only.isVisible());
+  t('with nothing picked the comment is not sent by Send comment only: Send answer reads Send comments',
+    await only.isHidden() && /^Send comments$/.test((await submit.textContent()).trim()) && await submit.isEnabled());
+  await p.locator('#q-O1 input[type="radio"]').nth(1).check();
+  t('the button shows once a pick and a comment both stand', await only.isVisible());
   const place = await p.evaluate(() => {
     const row = document.querySelector('#q-O1 details.overall').closest('form').querySelector(':scope > .actions');
     return [...row.querySelectorAll('button')].filter(x => x.offsetParent).map(x => x.textContent.trim());
@@ -32,7 +37,8 @@ const [url, which] = process.argv.slice(2);
   await box.fill('   ');
   t('a blank comment hides it again', await only.isHidden());
   await box.fill('is B cheaper than C?');
-  await p.locator('#q-O1 input[type="radio"]').nth(1).check();
+  await p.locator('#q-O1 .choice').nth(2).locator('summary').click();
+  await p.locator('#q-O1 .choice').nth(2).locator('textarea').fill('and C?');
   await only.click();
   await p.waitForSelector('#q-O1 .asked-line');
   const after = await p.evaluate(() => {
@@ -44,12 +50,13 @@ const [url, which] = process.argv.slice(2);
       radios: c.querySelectorAll('form.say input[type="radio"]').length,
       picked: c.querySelector('form.say input[type="radio"]:checked')?.value ?? null,
       text: c.querySelector('details.overall textarea').value,
+      notes: [...c.querySelectorAll('.choice textarea')].map(x => x.value).join(''),
       button: c.querySelector('button.a-comment-only').hidden };
   });
   t('the comment is filed as a question asked, not an answer',
     after.asked.length === 1 && after.sent === 0, JSON.stringify(after));
   t('the card stays open with its picker and the pick kept', !after.collapsed && after.radios === 3 && /^B/.test(after.picked || ''), JSON.stringify(after));
-  t('the comment box is empty and the button hidden again', after.text === '' && after.button, JSON.stringify(after));
+  t('the overall comment and the option comments are empty, the button hidden again', after.text === '' && after.notes === '' && after.button, JSON.stringify(after));
   await p.reload();
   t('after a reload the question is still open and asked once',
     await p.locator('#q-O1 form.say input[type="radio"]').count() === 3

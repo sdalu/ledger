@@ -7,13 +7,21 @@ module LedgerViewer
         private
 
         # A comment on a question still open, which answers nothing: it
-        # replaces nothing and no answer has to replace it.
+        # replaces nothing and no answer has to replace it. The comments
+        # written on its options go with it, the pick does not.
         def ask(ref, fields)
-            unless @data["questions"].any? { it["id"] == ref }
+            asked = @data["questions"].find { it["id"] == ref } or
                 refuse(409, "#{ref} is no longer open in this ledger; " \
                             "send it as a note.")
-            end
             fields["comment"] = true
+            notes = notes_for(keys_of(asked))
+            fields["notes"] = notes unless notes.empty?
+        end
+
+        # What a question takes a comment on: its items, else its options.
+        def keys_of(asked)
+            items = asked["items"]
+            items.empty? ? Render::Reading.options(asked) : items
         end
 
         # An O<n> is answered, unless the form says `comment`.
@@ -47,8 +55,28 @@ module LedgerViewer
             else
                 per_item(fields, choice, ref, options, items)
             end
+            picked!(ref, fields) unless options.empty?
             notes = notes_for(items.empty? ? options : items)
+            needed!(ref, fields["choice"], notes)
             fields["notes"] = notes unless notes.empty?
+        end
+
+        # An answer to a question that offers options picks one.
+        def picked!(ref, fields)
+            return if fields.key?("choice") || fields.key?("picks")
+
+            refuse(400, "#{ref} has no choice picked; pick one, or send " \
+                        "what you wrote as a comment on it.")
+        end
+
+        # A choice whose text says `in your comment` is not sent without
+        # that comment, whatever the form's script did.
+        def needed!(ref, choice, notes)
+            return unless choice&.include?("in your comment")
+            return unless notes.fetch(choice, "").empty?
+
+            refuse(400, "#{ref}: the choice #{py_repr(choice)} needs its " \
+                        "comment; write it in that option's comment box.")
         end
 
         # A comment per choice (or per item), those that say something.

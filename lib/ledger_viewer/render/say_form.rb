@@ -45,7 +45,7 @@ module LedgerViewer
                     { lid: @lid, token: @token, ref: spec.ref.to_s,
                       replaces: spec.replaces.join(", "), middle:, box:,
                       built: spec.built, starts: spec.starts, submit:,
-                      only: only?, after: }
+                      only: only?, after:, status: choices? }
                 )
             end
 
@@ -70,8 +70,10 @@ module LedgerViewer
                 end
             end
 
-            def fieldset(rows)
-                @scope.partial("ledger/say_fieldset", label: @spec.label, rows:)
+            # `clear` adds the button that unpicks the one choice.
+            def fieldset(rows, clear: false)
+                @scope.partial("ledger/say_fieldset",
+                               label: @spec.label, rows:, clear:)
             end
 
             # The comment box of an option or an item; `needed` is the
@@ -107,7 +109,7 @@ module LedgerViewer
                 rows = @spec.choices.each_with_index.map do |option, at|
                     @scope.partial("ledger/say_choice", choice(option, at))
                 end
-                fieldset(rows)
+                fieldset(rows, clear: true)
             end
 
             def choice(option, at)

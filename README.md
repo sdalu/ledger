@@ -741,9 +741,14 @@ What the page takes, all as inbox entries, of the four kinds
   `notes`, and the server refuses an option the question does not
   offer. With `— items: x | y` it gets one row of options per item and
   a comment per item; the entry carries `picks` ({item: option}) and
-  `notes` by item. Once the overall comment holds text, *Send comment
-  only* sends it alone as a comment on the question (below), leaving the
-  pick and the option comments in the form. The ledger items a question names with `— see:
+  `notes` by item. The server refuses an answer with no pick (a per-item
+  one with no item picked) and one whose picked option says `in your
+  comment` with that comment empty. With a pick made and a comment
+  written (overall or on an option), *Send comment only* sends the
+  comments, the option comments with them, as a comment on the question
+  (below), leaving the pick in the form; with no pick and a comment
+  written, *Send answer* reads *Send comments* and does the same, and
+  with nothing written it is disabled. The ledger items a question names with `— see:
   F2, C3` are spelled out under it, in a fold; ids are never guessed
   from its text, where a review's own "C3" would read as Constraint C3.
 - **Nothing**, for a question still being prepared: one whose `by:`
@@ -761,8 +766,9 @@ What the page takes, all as inbox entries, of the four kinds
 - **A comment on a question**, not an answer (to ask for more before
   answering): below an open question's answer form, a fold *Ask about
   O<n>* with its own *Send question*; the entry carries `comment: true`
-  and the text, and the server refuses it empty or once the question is
-  no longer open. It replaces nothing, and an answer sent after it need
+  and the text, plus the comments written on its options or items as
+  `notes` (never a `choice`), and the server refuses it empty or once the
+  question is no longer open. It replaces nothing, and an answer sent after it need
   not name it; the card stays a question to answer, with *asked: N<n>,
   sent HH:MM · not read by the session yet* until the session takes it, and only
   that line and the fold are redrawn when it is sent with `fetch`.
@@ -925,10 +931,18 @@ a row of its own, so Send stands alone, and on the *Ask about* and
 send button. A question's choice is required: the form refuses Send with
 none picked (a question answered per item takes its picks, each
 optional), and a choice whose text says `in your comment` opens its
-comment on being picked, says what to write there and requires it.
+comment on being picked, says what to write there and requires it; the
+server refuses both as well. The radios are native; a click on the
+picked one (or its label) clears it, and *Clear choice*, shown while a
+pick is made, does the same for the keyboard and a screen reader (Space
+on a checked radio keeps it), puts the focus on the first radio and
+says *Choice cleared*; each item of a per-item question has its own.
+Without script a pick cannot be taken back and the server's refusals
+hold.
 Every option keeps its comment fold; text written in the comment of an
 option that is not the one picked says *This option is not your
-choice* beside it, and is still sent with the answer. A
+choice* beside it (a line tied to the comment box, not said while
+nothing is picked), and is still sent with the answer. A
 card's status is one pill that opens, on a tap, to what the status
 means after the word, in the same pill; an
 item id is drawn in two halves (the letter pale, the number on the
