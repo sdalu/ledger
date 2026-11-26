@@ -5,7 +5,8 @@
 // ink, not the colour of its background. Checked at 1280
 // and at 390 px: two thumbnails in the tiles of A and C and none in B's,
 // the question's own picture reading Before, a click opening the
-// picture in the expand pane, equal tile heights in a row. Prints one
+// picture in the expand pane, equal tile heights in a row; and, with C
+// removed at 1600 px, a pick that leaves both tiles their width. Prints one
 // ok/FAIL line per check; exit 1 on any FAIL.
 const pw = require(process.env.PLAYWRIGHT_CORE);
 const [url, which] = process.argv.slice(2);
@@ -63,6 +64,23 @@ const [url, which] = process.argv.slice(2);
     narrow.filter(c => c.shot).every(c => c.shot.left >= c.rect.left - 1 && c.shot.right <= c.rect.right + 1)
     && await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
     JSON.stringify(narrow.map(c => [c.rect.left, c.rect.right, c.shot && c.shot.right])));
+  // two options in a wide card: the Clear choice a pick shows must not hold
+  // the grid's empty columns open, which would halve both tiles
+  const two = await b.newPage({viewport: {width: 1600, height: 1000}});
+  await two.goto(url);
+  await two.evaluate(() => document.querySelectorAll('#q-O1 .choice')[2].remove());
+  const widths = () => two.evaluate(() => {
+    const cs = [...document.querySelectorAll('#q-O1 .choice')].map(c => c.getBoundingClientRect());
+    const btn = document.querySelector('#q-O1 button.a-clear-choice').getBoundingClientRect();
+    return {tiles: cs.map(c => Math.round(c.width)), below: btn.top >= Math.max(...cs.map(c => c.bottom)) - 1,
+      left: Math.abs(btn.left - cs[0].left) < 1};
+  });
+  const unpicked = await widths();
+  await two.locator('#q-O1 .choice').nth(1).locator('input').check();
+  const picked = await widths();
+  t('two options: a pick leaves both tiles their width, Clear choice under them at the left',
+    JSON.stringify(picked.tiles) === JSON.stringify(unpicked.tiles) && picked.below && picked.left,
+    JSON.stringify({unpicked, picked}));
   await b.close();
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

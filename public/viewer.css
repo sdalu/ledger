@@ -1717,9 +1717,11 @@
       &:empty { margin: 0; }
     }
     /* the pick taken back: a text button under the options, shown while
-       one is picked */
+       one is picked; it takes the first column alone, since an item
+       spanning 1 / -1 keeps every auto-fit column open and halves the
+       tiles of a two-option row */
     & button.a-clear-choice {
-      grid-column: 1 / -1;
+      grid-column: 1;
       justify-self: start;
       min-block-size: 2.75rem;
       padding-inline: var(--space-s);
