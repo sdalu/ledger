@@ -63,8 +63,8 @@ class WakerCase < JournalTest
         super
     end
 
-    def session(id, stop:)
-        db[:sessions].insert(session_id: id, cwd: "/work/alpha", at: 0,
+    def session(id, stop:, at: 0)
+        db[:sessions].insert(session_id: id, cwd: "/work/alpha", at:,
                              socket: File.join(@sockets, "s.sock"))
         db[:session_ledgers].insert(session_id: id,
                                     ledger_id: @ledger[:id])

@@ -2,6 +2,7 @@
 
 require_relative "helper"
 require "ledger/hooks/resume_view"
+require "ledger/hooks/session_start"
 
 # session-start: waiting entries on every source, the resume view on
 # startup, resume and compact, within its budget.

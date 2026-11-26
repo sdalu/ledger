@@ -1300,9 +1300,12 @@ An entry the user writes in the viewer reaches a session at its next
 Stop or start. A session sitting idle never gets there, so
 `bin/ledger-waker`, a foreground loop the user runs as they run the
 viewer, rings it: once a minute, for each ledger switched on with an
-entry pending, each session of its directory whose last turn ended more
-than 10 minutes ago (`LEDGER_WAKER_IDLE_MINUTES`) gets one line naming
-its ledgers, and nothing else:
+entry pending, the ledger's most recent session (the latest start or
+last turn end among its sessions) is woken when its last turn ended more
+than 10 minutes ago (`LEDGER_WAKER_IDLE_MINUTES`); it gets one line naming
+the ledgers it is the most recent session of, and nothing else. An older
+session is never woken for the ledger: if the most recent is busy, the
+ledger waits.
 
 ```text
 ledger: an entry from the user waits on ADDRESS; run ledger inbox ADDRESS

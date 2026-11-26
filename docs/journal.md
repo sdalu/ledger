@@ -1604,7 +1604,12 @@ by default.
 
 1. the ledgers on, live, with an entry pending (an entry and nothing
    else: a stalled piece is no entry, so a stall never wakes);
-2. their sessions (`session_ledgers`), each taken once;
+2. per ledger, its most recent session (`session_ledgers`): the one
+   with the latest of its start (`sessions.at`) and its last stop, the
+   greatest session id on a tie; an older session is never woken for
+   that ledger, and a recent one that is not idle makes the ledger
+   wait. A session that is the most recent of several ledgers is taken
+   once;
 3. a session whose last stop is older than the idle minutes (10,
    `LEDGER_WAKER_IDLE_MINUTES`) and with no wake since that stop; a
    session never stamped is left;

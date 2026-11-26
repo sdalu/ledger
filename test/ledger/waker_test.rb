@@ -61,6 +61,18 @@ class WakerOnceTest < WakerCase
         assert_equal 2, wakes.size
     end
 
+    def test_a_session_shared_by_two_ledgers_is_woken_once_naming_both
+        other = second_ledger
+        entry
+        entry("x", address: other)
+
+        wakes_made = pass
+
+        assert_equal %w[s-idle], wakes_made.map(&:session_id)
+        assert_equal 2, wakes_made.first.ledger_ids.size
+        assert_equal 1, received.size
+    end
+
     # LEDGER-web.md beside the fixture, switched on, of s-idle too.
     def second_ledger
         other = "/work/alpha/LEDGER-web.md"
@@ -104,6 +116,34 @@ class WakerNeverTest < WakerCase
 
         assert_empty pass
         assert_empty @claude.resumed
+    end
+
+    def test_a_busy_recent_session_hides_an_idle_stale_one
+        stale_and_recent(BUSY)
+        entry
+
+        assert_empty pass
+        assert_empty @claude.resumed
+        assert_empty received
+    end
+
+    def test_an_idle_recent_session_is_woken_alone
+        stale_and_recent(IDLE)
+        entry
+
+        assert_equal %w[s-recent], pass.map(&:session_id)
+        assert_equal 1, received.size
+    end
+
+    # Three sessions of the ledger: s-idle and s-stale older than
+    # s-recent, whose listing is RECENT_SEEN; the others are listed idle.
+    def stale_and_recent(recent_seen)
+        session("s-stale", stop: NOW - (60 * MINUTE))
+        session("s-recent", stop: NOW - (11 * MINUTE))
+        db[:session_stops].where(session_id: "s-idle")
+                          .update(at: NOW - (90 * MINUTE))
+        @claude.listed = { "s-idle" => IDLE, "s-stale" => IDLE,
+                           "s-recent" => recent_seen }
     end
 
     def test_a_session_never_stamped_is_left

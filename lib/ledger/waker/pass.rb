@@ -3,13 +3,16 @@
 require "ledger/waker"
 require "ledger/waker/bell"
 require "ledger/waker/claude"
+require "ledger/waker/recent"
 
 module Ledger
     module Waker
         # One look of the waker. The ledgers switched on with an entry
         # pending (an entry, nothing else: a stalled piece is no entry),
-        # their sessions, and each session woken at most once, one line
-        # naming its ledgers still within the budget, when:
+        # the most recent session of each (an older one is never woken
+        # for it), and each session woken at most once, one line naming
+        # the ledgers it is the most recent of still within the budget,
+        # when:
         #
         # - its last turn end (session_stops) is older than the idle
         #   minutes, and no wake was made since;
@@ -39,7 +42,8 @@ module Ledger
                 return [] if waiting.empty?
 
                 listed = @claude.agents
-                sessions(waiting.keys).filter_map do |session_id, ledger_ids|
+                recent = Recent.new(@db).sessions(waiting.keys)
+                recent.filter_map do |session_id, ledger_ids|
                     wake(session_id, ledger_ids, waiting, listed, now)
                 end
             end
@@ -58,16 +62,6 @@ module Ledger
 
             def address(row)
                 Address.new(place: row[:place], name: row[:name]).to_s
-            end
-
-            # session_id => its ledger ids among LEDGER_IDS.
-            def sessions(ledger_ids)
-                @db[:session_ledgers].where(ledger_id: ledger_ids)
-                                     .order(:session_id, :ledger_id).all
-                                     .group_by { it[:session_id] }
-                                     .transform_values do |rows|
-                    rows.map { it[:ledger_id] }
-                end
             end
 
             def wake(session_id, ledger_ids, waiting, listed, now)
