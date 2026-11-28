@@ -24,7 +24,7 @@ module Ledger
         # --verified-by --session --by --cause --until --no-picture
         # --picture-pending --picture-holds --no-commit --builds
         # --obsoleted-by --commits --[no-]irreversible --gate --report
-        # --hold --diff --doing]`:
+        # --hold --diff [PATH] --doing]`:
         # add a piece or change one; `--status deferred --until
         # CONDITION` defers it; `--by X<n>` writes the decision's
         # led_to edge to it, `--status out` claims it for the session
@@ -44,7 +44,8 @@ module Ledger
         # FILE` a helper's report (PieceReport); `--hold WHY` that a
         # planned piece is held back on purpose ('' clears it; any other
         # status does); `--diff` captures the staged diff of the
-        # project for the piece, as `--awaits commit` does (PieceDiff);
+        # project, or of the worktree PATH, as `--awaits commit` does
+        # (PieceDiff);
         # `--announce FILE` records a dispatch's ANNOUNCE block
         # (PieceAnnounce), `--status back --handback` a delegate's
         # hand-back (PieceHandback); `--doing STEP` the step the session

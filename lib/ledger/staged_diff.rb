@@ -11,6 +11,7 @@ module Ledger
     # word is asked for or refreshed, never by a hook or the viewer.
     #
     #     got = Ledger::StagedDiff.capture(place)  # nil: nothing staged
+    #     Ledger::StagedDiff.worktree(place, path)  # path, or refused
     #     got.tree, got.repo, got.diff, got.size, got.cut?
     module StagedDiff
         # The longest diff kept, in bytes; a longer one is cut after the
@@ -35,6 +36,28 @@ module Ledger
             return if text.empty?
 
             Capture.new(tree:, repo:, diff: kept(text), size: text.bytesize)
+        end
+
+        # PATH when it is a working tree of the repository PLACE is in
+        # (the main checkout or one of its `git worktree`s); refused
+        # otherwise, since a diff from another repository would show
+        # changes this commit word does not cover.
+        def worktree(place, path)
+            return path if common_dir(path) == common_dir(place)
+
+            raise Refused, "#{path} is no working tree of the repository " \
+                           "of #{place}"
+        end
+
+        def common_dir(place)
+            out, _, status = Open3.capture3(
+                "git", "-C", place, "rev-parse", "--path-format=absolute",
+                "--git-common-dir"
+            )
+            raise Refused, "#{place} is not a git working tree" unless
+                status.success?
+
+            File.realpath(out.strip)
         end
 
         def staged(place)

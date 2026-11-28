@@ -26,10 +26,11 @@ module Ledger
             end
 
             def diff_flag(parser)
-                parser.on("--diff", "capture the staged diff of the " \
-                                    "ledger's project for the piece, as " \
-                                    "--awaits commit does") do
-                    @opts["diff"] = true
+                parser.on("--diff [PATH]", "capture the staged diff of the " \
+                                           "ledger's project, or of PATH, a " \
+                                           "worktree of its repository, for " \
+                                           "the piece") do |path|
+                    @opts["diff"] = path || true
                 end
             end
 

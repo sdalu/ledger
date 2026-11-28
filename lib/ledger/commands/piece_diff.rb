@@ -5,13 +5,15 @@ require "ledger/text/awaits"
 
 module Ledger
     module Commands
-        # `piece --diff`, and `piece --awaits` naming commit: the staged
-        # diff of the ledger's project, captured into the journal for the
-        # piece (StagedDiff), a later capture replacing the one held. The
-        # git run happens before the write opens, so a refusal leaves
-        # nothing written; an empty index stores nothing and says so. A
-        # project that is no git working tree refuses `--diff`, and says
-        # so beside `--awaits`, which then goes on.
+        # `piece --diff [PATH]`, and `piece --awaits` naming commit: the
+        # staged diff of the ledger's project, or of PATH, a worktree of
+        # its repository, captured into the journal for the piece
+        # (StagedDiff), a later capture replacing the one held. The git run
+        # happens before the write opens. An empty index keeps the diff
+        # held, and is refused when the piece holds none, since its commit
+        # card would then ask the word with nothing to review. A project
+        # that is no git working tree refuses `--diff`, and says so beside
+        # `--awaits`, which then goes on.
         class PieceDiff
             # The capture the flags ask for, read before the write opens;
             # nil when they ask for none.
@@ -26,18 +28,22 @@ module Ledger
                 words&.any? { |word, _| word == "commit" } || false
             end
 
-            # PLACE: the directory of the ledger's address.
+            # PLACE: the directory of the ledger's address; the capture
+            # reads the worktree `--diff PATH` names instead, once it is
+            # checked to be one of the same repository.
             def initialize(opts, place)
                 @opts = opts
+                path = opts["diff"]
                 @place = place
+                @place = StagedDiff.worktree(place, path) if path.is_a?(String)
             end
 
             # Takes the capture; false when none is stored, `said` then
             # holds why.
             def read
                 @capture = StagedDiff.capture(@place)
-                @said = "diff: nothing is staged; none stored" unless @capture
-                !@capture.nil?
+                @empty = @capture.nil?
+                !@empty
             rescue Refused => e
                 raise if @opts.key?("diff")
 
@@ -48,10 +54,10 @@ module Ledger
             # Stores the capture on PIECE (a row id), replacing the one it
             # held; `said` then says what was kept.
             def store(change, db, piece)
-                return unless @capture
+                held = db[:piece_diffs].where(piece_id: piece).get(:id)
+                return unheld(held) unless @capture
 
                 row = @capture.to_h.merge(event_id: change.event_id)
-                held = db[:piece_diffs].where(piece_id: piece).get(:id)
                 if held
                     change.update(:piece_diffs, held, **row)
                 else
@@ -64,6 +70,22 @@ module Ledger
             def say(out) = (out.puts @said if @said)
 
             private
+
+            # Nothing captured: an empty index keeps a diff HELD, and with
+            # none held is refused; a project that is no working tree
+            # leaves `said` as `read` put it.
+            def unheld(held)
+                return unless @empty
+
+                unless held
+                    raise Refused, "nothing is staged in #{@place} and the " \
+                                   "piece holds no diff: stage its change " \
+                                   "there, or name the worktree holding it " \
+                                   "staged with --diff PATH"
+                end
+
+                @said = "diff: nothing is staged; the one held stays"
+            end
 
             def stored
                 lines = @capture.diff.lines

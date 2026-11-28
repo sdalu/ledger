@@ -3,34 +3,12 @@
 require "json"
 require "open3"
 
-require_relative "piece_test"
+require_relative "diff_case"
 
 # `piece P<n> --awaits commit` and `piece P<n> --diff`: the staged diff of
 # the ledger's project captured into the journal, in a scratch git
 # repository, never by a hook.
-class DiffTest < PieceCase
-    def setup
-        super
-        @repo = File.join(@dir, "project")
-        FileUtils.mkdir_p(@repo)
-        @path = File.join(@repo, "LEDGER.md")
-        git("init", "-q")
-        git("config", "user.name", "t")
-        git("config", "user.email", "t@example.invalid")
-        ok("new", @path, *GOAL)
-        ok("piece", @path, *NEW, *ROUTE, *CASE, "--no-picture", "w",
-           "--status", "verified", "--verified-by", "me", "--evidence", "green")
-    end
-
-    def git(*) = Open3.capture2e("git", "-C", @repo, *)
-    def piece(*) = ok("piece", @path, "P1", *)
-    def held = db[:piece_diffs].select_map(%i[tree repo diff size])
-
-    def stage(name, text)
-        File.write(File.join(@repo, name), text)
-        git("add", name)
-    end
-
+class DiffTest < DiffCase
     def test_awaiting_commit_captures_the_staged_diff_and_its_tree
         stage("a.txt", "one\ntwo\n")
         out = piece("--awaits", "commit")
@@ -53,11 +31,21 @@ class DiffTest < PieceCase
         assert_includes held.first[2], "+three"
     end
 
-    def test_an_empty_index_stores_nothing_and_says_so
+    def test_an_empty_index_is_refused_when_no_diff_is_held
+        assert_refused("piece", @path, "P1", "--awaits", "commit",
+                       "nothing is staged in")
+        assert_refused("piece", @path, "P1", "--diff", "holds no diff")
+        assert_empty held
+    end
+
+    def test_an_empty_index_keeps_the_diff_held
+        stage("a.txt", "one\n")
+        piece("--diff")
+        git("commit", "-qm", "a")
         out = piece("--awaits", "commit")
 
-        assert_includes out, "diff: nothing is staged; none stored"
-        assert_empty held
+        assert_includes out, "diff: nothing is staged; the one held stays"
+        assert_includes held.first[2], "+one"
     end
 
     def test_a_long_diff_is_cut_after_a_whole_line_and_says_so

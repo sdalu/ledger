@@ -22,10 +22,12 @@ class CommitDiffCardTest < ViewerTest
         super
         @repo = File.join(@dir, "gamma")
         FileUtils.mkdir_p(File.dirname(@ledger))
+        # made before the repository, so it starts with no diff: with one,
+        # an empty index would refuse the commit word
+        ledger("piece", *PIECE)
         git("init", "-q")
         git("config", "user.name", "t")
         git("config", "user.email", "t@example.invalid")
-        ledger("piece", *PIECE)
     end
 
     def git(*) = Open3.capture2e("git", "-C", @repo, *)
@@ -86,8 +88,6 @@ class CommitDiffCardTest < ViewerTest
     end
 
     def test_a_piece_without_a_diff_draws_none
-        awaiting
-
         refute_includes card.to_s, "Staged diff"
     end
 end

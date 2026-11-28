@@ -278,8 +278,13 @@ project (the directory of its address) and stores the text, the tree and
 the id of the project's gate stamps file in `piece_diffs`, one row per
 piece, a later capture replacing it. The diff is cut after the last whole
 line within 512 KiB, and the write says so (`diff: stored +12 -3, tree
-a1b2c3d (cut at 512 KiB of 700 KiB)`); an empty index stores nothing and
-says `diff: nothing is staged; none stored`, leaving a diff already held.
+a1b2c3d (cut at 512 KiB of 700 KiB)`). `--diff PATH` reads the index
+of PATH instead, a `git worktree` of the same repository (any other path
+is refused), so a piece built in a delegate's worktree shows its change
+without copying it into the main checkout. An empty index keeps a diff
+already held (`diff: nothing is staged; the one held stays`) and is
+refused when the piece holds none, so no commit card asks the word with
+nothing to review.
 A project that is no git working tree refuses `--diff`, and is only said
 beside `--awaits`. A hook never captures: hooks write no ledger.
 

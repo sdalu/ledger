@@ -57,10 +57,20 @@ module CommitRepo
         assert_equal 0, code, err.string
     end
 
-    # A verified piece awaiting WORDS.
+    # A verified piece awaiting WORDS. A commit word is refused with
+    # nothing staged, so a change is staged for the capture and taken back
+    # after, leaving the index as it was.
     def piece(title, words)
+        staged = words.include?("commit")
+        stage_pending if staged
         cli("piece", @address, "new", "--title", title, *PIECE,
             "--awaits", words)
+        git("rm", "-q", "--cached", "pending.txt") if staged
+    end
+
+    def stage_pending
+        File.write(File.join(@repo, "pending.txt"), "pending\n")
+        git("add", "pending.txt")
     end
 
     # The commit word on PIECE, filed by the session ID.
