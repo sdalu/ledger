@@ -87,7 +87,40 @@ class CommitDiffCardTest < ViewerTest
         refute_includes card, "The gate last passed"
     end
 
-    def test_a_piece_without_a_diff_draws_none
-        refute_includes card.to_s, "Staged diff"
+    def test_a_piece_without_a_diff_says_nothing_was_captured
+        html = card
+
+        assert_includes html, '<section class="commit-diff is-none"'
+        assert_includes html, "No staged diff:</strong> nothing was captured"
+        refute_includes html, "Staged diff:"
+    end
+
+    def test_a_piece_without_a_diff_and_without_a_git_tree_says_so
+        FileUtils.rm_rf(File.join(@repo, ".git"))
+        html = card
+
+        assert_includes html, "no git working tree at #{@repo}/.claude"
+        refute_includes html, "nothing was captured"
+    end
+
+    def test_the_head_names_the_checkout_and_branch_the_capture_read
+        git("symbolic-ref", "HEAD", "refs/heads/work")
+        stage("a.txt", "one\n")
+        awaiting
+
+        assert_includes card, ' from <code class="diff-place">' \
+                              "#{File.realpath(@repo)}</code> on " \
+                              '<code class="diff-branch">work</code>'
+    end
+
+    def test_a_row_captured_before_the_columns_draws_no_checkout
+        stage("a.txt", "one\n")
+        awaiting
+        @journal.db[:piece_diffs].update(place: nil, branch: nil)
+        html = card
+
+        assert_includes html, "Staged diff:"
+        refute_includes html, "diff-place"
+        refute_includes html, "diff-branch"
     end
 end

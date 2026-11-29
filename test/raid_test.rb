@@ -233,8 +233,8 @@ class RaidFoldTest < ViewerTest
     include RaidFixture
 
     def test_the_fold_is_titled_in_words
-        assert_includes raid_fold,
-                        "Risks, assumptions, issues, dependencies (8)"
+        assert_includes raid_fold, "Risks, assumptions, open questions, " \
+                                   "issues, dependencies (8)"
         refute_includes raid_fold, ">RAID"
     end
 
@@ -265,11 +265,19 @@ class RaidFoldTest < ViewerTest
     def test_the_fold_lists_issues_and_dependencies
         stale_piece
         fold = raid_fold
-        assert_includes fold, "<h3>Issues (3)</h3>"
+        assert_includes fold, "<h3>Issues (2)</h3>"
         assert_includes fold, "stalled #{age("2 h")}: draw the tables"
         assert_includes fold, "the docs are stale"
         assert_match(%r{P2</a><span[^>]*>[^<]*</span> waits for <a href=},
                      fold)
+    end
+
+    def test_an_open_question_is_listed_as_one_not_as_an_issue
+        fold = raid_fold
+        assert_includes fold, "<h3>Open questions (1)</h3>"
+        questions = fold[%r{<h3>Open questions.*?</ul>}m]
+        assert_includes questions, "Which one"
+        refute_includes fold[%r{<h3>Issues.*?</ul>}m], "Which one"
     end
 
     def test_a_refuted_assumption_fails_the_check

@@ -18,8 +18,8 @@ module Ledger
         #   holds no commit yet (that word is unspent). A merge with
         #   nothing to land, HEAD..BRANCH empty, passes.
         # - push: some piece was given its push word after the last push
-        #   this hook let through for the repository (PushWord); an
-        #   allowed push records the time.
+        #   to the same remote this hook let through for the repository
+        #   (PushWord); an allowed push records the remote and the time.
         #
         # No live ledger, a delegate, or any other command passes
         # silently.
@@ -36,11 +36,20 @@ module Ledger
                                           payload["agent_id"].to_s.empty? &&
                                           GIT.match?(command)
 
-                GitCommands.in(command).each do |call|
-                    reason = refusal(payload, call)
-                    return Answer.json(deny(reason)) if reason
-                end
+                pushes = []
+                reason = first_refusal(payload, command, pushes)
+                return Answer.json(deny(reason)) if reason
+
+                PushWord.record(pushes)
                 Answer.pass
+            end
+
+            # The first reason a call of COMMAND is refused, nil when all
+            # go; every call is decided before anything is recorded.
+            def first_refusal(payload, command, pushes)
+                GitCommands.in(command).filter_map do |call|
+                    refusal(payload, call, pushes)
+                end.first
             end
 
             def command(payload)
@@ -48,8 +57,10 @@ module Ledger
                 input.is_a?(Hash) ? input["command"].to_s : ""
             end
 
-            # -> why CALL may not go, nil when it may.
-            def refusal(payload, call)
+            # -> why CALL may not go, nil when it may. A push it allows is
+            # added to PUSHES as [top, remote]; the caller records them
+            # only once every call of the command is allowed.
+            def refusal(payload, call, pushes)
                 dir = File.expand_path(call.dir.to_s, cwd(payload))
                 found = Ledgers.read(payload.merge("cwd" => dir))
                 return if found.empty?
@@ -57,7 +68,7 @@ module Ledger
                 case call.action
                 when "commit" then unspent(found, "commit")
                 when "merge" then merging(found, call, dir)
-                else pushed(found, dir)
+                else pushed(found, dir, call, pushes)
                 end
             end
 
@@ -80,14 +91,21 @@ module Ledger
                     "that holds no commit yet"
             end
 
-            # The push word is spent by the push it allows.
-            def pushed(found, dir)
+            # The push word is spent, for the remote the push names, by
+            # the push it allows; a second push of the command to the same
+            # remote finds it spent.
+            def pushed(found, dir, call, pushes)
                 top = PushWord.top(dir)
-                return PushWord.record(top) if PushWord.unspent?(found, top)
+                remote = PushWord.remote(dir, call.args)
+                if PushWord.unspent?(found, top, remote) &&
+                   !pushes.include?([top, remote])
+                    pushes << [top, remote]
+                    return
+                end
 
                 "git push needs the user's push word: none was given on " \
                     "a piece of #{found.map(&:address).join(", ")} since " \
-                    "the last push"
+                    "the last push to #{remote}"
             end
 
             # The [ledger, piece] pairs whose commit word was given.

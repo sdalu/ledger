@@ -19,7 +19,7 @@ module LedgerViewer
                 @scope = kit.scope
                 @reading = kit.reading
                 @waiting = waiting
-                @diff = CommitDiff.new(@scope)
+                @diff = CommitDiff.new(@scope, @reading.place)
             end
 
             def html(piece)

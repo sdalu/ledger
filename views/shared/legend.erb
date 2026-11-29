@@ -11,4 +11,9 @@
 <dt><span class="swatch <%= css %>"></span></dt><dd><%= meaning %></dd>
 <% end %>
 </dl>
+<dl class="meters">
+<% legend_meters.each do |name, meaning| %>
+<dt><%= name %></dt><dd><%= meaning %></dd>
+<% end %>
+</dl>
 </details>

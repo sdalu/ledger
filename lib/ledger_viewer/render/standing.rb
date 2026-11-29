@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "figures"
 require_relative "helpers"
 
 module LedgerViewer
@@ -8,11 +9,6 @@ module LedgerViewer
         # does: the parts of its document, and the numbers of the tiles.
         # Mixed into Reading.
         module Standing
-            # The numbers the tiles and the head show: a question already
-            # answered is the session's turn, not the user's, until filed.
-            Figures = Data.define(:asks, :sent, :preparing, :out, :blocked,
-                                  :planned, :deferred, :flying, :crit_met,
-                                  :crit, :verified, :pieces, :kept, :waits)
             WORD_LEAD = "your word: "
             # What no count of the live pieces holds: dropped, or replaced.
             GONE = %w[dropped obsolete].freeze
@@ -39,6 +35,10 @@ module LedgerViewer
             def scope_lines = @data.fetch("noticed")
 
             def status = @data.fetch("status")
+
+            # The directory of the ledger's address, where its project's
+            # git tree is looked for.
+            def place = @data.fetch("ledger")["place"]
 
             # [{name, files: [{path, type, size}]}] of the ledger.
             def pictures = @data.fetch("pictures")
@@ -143,9 +143,10 @@ module LedgerViewer
             end
 
             def asking
-                held = sent_questions.length + owed.length - unsent_words.length
+                words = owed.length - unsent_words.length
                 { asks: open_questions.length + unsent_words.length,
-                  sent: held, preparing: prepared_questions.length }
+                  sent: sent_questions.length, words_sent: words,
+                  preparing: prepared_questions.length }
             end
 
             def flight_counts

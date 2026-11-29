@@ -23,8 +23,8 @@ module Ledger
         # --evidence --after --for --problem --risk --plan --scope --awaits
         # --verified-by --session --by --cause --until --no-picture
         # --picture-pending --picture-holds --no-commit --builds
-        # --obsoleted-by --commits --[no-]irreversible --gate --report
-        # --hold --diff [PATH] --doing]`:
+        # --obsoleted-by --commits --uncommits --[no-]irreversible --gate
+        # --report --hold --diff [PATH] --doing]`:
         # add a piece or change one; `--status deferred --until
         # CONDITION` defers it; `--by X<n>` writes the decision's
         # led_to edge to it, `--status out` claims it for the session
@@ -38,7 +38,8 @@ module Ledger
         # that it builds an open question, `--status obsolete
         # --obsoleted-by P<n>` that another piece replaces it
         # (PieceBuilds); `--commits SHA[,SHA...]` appends the commits
-        # that landed it (PieceCommits); `--irreversible` that its step
+        # that landed it, `--uncommits SHA[,SHA...]` takes some off
+        # (PieceCommits); `--irreversible` that its step
         # cannot be taken back (`--no-irreversible` clears it); `--gate
         # "NAME: STATE (DETAIL)"` a gate's state (PieceGates), `--report
         # FILE` a helper's report (PieceReport); `--hold WHY` that a
@@ -281,12 +282,12 @@ module Ledger
             def row_of(ref) = @change.resolve(ref).last[:id]
 
             # What a piece takes besides its own columns: the decision of
-            # `--by`, the commits of `--commits`, the gate of `--gate`, the
-            # report of `--report`; -> the commits added.
+            # `--by`, the commits of `--commits` and `--uncommits`, the gate
+            # of `--gate`, the report of `--report`; -> the commits added.
             def beside(id)
                 PieceHold.new(@change, @opts).check
                 PieceBy.new(@change, @db, @opts).link(id)
-                commits = PieceCommits.new(@change, @db, @opts).append(id)
+                commits = PieceCommits.new(@change, @db, @opts).write(id)
                 PieceGates.new(@change, @db, @opts).record(id)
                 PieceReport.new(@change, @db, report).store(id)
                 @diff&.store(@change, @db, id)

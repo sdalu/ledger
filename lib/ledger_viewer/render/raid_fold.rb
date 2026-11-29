@@ -10,9 +10,10 @@ module LedgerViewer
     module Render
         # The ledger's RAID fold: its Risks (every rated risk, highest
         # first), Assumptions (open first, each with its check and what
-        # rests on it), Issues (open questions, blocked and stalled
-        # pieces, failing checks, noticed lines) and Dependencies (each
-        # unsettled after or by link, each deferred condition).
+        # rests on it), Open questions (each one asked and not answered),
+        # Issues (blocked and stalled pieces, failing checks, noticed
+        # lines) and Dependencies (each unsettled after or by link, each
+        # deferred condition).
         class RaidFold
             def initialize(kit)
                 @scope = kit.scope
@@ -22,6 +23,7 @@ module LedgerViewer
             # [the fold's body, how many rows it holds]; nil when none.
             def html
                 lists = [["Risks", risks], ["Assumptions", assumptions],
+                         ["Open questions", open_questions],
                          ["Issues", issues], ["Dependencies", depends]]
                 count = lists.sum { it.last.size }
                 return if count.zero?
@@ -68,16 +70,16 @@ module LedgerViewer
 
             def assumptions = RaidAssumptions.new(@scope, @reading).rows
 
+            def open_questions = @reading.questions.map { opened(it) }
+
             def issues
-                [*@reading.questions.map { opened(it) },
-                 *RaidDepends.flight(@reading).filter_map { piece_issue(it) },
+                [*RaidDepends.flight(@reading).filter_map { piece_issue(it) },
                  *@reading.fails.map { |name, detail| failing(name, detail) },
                  *@reading.scope_lines.map { noticed(it) }]
             end
 
             def opened(question)
-                said(question["id"], "open: #{question["title"]}",
-                     cls: "is-fail")
+                said(question["id"], question["title"], cls: "is-fail")
             end
 
             def noticed(line)

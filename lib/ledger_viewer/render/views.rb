@@ -96,6 +96,8 @@ module LedgerViewer
             def legend_ids = Helpers::LEGEND_IDS
 
             def legend_colours = Helpers::LEGEND_COLOURS
+
+            def legend_meters = Helpers::LEGEND_METERS
         end
     end
 end

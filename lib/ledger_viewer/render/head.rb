@@ -93,9 +93,11 @@ module LedgerViewer
             end
 
             def rest(figures)
-                return "Nothing waits on you." unless figures.sent.positive?
+                said = figures.sent_text
+                return "Nothing waits on you." unless said
 
-                "Your answers are sent; nothing else waits on you."
+                "What you sent (#{said}) is not read yet; " \
+                    "nothing else waits on you."
             end
 
             def fixed(tag, href, text)
@@ -130,7 +132,8 @@ module LedgerViewer
             # The Waiting-on-you tile's line: how long, and what is not
             # ready.
             def asked(figures)
-                parts = [longest(figures), sent(figures.sent),
+                sent = figures.sent_text&.then { "#{it} sent" }
+                parts = [longest(figures), sent,
                          preparing(figures.preparing)].compact
                 return parts.join(" · ") unless parts.empty?
 
@@ -146,10 +149,6 @@ module LedgerViewer
 
             def preparing(count)
                 "#{count} being prepared" if count.positive?
-            end
-
-            def sent(count)
-                "#{count} answer#{"s" if count > 1} sent" if count.positive?
             end
         end
     end

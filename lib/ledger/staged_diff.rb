@@ -12,13 +12,15 @@ module Ledger
     #
     #     got = Ledger::StagedDiff.capture(place)  # nil: nothing staged
     #     Ledger::StagedDiff.worktree(place, path)  # path, or refused
-    #     got.tree, got.repo, got.diff, got.size, got.cut?
+    #     got.tree, got.repo, got.place, got.branch, got.diff, got.size,
+    #     got.cut?
     module StagedDiff
         # The longest diff kept, in bytes; a longer one is cut after the
         # last whole line within it.
         CAP = 512 * 1024
 
-        Capture = Data.define(:tree, :repo, :diff, :size) do
+        Capture = Data.define(:tree, :repo, :place, :branch, :diff,
+                              :size) do
             def cut? = size > diff.bytesize
         end
 
@@ -35,7 +37,17 @@ module Ledger
             text = staged(place)
             return if text.empty?
 
-            Capture.new(tree:, repo:, diff: kept(text), size: text.bytesize)
+            Capture.new(tree:, repo:, place: GateStamp.toplevel(place),
+                        branch: branch(place), diff: kept(text),
+                        size: text.bytesize)
+        end
+
+        # The branch checked out at PLACE; nil on a detached HEAD.
+        def branch(place)
+            out, _, status = Open3.capture3(
+                "git", "-C", place, "symbolic-ref", "--short", "-q", "HEAD"
+            )
+            out.strip.then { it if status.success? && !it.empty? }
         end
 
         # PATH when it is a working tree of the repository PLACE is in

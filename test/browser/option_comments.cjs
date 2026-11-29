@@ -33,11 +33,21 @@ const [url, which] = process.argv.slice(2);
 
   t('nothing picked, nothing written: Send answer is disabled and Clear choice is hidden',
     await submit.isDisabled() && await clear.isHidden());
+  // U14: the disabled Send says, under it, what enables it
+  const hint = p.locator('#q-O1 > form.say > .send-hint');
+  const hintId = async () => hint.getAttribute('id');
+  const sendBox = () => submit.evaluate(s => s.getBoundingClientRect().bottom);
+  t('while Send is disabled a hint under it says what enables it',
+    await hint.isVisible() && /^Pick an option or write a comment to send\.$/.test(await text(hint))
+    && (await hint.evaluate(h => h.getBoundingClientRect().top)) >= (await sendBox()), await text(hint));
+  t('the button is described by the hint', await submit.getAttribute('aria-describedby') === await hintId());
   t('a standing polite status exists for the form', await status.count() === 1 && await status.getAttribute('role') === 'status');
   await p.locator('#q-O1 .choice').nth(0).locator('summary').click();
   await note(0).fill('why not wider?');
   t('with nothing picked and a comment written the button reads Send comments and is enabled',
     await text(submit) === 'Send comments' && await submit.isEnabled());
+  t('writing a comment enables Send and the hint goes away, the description with it',
+    await hint.isHidden() && await submit.getAttribute('aria-describedby') === null);
   t('with nothing picked no comment is flagged as not the choice', await text(warn(0)) === '');
   await radio(1).check();
   t('a pick gives the button its usual label', /^Send answer to O1$/.test(await text(submit)), await text(submit));
@@ -46,6 +56,7 @@ const [url, which] = process.argv.slice(2);
     && ((await note(0).getAttribute('aria-describedby')) || '').split(' ').includes(await warn(0).getAttribute('id'))
     && await warn(0).getAttribute('role') === 'status');
   t('Clear choice shows while a pick is made', await clear.isVisible());
+  t('a pick keeps the hint away', await hint.isHidden());
 
   await radio(1).focus();
   await p.keyboard.press('Space');
@@ -86,6 +97,7 @@ const [url, which] = process.argv.slice(2);
   });
   t('Send comments files a comment on the question, not an answer', after.asked === 1 && after.sent === 0, JSON.stringify(after));
   t('the option comments are emptied with it and the button is disabled again', after.notes === '' && after.off && /^Send answer/.test(after.label), JSON.stringify(after));
+  t('the hint is back with the disabled button', await hint.isVisible() && await submit.getAttribute('aria-describedby') === await hintId());
   const filed = await p.evaluate(async () => (await (await fetch(location.pathname + location.search)).text()));
   t('the question is still open after a reload and the comment is on the page',
     (await p.reload().then(() => p.locator('#q-O1 input[name="choice"]').count())) === 3 && /and B\?/.test(filed), '');

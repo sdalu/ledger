@@ -21,7 +21,7 @@ const HIGHEST = ['p-P2', 'q-O1', 'p-P5', 'p-P4', 'p-P7', 'p-P1', 'p-P6', 'p-P3']
   await p.goto(url);
   // the cards of Waiting on you in the order the server wrote them
   const sent = await (await p.request.get(url)).text();
-  const waiting = sent.slice(sent.indexOf('<section class="waiting"'), sent.indexOf('</section>', sent.indexOf('<section class="waiting"')));
+  const waiting = sent.slice(sent.indexOf('<section class="waiting"'), sent.indexOf('</ul></section>', sent.indexOf('<section class="waiting"')));
   const OLDEST = [...waiting.matchAll(/<li data-[^>]*? id="([^"]+)"/g)].map(m => m[1]);
   t('the server writes the eight cards', OLDEST.length === 8, OLDEST.join(' '));
 

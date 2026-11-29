@@ -9,7 +9,8 @@ module Ledger
             # `gates`, one per name in the order first recorded, each
             # with the time of its state; `report`, its status line and
             # the lines after it, or null; `diff`, the diff captured for
-            # its commit word (piece --diff), or null.
+            # its commit word (piece --diff), or null; `place` and `branch`
+            # name the checkout it was read in, null on an older capture.
             class Gates
                 def initialize(snapshot, context)
                     @context = context
@@ -46,7 +47,8 @@ module Ledger
                 def diff(row)
                     return unless row
 
-                    { tree: row[:tree], repo: row[:repo], size: row[:size],
+                    { tree: row[:tree], repo: row[:repo], place: row[:place],
+                      branch: row[:branch], size: row[:size],
                       text: row[:diff], at: at(row) }
                 end
 

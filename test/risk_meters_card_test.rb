@@ -28,6 +28,7 @@ class RiskMetersCardTest < ViewerTest
     # drop is no word.
     def steps
         card.scan(%r{name="word"\ value="([^"]+)"[^>]*>.*?</button>
+                     (?:<span\ class="tag\ irreversible"[^>]*>[^<]*</span>)?
                      (?:<span\ class="step\ ([^"]+)">.*?(step\ \d+/10))?}mx)
             .reject { it.first == "drop" }
     end
@@ -45,6 +46,30 @@ class RiskMetersCardTest < ViewerTest
 
         assert_equal [["commit, push", "is-high", "step 7/10"],
                       ["commit", "is-mid", "step 4/10"]], steps
+    end
+
+    def test_the_combined_button_lists_the_scope_of_every_word
+        ledger("piece", *PIECE, "--scope",
+               "commit = fix the sort | push = publish it")
+        what = card[%r{id="what-P1-commit-push">(.*?)</span></span>}m, 1]
+
+        assert_includes what, "<strong>Commit</strong> fix the sort"
+        assert_includes what, "<strong>Push</strong> publish it"
+    end
+
+    def test_a_word_without_a_scope_says_none_is_stated
+        ledger("piece", *PIECE, "--scope", "commit = fix the sort")
+        what = card[%r{id="what-P1-commit-push">(.*?)</span></span>}m, 1]
+
+        assert_includes what, "<strong>Push</strong> no scope stated"
+    end
+
+    def test_an_irreversible_piece_draws_the_chip_beside_each_button
+        ledger("piece", *PIECE)
+        refute_includes card, "irreversible"
+        ledger("piece", "P1", "--irreversible")
+
+        assert_equal 2, card.scan('<span class="tag irreversible"').size
     end
 
     def test_other_draws_no_step_meter

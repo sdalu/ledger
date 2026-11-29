@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
 require_relative "diff_files"
+require_relative "diff_origin"
 require_relative "diff_rows"
+require_relative "no_diff"
 require_relative "reading"
 require_relative "text"
 
@@ -12,20 +14,27 @@ module LedgerViewer
         # changes THRESHOLD lines or fewer, else as a summary of its files
         # (path, +/- counts, what the piece's scope says of it) each a
         # closed fold holding its diff. Drawn from the journal only: it
-        # never runs git. "" for a piece that awaits no commit or holds no
-        # diff. `committed` draws the same diff on the record row of a piece
-        # whose commits landed, labelled with their ids.
+        # never runs git. "" for a piece that awaits no commit; one that
+        # awaits it with no diff held draws the section anyway, saying
+        # why none is. `committed` draws the same diff on the record row
+        # of a piece whose commits landed, labelled with their ids.
         class CommitDiff
             include DiffRows
 
             # The most lines (added + removed) drawn inline.
             THRESHOLD = 60
 
-            def initialize(scope) = @scope = scope
+            # PLACE: the directory of the ledger's address, where a git
+            # working tree is looked for when no diff is held.
+            def initialize(scope, place = nil)
+                @scope = scope
+                @place = place
+            end
 
             def html(piece)
-                diff = piece["diff"]
-                return "" unless diff && commit?(piece)
+                return "" unless commit?(piece)
+
+                diff = piece["diff"] or return NoDiff.html(@place)
 
                 draw(piece, diff, "Staged diff:", "Staged diff", stale(diff))
             end
@@ -68,7 +77,8 @@ module LedgerViewer
                 noun = files.size == 1 ? "file" : "files"
                 '<p class="commit-diff-head"><strong>' \
                     "#{Text.escape(title)}</strong> #{files.size} #{noun}, " \
-                    "#{counts(files)}, captured #{Text.escape(at)}</p>"
+                    "#{counts(files)}, captured #{Text.escape(at)}" \
+                    "#{DiffOrigin.html(diff)}</p>"
             end
 
             # A cut diff says so.

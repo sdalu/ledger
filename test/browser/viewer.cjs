@@ -996,7 +996,7 @@ t('an open row draws its drop icon in its head line, as far from the edge as a c
       && getComputedStyle(document.getElementById(i)).display !== 'none', tid));
   }
   // P22: a piece's and a question's card carry their RAID line, an assumption's chip leading to its row in the
-  // RAID fold, which lists Risks, Assumptions, Issues and Dependencies; nothing overflows the page; undone after
+  // RAID fold, which lists Risks, Assumptions, Open questions, Issues and Dependencies; nothing overflows the page; undone after
   run('assume', 'the header fits one line — draw it at 412 px', '--for', 'P2,O1');
   for (const w of [1300, 412]) {
     await p.setViewportSize({width: w, height: 900});
@@ -1016,8 +1016,8 @@ t('an open row draws its drop icon in its head line, as far from the edge as a c
     });
     t('P22 ' + w + ': a piece in flight says its risk is not rated on its RAID line', r.line);
     t('P22 ' + w + ': a question\'s line names its assumption, which leads to its row in the RAID fold', r.rests);
-    t('P22 ' + w + ': the RAID fold lists Risks, Assumptions, Issues, Dependencies',
-      r.lists === 'Risks, Assumptions, Issues, Dependencies');
+    t('P22 ' + w + ': the RAID fold lists Risks, Assumptions, Open questions, Issues, Dependencies',
+      r.lists === 'Risks, Assumptions, Open questions, Dependencies');
     t('P22 ' + w + ': no horizontal overflow with the RAID fold open', r.fits);
   }
   run('undo');

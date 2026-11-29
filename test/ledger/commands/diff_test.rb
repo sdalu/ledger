@@ -77,6 +77,27 @@ class DiffTest < DiffCase
         assert_includes shown["text"], "+one"
     end
 
+    def test_the_capture_keeps_the_checkout_and_its_branch
+        git("symbolic-ref", "HEAD", "refs/heads/work")
+        stage("a.txt", "one\n")
+        piece("--diff")
+
+        assert_equal [File.realpath(@repo), "work"],
+                     db[:piece_diffs].get(%i[place branch])
+        assert_equal [File.realpath(@repo), "work"],
+                     shown.values_at("place", "branch")
+    end
+
+    def test_a_detached_head_keeps_no_branch
+        stage("a.txt", "one\n")
+        git("commit", "-qm", "a")
+        git("checkout", "-q", "--detach")
+        stage("b.txt", "two\n")
+        piece("--diff")
+
+        assert_nil db[:piece_diffs].get(:branch)
+    end
+
     def test_the_capture_is_undone_with_the_write
         stage("a.txt", "one\n")
         piece("--diff")

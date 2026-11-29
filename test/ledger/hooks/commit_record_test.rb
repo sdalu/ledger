@@ -44,3 +44,40 @@ class CommitRecordTest < HookTest
         assert_includes context(answer), "recorded on P2"
     end
 end
+
+# A commit a piece already holds is not attached again.
+class CommitRecordHeldTest < HookTest
+    include CommitRepo
+
+    def test_a_commit_the_session_filed_itself_spends_no_other_word
+        piece("Land the sort", "commit")
+        piece("Land the other", "commit")
+        word_by(SESSION, "P1")
+        word_by(SESSION, "P2")
+        seen
+        sha = commit_filed("P1")
+        answer = run_hook("git commit -m second")
+
+        assert_equal [sha], held(1)
+        assert_empty held(2)
+        assert_nil answer.out
+    end
+
+    # A commit made and filed on PIECE as one command does; -> its id.
+    def commit_filed(piece)
+        commit("second")
+        sha = git_out("rev-parse", "--short=7", "HEAD").chomp
+        cli("piece", @address, piece, "--commits", sha)
+        sha
+    end
+
+    def test_a_held_commit_is_left_out_of_a_landing_of_several
+        piece("Land the sort", "commit")
+        branch
+        seen
+        cli("piece", @address, "P1", "--commits", landed.first)
+        merge
+
+        assert_equal landed, held(1)
+    end
+end

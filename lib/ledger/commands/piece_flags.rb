@@ -17,6 +17,12 @@ module Ledger
                 claim_flag(parser)
                 diff_flag(parser)
                 doing_flag(parser)
+                uncommits_flag(parser)
+            end
+
+            def uncommits_flag(parser)
+                said = "SHA[,SHA...], commits the piece holds, taken off it"
+                parser.on("--uncommits SHAS", said) { @opts["uncommits"] = it }
             end
 
             def doing_flag(parser)

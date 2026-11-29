@@ -31,12 +31,18 @@ module Ledger
         # The repository's identity in the stamps directory: the digest
         # of its working tree's real path.
         def repo_id(repo)
+            Digest::SHA256.hexdigest(toplevel(repo))[0, 16]
+        end
+
+        # The real path of the top directory of the working tree REPO is
+        # in.
+        def toplevel(repo)
             out, _, status = Open3.capture3("git", "-C", repo, "rev-parse",
                                             "--show-toplevel")
             raise Refused, "#{repo} is not a git working tree" unless
                 status.success?
 
-            Digest::SHA256.hexdigest(File.realpath(out.strip))[0, 16]
+            File.realpath(out.strip)
         end
 
         def file(repo)

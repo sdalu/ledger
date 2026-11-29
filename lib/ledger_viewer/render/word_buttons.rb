@@ -12,9 +12,12 @@ module LedgerViewer
         # deploy follow a commit, so while the piece still awaits it only
         # the combined button and Commit give them. Each button weighed
         # by the step risk table carries its meter, 'step N/10'; the
-        # combined one the highest of its words.
+        # combined one the highest of its words, and lists the scope of
+        # every word it gives ('no scope stated' for one with none). A
+        # piece marked irreversible carries the chip beside each button.
         class WordButtons
             LATER = %w[merge push deploy].freeze
+            NO_SCOPE = "no scope stated"
 
             def initialize(scope)
                 @scope = scope
@@ -25,15 +28,15 @@ module LedgerViewer
                 @irreversible = piece["irreversible"] == true
                 names = piece["awaits"].map { it["word"] }
                 lines = piece["scope"].to_h { [it["word"], it["text"]] }
-                lead(id, names) + singles(names).map do |word|
-                    choice(id, [word], single(word), lines[word])
+                lead(id, names, lines) + singles(names).map do |word|
+                    choice(id, [word], single(word), line: lines[word])
                 end
             end
 
             private
 
-            def lead(id, names)
-                names.length > 1 ? [combined(id, names)] : []
+            def lead(id, names, lines)
+                names.length > 1 ? [combined(id, names, lines)] : []
             end
 
             def singles(names)
@@ -42,10 +45,19 @@ module LedgerViewer
                 names - LATER
             end
 
-            def combined(id, names)
+            def combined(id, names, lines)
                 labels = names.map { Terms::WORD_LABEL.fetch(it) }
                 inner = @scope.icon("list-checks") + labels.join(" + ")
-                choice(id, names, inner, nil, "is-combined")
+                scopes = names.zip(labels).map do |word, label|
+                    [label, scope_of(lines[word])]
+                end
+                choice(id, names, inner, scopes:)
+            end
+
+            # What the word's scope says, else that it says nothing.
+            def scope_of(text)
+                text = text.to_s.strip
+                text.empty? ? NO_SCOPE : text
             end
 
             def single(word)
@@ -53,15 +65,20 @@ module LedgerViewer
                     Terms::WORD_LABEL.fetch(word)
             end
 
-            def choice(id, words, inner, line, extra = nil)
-                value = words.join(", ")
-                said = value.gsub(", ", "-").gsub(" ", "-")
+            def choice(id, words, inner, line: nil, scopes: [])
+                said = words.join("-").tr(" ", "-")
                 @scope.partial(
                     "ledger/word_choice",
-                    { cls: ["word-choice", extra].compact.join(" "), value:,
-                      inner:, line: line || "", step: step(words),
-                      wid: "what-#{id}-#{said}" }
+                    locals(words, inner, line.to_s, scopes)
+                        .merge(wid: "what-#{id}-#{said}")
                 )
+            end
+
+            def locals(words, inner, line, scopes)
+                { cls: "word-choice#{" is-combined" unless scopes.empty?}",
+                  value: words.join(", "), inner:, line:, scopes:,
+                  step: step(words), irreversible: @irreversible,
+                  described: !(line.empty? && scopes.empty?) }
             end
 
             # The meter of WORDS' step risk, '' when none is weighed.

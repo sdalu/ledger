@@ -20,9 +20,10 @@ module Ledger
         # --commits` to the one piece of the project's live ledgers
         # whose commit word this session filed and that holds no commit
         # yet, else to the one piece awaiting commit; when no one piece
-        # is meant, the session is told the commits to file. Nothing is
-        # denied, and the hook is silent when HEAD did not move or no
-        # live ledger is there.
+        # is meant, the session is told the commits to file. A commit
+        # some piece already holds is left out, and the hook is silent
+        # when all of them are held. Nothing is denied, and the hook is
+        # silent when HEAD did not move or no live ledger is there.
         module CommitRecord
             GIT = /\bgit\b/
 
@@ -47,14 +48,27 @@ module Ledger
 
             # The answer for the COMMITS landed: attached to the piece
             # meant, or named to the session.
-            def file(payload, id, commits)
+            def file(payload, id, landed)
                 found = Ledgers.read(payload)
-                return Answer.pass if found.empty?
+                commits = unheld(found, landed)
+                return Answer.pass if found.empty? || commits.empty?
 
                 landing = meant(found, id)
                 return say(unplaced(found.first, commits)) unless landing
 
                 attach(landing, commits)
+            end
+
+            # The COMMITS no piece of FOUND holds: one filed already, by
+            # the session itself in the command that committed, is not
+            # attached again, so no other piece's word is spent on it.
+            def unheld(found, commits)
+                held = found.flat_map do |ledger|
+                    ledger.derive.pieces.flat_map { ledger.derive.commits(it) }
+                end
+                commits.reject do |sha|
+                    held.any? { it.start_with?(sha) || sha.start_with?(it) }
+                end
             end
 
             def say(text)

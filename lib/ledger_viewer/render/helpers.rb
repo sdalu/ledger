@@ -32,6 +32,17 @@ module LedgerViewer
                 ["is-done", "settled: verified, met, filed"],
                 ["is-fail", "wrong or blocked"]
             ].freeze
+            # What each meter rates, as the legend folds them; the
+            # irreversible chip raises the step meter.
+            LEGEND_METERS = [
+                ["step N/10", "what the word you give puts at stake, 0 to " \
+                              "10: Start weighs least, Deploy most"],
+                ["work N/10", "the risk of the piece's work itself, from " \
+                              "its own rating or its last dispatch"],
+                ["risk N/10", "what a wrong answer to a question costs"],
+                ["irreversible", "the step cannot be taken back: it adds " \
+                                 "three to each step meter"]
+            ].freeze
             # The row's class, by rank.
             KIND = %w[is-ask is-flight is-flight is-done is-fail].freeze
 

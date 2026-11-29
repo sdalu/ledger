@@ -187,7 +187,7 @@ PATH new|P<n>` adds a piece with the next free id or changes one
 (`--title`, `--what` for the detail, `--status`, `--route`,
 `--done-when`, `--evidence`, `--after`, `--for`, `--by`, `--verified-by`,
 `--cause`, `--awaits WORDS` (the user's words it cannot move without, comma-joined: start, commit, deploy, push, merge or `other (what)`, any other refused), `--problem`, `--risk "N/10 — what is at stake"` and `--plan` (a piece that awaits a word is refused without a problem and a risk rated 0 to 10), `--scope "WORD = what it authorises | …"` (refused for a word the piece does not await), `--no-picture WHY`, `--picture-pending WHY`, `--picture-holds WHY`, `--no-commit WHY`, `--hold WHY`, `--doing STEP` (the step the session itself is working a piece at, on one that is out, back, or verified and not yet committed; shown as `— doing: STEP` and `doing: P3 (STEP)` in the status line; `''` clears it, any change of status does, and so does a commit landing on a verified piece; a piece in any other state refuses it), `--announce FILE`, `--status back --handback`, `--builds O<n>`,
-`--status obsolete --obsoleted-by P<n>`, `--commits SHA[,SHA...]` (appends the commits that landed it, then prints `now ready: P63` after the status line when that frees started pieces), `--[no-]irreversible` (its step cannot be taken back: 3 more on the step risk of each word it awaits, `— irreversible` on its line), `--gate "NAME: STATE (DETAIL)"` (a gate's state, queued, running, passed or failed, one per name, a later state replacing it: `— gates: unit failed (2 failures)`), `--report FILE` (a helper's report, its status line and up to 12 lines, alone or with `--status back --handback`, which then stores it even on a piece not out, the status untouched: `— report: DONE_WITH_CONCERNS`); an empty value clears a link); a piece not done that
+`--status obsolete --obsoleted-by P<n>`, `--uncommits SHA[,SHA...]` (takes commits it holds off it again, refused for one it does not hold, undoable; a piece left with none has its commit word unspent again), `--commits SHA[,SHA...]` (appends the commits that landed it, then prints `now ready: P63` after the status line when that frees started pieces), `--[no-]irreversible` (its step cannot be taken back: 3 more on the step risk of each word it awaits, `— irreversible` on its line), `--gate "NAME: STATE (DETAIL)"` (a gate's state, queued, running, passed or failed, one per name, a later state replacing it: `— gates: unit failed (2 failures)`), `--report FILE` (a helper's report, its status line and up to 12 lines, alone or with `--status back --handback`, which then stores it even on a piece not out, the status untouched: `— report: DONE_WITH_CONCERNS`); an empty value clears a link); a piece not done that
 waits on an event to come, not on the user, is `--status deferred
 --until CONDITION`, the event kept on its line (`— until: three
 closures`) and in the viewer's remains until another status clears
@@ -538,7 +538,10 @@ also what the waker needs, registered by the user (The waker, below).
   journal) gives the commits `old..new`. They are attached with `piece
   --commits` to the one piece whose commit word this session filed and
   that holds no commit, else to the one piece awaiting commit; when no
-  one piece is meant, one line names them so the session files them.
+  one piece is meant, one line names them so the session files them. A
+  commit some piece of the ledgers already holds (the session filed it
+  itself in the command that committed) is left out, and the hook is
+  silent when all of them are held.
   Never blocks; silent when nothing moved. `check --final` warns of a
   piece given its commit word that holds no commit.
 - **word-gate** (PreToolUse, Bash): in the main session (no `agent_id`),
@@ -547,8 +550,11 @@ also what the waker needs, registered by the user (The waker, below).
   timeout, low-priority, env and `sh -c`. A commit, and a merge that
   lands something (`HEAD..BRANCH` not empty), need a piece given its
   commit word that holds no commit yet; a push needs a piece given its
-  push word after the last push the hook let through for the repository
-  (kept in `pushes` beside the journal). No live ledger, a delegate and
+  push word after the last push to the same remote the hook let through
+  for the repository (kept in `pushes` beside the journal), so one word
+  pushes each remote once, and a command's pushes are recorded together
+  only when the whole command is allowed; the remote is the one the command names,
+  else the branch's push remote, else `origin`. No live ledger, a delegate and
   any other command pass silently.
 - **skill-gate** (PreToolUse, Bash): in the main session (no `agent_id`)
   with a live ledger in its place, a `bin/ledger` command that writes is
@@ -687,13 +693,13 @@ hover; the line opens with `ready —` on a planned piece whose waits are
 all settled), `needed by`, `obsoletes`, `obsoleted by` and `builds` (the
 question it builds); each chip links to where the page draws the item,
 and an obsolete row carries its successor's chip beside its status.
-The record opens with a fold titled *Risks, assumptions, issues,
-dependencies (n)*, four lists: Risks (every rated
+The record opens with a fold titled *Risks, assumptions, open questions,
+issues, dependencies (n)*, five lists: Risks (every rated
 one, highest first), Assumptions (open first, then confirmed and
 refuted, each with its check, what it rests on, what rests on it and the
 fact that settled it; then the decisions by me, the session's
-reviewable judgements, each with what it rests on), Issues (open
-questions, blocked and stalled pieces, failing
+reviewable judgements, each with what it rests on), Open questions
+(each one asked and not answered), Issues (blocked and stalled pieces, failing
 checks, noticed lines) and Dependencies (each after or by piece not
 settled, each deferred condition). A stalled piece says so in the side
 list too (`out · stalled 2 h · with sonnet`).
@@ -882,7 +888,11 @@ What the page takes, all as inbox entries, of the four kinds
   them; the entry carries `word`, and the server refuses a word
   the piece does not await. A piece may carry `— scope: commit = what it
   authorises | deploy = …` (`piece --scope`, only for words it awaits,
-  pruned as words are given), shown under each word's button. Each
+  pruned as words are given), shown under each word's button; the
+  combined button lists every word's scope under it, label first, and a
+  word with none says *no scope stated*. A piece `--irreversible` shows
+  an *irreversible* chip beside each button, and the legend says what
+  the step, work and risk meters measure. Each
   button carries its step risk, a meter `step N/10` under it: what the
   word itself puts at stake, start 0, commit 1, merge 2, push 4,
   deploy 5, 3 more on a piece `--irreversible`, capped at 10; the
@@ -1189,7 +1199,11 @@ the failure colour, monospace, never wrapped, scrolling sideways on its
 own); past that, a summary lists each file with its `+`/`-` counts and,
 when the piece's scope text names the file's path, the part of it that
 does, each file a closed fold holding its diff. A binary file says
-`binary`. A cut diff says so. When the stamp file the capture names (the
+`binary`. A cut diff says so. Its head names the checkout path and the
+branch the capture read (stored with it). A piece awaiting its commit
+word with no diff held draws the section anyway, saying why: nothing
+was captured, or no git working tree at the ledger's place (the viewer
+looks for a `.git` there; it never runs git). When the stamp file the capture names (the
 tree of the last passing gate, `gate-stamp`) is readable and holds
 another tree than the diff's, the card says the gate last passed for
 another tree; with no readable stamp it says nothing. The record keeps
@@ -1419,7 +1433,7 @@ Written:
   (commit-record), `status/ID` (status-stop), `dispatches/ID`
   (brief-piece's writing dispatches), `skill_calls/ID` (skill-gate, empty:
   its presence says the skill was invoked), `delegates/ID` (delegate-seen),
-  `pushes` (word-gate, one line per repository) and `stamps/REPO` (the
+  `pushes` (word-gate, one line per repository and remote) and `stamps/REPO` (the
   gate stamps, Tests below). Each is replaced whole through a temporary
   name, except the three a hook appends to, `edits/ID`, `dispatches/ID`
   and `delegates/ID`; the viewer reads the `delegates/` files touched in

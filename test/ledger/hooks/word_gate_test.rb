@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "commit_repo"
+require "ledger/hooks/push_word"
 
 # word-gate: in the main session, git commit and git merge in a project
 # with a live ledger wait for the user's commit word on a piece.
@@ -123,5 +124,104 @@ class WordGateTest < HookTest
 
         assert_nil gate("git commit -m x", agent_id: "a1", agent_type: "x")
         assert_match(/git commit needs/, refusal("git commit", agent_id: ""))
+    end
+end
+
+# The push word is spent once for each remote.
+class WordGatePushRemoteTest < HookTest
+    include CommitRepo
+
+    PushWord = Ledger::Hooks::PushWord
+
+    def gate(command)
+        answer = hook("word-gate", cwd: @repo, session_id: SESSION,
+                                   tool_name: "Bash",
+                                   tool_input: { command: })
+        answer.out && json(answer)["hookSpecificOutput"]
+    end
+
+    def word
+        piece("First", "push")
+        cli("word", @address, "P1", "--word", "push")
+    end
+
+    def test_two_remotes_take_one_push_word_each_once
+        word
+
+        assert_nil gate("git push origin main")
+        assert_nil gate("git push backup main")
+        assert_match(/last push to backup/,
+                     gate("git push backup main")["permissionDecisionReason"])
+        assert_match(/last push to origin/,
+                     gate("git push origin")["permissionDecisionReason"])
+    end
+
+    def test_no_remote_named_is_the_branch_remote_else_origin
+        word
+        git("config", "branch.#{@base}.remote", "backup")
+
+        assert_nil gate("git push")
+        assert_match(/last push to backup/,
+                     gate("git push backup")["permissionDecisionReason"])
+        assert_nil gate("git push origin")
+    end
+
+    def test_options_do_not_pass_for_the_remote
+        word
+
+        assert_nil gate("git push --force -o ci.skip backup main")
+        assert_match(/last push to backup/,
+                     gate("git push backup")["permissionDecisionReason"])
+    end
+
+    def recorded
+        PushWord.entries.map { it[1] }.sort
+    end
+
+    def test_one_command_pushing_two_remotes_passes_and_records_both
+        word
+
+        assert_nil gate("git push origin master && git push backup master")
+        assert_equal %w[backup origin], recorded
+    end
+
+    def test_a_denied_command_records_nothing
+        word
+        gate("git push backup master")
+        reason = gate("git push origin master && git push backup master")
+
+        assert_match(/last push to backup/, reason["permissionDecisionReason"])
+        assert_equal %w[backup], recorded
+    end
+
+    def test_two_pushes_to_one_remote_in_one_command_are_refused
+        word
+
+        out = gate("git push origin && git push origin")
+
+        assert_match(/last push to origin/, out["permissionDecisionReason"])
+        assert_empty recorded
+    end
+
+    def test_a_new_word_frees_a_remote_again
+        word
+        gate("git push origin")
+        piece("Second", "push")
+        sleep 0.01
+        cli("word", @address, "P2", "--word", "push")
+
+        assert_nil gate("git push origin")
+    end
+
+    def test_a_line_of_the_old_format_counts_for_every_remote
+        word
+        top = Ledger::Hooks::PushWord.top(@repo)
+        File.write(Ledger::Hooks::PushWord.memory,
+                   "#{top}\t#{Ledger::Write.now + 60_000}\n")
+
+        assert_match(/last push to origin/,
+                     gate("git push origin")["permissionDecisionReason"])
+        assert_match(/last push to backup/,
+                     gate("git push backup")["permissionDecisionReason"])
     end
 end

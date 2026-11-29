@@ -79,7 +79,10 @@
   // an option that is not the one picked is said, beside it; with nothing
   // picked and a comment written, the submit button sends the comments as
   // a comment on the question; Send comment only shows while a pick and a
-  // comment both stand. The server refuses what is left unsaid here.
+  // comment both stand. While Send is disabled a line under it says what
+  // enables it, tied to the button by aria-describedby. The server refuses
+  // what is left unsaid here.
+  let hints = 0;
   const choiceForm = form => {
     const radios = [...form.querySelectorAll('input[name="choice"], input[name^="pick:"]')];
     const tiles = [...form.querySelectorAll('.choice')].filter(c => c.querySelector('textarea'));
@@ -102,6 +105,16 @@
       ta.after(w);
       warns.set(c, w);
     }
+    // the line under the buttons saying what enables Send: it is there
+    // while nothing is picked or written, the button names it only then
+    const hint = document.createElement('p');
+    hint.className = 'send-hint';
+    hint.id = 'send-hint-' + (++hints);
+    hint.hidden = true;
+    const perItem = radios.some(r => r.name.startsWith('pick:'));
+    hint.textContent = (perItem ? 'Pick an option for an item' : 'Pick an option') + ' or write a comment to send.';
+    const actions = main && main.closest('.actions');
+    if (actions) actions.after(hint);
     // a send in flight holds the card's buttons: they are not touched
     const busy = () => !!(form.closest('li') || document).querySelector('[aria-busy="true"]');
     const sync = () => {
@@ -121,6 +134,11 @@
       }
       for (const b of clears) b.hidden = !b.closest('fieldset').querySelector('input[type="radio"]:checked');
       if (only) only.hidden = !(picked && written);
+      const lacking = !picked && !written;
+      hint.hidden = !lacking;
+      if (main) {
+        if (lacking) main.setAttribute('aria-describedby', hint.id); else main.removeAttribute('aria-describedby');
+      }
       if (!main || busy()) return;
       const asComment = !picked && written;
       main.disabled = !picked && !written;

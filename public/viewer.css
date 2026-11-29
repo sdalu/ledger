@@ -251,6 +251,7 @@
     }
     & dd { margin: 0; }
     & .tag { margin: 0; }
+    & .meters > dt { font: 600 var(--text-xs)/1.5 var(--font-mono); color: var(--muted); }
     & .swatch {
       display: inline-block;
       inline-size: 1.5rem;
@@ -852,6 +853,9 @@
     margin-block-start: var(--space-s);
     font-size: var(--text-s);
     & .commit-diff-head { margin: 0; }
+    & .diff-place, & .diff-branch { overflow-wrap: anywhere; }
+    /* a piece awaiting its word with no diff held: the reason, muted */
+    &.is-none { color: var(--muted); }
     & .commit-diff-note { margin-block-start: var(--space-xs); color: var(--muted); }
     & .add { color: var(--ok); font-family: var(--font-mono); }
     & .del { color: var(--fail); font-family: var(--font-mono); }
@@ -1705,6 +1709,13 @@
       font-weight: 600;
       color: var(--ink);
     }
+    /* what enables the disabled Send, under the buttons */
+    & .send-hint {
+      margin-block-start: var(--space-xs);
+      font-size: var(--text-xs);
+      color: var(--muted);
+      &[hidden] { display: none; }
+    }
     /* batch mode on: an answer still goes at once, said above its Send */
     & .batch-at-once { font-size: var(--text-xs); color: var(--muted); }
     /* a comment on an option not picked: said beside it, in words, not
@@ -1858,6 +1869,10 @@
         &:hover { filter: none; background: var(--inset); }
       }
       & .what { font-size: var(--text-xs); line-height: 1.4; color: var(--muted); }
+      /* the combined button names what each of its words authorises */
+      & .word-scope { display: block; }
+      /* a piece whose step cannot be taken back, beside each button */
+      & .irreversible { justify-self: start; margin: 0; color: var(--risk-high); }
       /* the step risk of the button's word, under it: what the word itself
          puts at stake, beside the card's work risk */
       & .step { display: flex; }

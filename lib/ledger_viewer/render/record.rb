@@ -41,7 +41,8 @@ module LedgerViewer
                 head + folds.compact.filter_map { fold(*it) }.join
             end
 
-            RAID_TITLE = "Risks, assumptions, issues, dependencies"
+            RAID_TITLE = "Risks, assumptions, open questions, issues, " \
+                         "dependencies"
 
             private
 

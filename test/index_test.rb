@@ -41,6 +41,16 @@ class IndexTest < ViewerTest
         end
     end
 
+    def test_the_legend_explains_the_step_work_and_risk_meters
+        sign_in
+        https "/"
+        legend = last_response.body[%r{<details class="legend".*?</details>}m]
+
+        ["step N/10", "work N/10", "risk N/10", "irreversible"].each do |name|
+            assert_includes legend, "<dt>#{name}</dt>"
+        end
+    end
+
     def test_a_ledger_name_is_escaped
         Fixture.ledger(@journal, File.join(@dir, "<b>x/LEDGER.md"),
                        project: "<b>x")
