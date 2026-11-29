@@ -12,8 +12,9 @@ class PurgeCase < CommandCase
              "sonnet, effort: low", "--problem", "p", "--risk", "2/10 — r",
              "--no-picture", "w", "--for", "D1"].freeze
     QUESTION = ["Which?", "--title", "Which one", "--problem", "p", "--risk",
-                "2/10 — r", "--choices", "A = one | B = two", "--recommend",
-                "A, simple", "--no-picture", "w"].freeze
+                "2/10 — r", "--choices",
+                "A = one; slow | B = two; slow", "--recommend", "A, simple",
+                "--no-picture", "w"].freeze
     # Child rows written straight; a symbol names the id of that owner.
     LEFTOVERS = {
         piece_awaits: { piece_id: :piece, position: 1, word: "start" },

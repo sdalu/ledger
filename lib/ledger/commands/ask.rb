@@ -126,6 +126,8 @@ module Ledger
             def options
                 opts = Text::Options.split(@opts["choices"].to_s)
                 (why = Text::Options.problem(opts)) and refuse(why)
+                opts.filter_map { Text::Options.cost_problem(it) }
+                    .first&.then { refuse(it) }
                 if @opts["items"] && opts.empty?
                     refuse("--items needs --choices, the answers offered per " \
                            "item")

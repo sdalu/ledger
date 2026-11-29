@@ -35,20 +35,21 @@ module BrowserFixture
          "--title", "Calendar entry priority",
          "--problem", "the API accepts any priority, the doc says 1-16",
          "--risk", "5/10 — a client sending 40 is ranked last",
-         "--choices", "A = document 1-16 (one line) | B = cap at 16 " \
-                      "(~4 files: route, tests), the file named in your " \
-                      "comment",
+         "--choices",
+         "A = document 1-16 (one line); slow | B = cap at 16 " \
+         "(~4 files: route, tests), the file named in your " \
+         "comment; slow",
          "--recommend", "A, nothing sends above 16", "--see", "F1",
          "--pending", "P1"],
         ["take each?", "--title", "Header items",
          "--problem", "the header is crowded",
          "--risk", "5/10 — a busy header", "--items", "S1 | S2",
-         "--choices", "A = as drawn | drop = remove it",
+         "--choices", "A = as drawn; slow | drop = remove it; slow",
          "--recommend", "A, it reads best", "--by", "P2",
          "--no-picture", "a choice of words"],
         ["Ship now or with the release?", "--title", "Release timing",
          "--problem", "the fix is ready", "--risk", "5/10 — early readers",
-         "--choices", "C = now | D = with the release",
+         "--choices", "C = now; slow | D = with the release; slow",
          "--recommend", "C, it only documents",
          "--no-picture", "a choice of words"]
     ].freeze

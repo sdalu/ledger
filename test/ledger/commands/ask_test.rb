@@ -38,11 +38,12 @@ class AskTest < AskCase
     def test_choices_items_see_and_a_pending_picture
         ok("piece", BETA, "new", "--title", "Draw the mockup", "--route",
            "haiku, effort: low")
-        ask("--choices", "A = warm; slower | B = cold", "--items", "S1 | S2",
+        ask("--choices", "A = warm; slower | B = cold; slow",
+            "--items", "S1 | S2",
             "--recommend", "S1 A, S2 B", "--see", "D1, P1", "--pending", "P1")
         line = markdown.lines.grep(/O1:/).first
         assert_includes line, "— items: S1 | S2 — choices: A = warm; " \
-                              "slower | B = cold — recommend: S1 A, S2 B"
+                              "slower | B = cold; slow — recommend: S1 A, S2 B"
         assert_includes line, "— see: D1, P1 — mockup: pending (P1)"
     end
 
@@ -103,14 +104,32 @@ class AskTest < AskCase
     end
 
     def test_option_grammar_and_items_without_choices
-        refused("--no-picture", "x", "--choices", "A = go | a = stop",
+        refused("--no-picture", "x",
+                "--choices", "A = go; slow | a = stop; slow",
                 "two options share a label")
         refused("--no-picture", "x", "--items", "S1 | S2",
                 "--items needs --choices")
     end
 
+    def test_an_option_without_a_cost_is_refused
+        refused("--no-picture", "x", "--choices", "A = go; fast | B = stop",
+                "ask: option 'B' states no cost; say what it costs " \
+                "after `; ` (`LABEL = effect; cost`)")
+        refused("--no-picture", "x", "--choices", "A = go; | B = stop; slow",
+                "option 'A' states no cost")
+    end
+
+    def test_the_choices_of_an_item_question_state_a_cost_too
+        refused("--no-picture", "x", "--items", "S1 | S2",
+                "--choices", "A = keep; slow | B = drop",
+                "option 'B' states no cost")
+        ok("ask", BETA, *QUESTION, "--no-picture", "x", "--items", "S1 | S2",
+           "--choices", "A = keep; slow | B = drop; lossy",
+           "--recommend", "S1 A, S2 B")
+    end
+
     def test_seven_options_warn
-        choices = %w[A B C D E F G].map { "#{it} = do #{it}" }.join(" | ")
+        choices = %w[A B C D E F G].map { "#{it} = do #{it}; slow" }.join(" | ")
         _, _, err = cli("ask", BETA, *QUESTION, "--no-picture", "x",
                         "--choices", choices, "--recommend", "A, the first")
         assert_includes err, "ask: warning: 7 options"
@@ -147,11 +166,11 @@ class AskReplacesTest < AskCase
     def test_a_dry_run_prints_the_card_and_writes_nothing
         before = state
         out = ok("ask", BETA, *QUESTION, "--no-picture", "x", "--choices",
-                 "A = warm | B = cold", "--recommend", "A, warmer",
+                 "A = warm; slow | B = cold; slow", "--recommend", "A, warmer",
                  "--dry-run")
         assert_includes out, "dry run: nothing written"
         assert_includes out, "picker O1: 2 options"
-        assert_includes out, "  A = warm  <- recommended"
+        assert_includes out, "  A = warm; slow  <- recommended"
         assert_equal before, state
     end
 end

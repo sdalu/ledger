@@ -11,7 +11,8 @@ class RecordPicturesTest < ViewerTest
     include LedgerFixture
 
     ASK = ["which look?", "--title", "Which look", "--problem", "two looks",
-           "--risk", "2/10 — a restyle", "--choices", "A = flat | B = deep",
+           "--risk", "2/10 — a restyle", "--choices",
+           "A = flat; slow | B = deep; slow",
            "--recommend", "A, it is simpler",
            "--no-picture", "each option carries its own"].freeze
     PIECE = ["new", "--title", "Restyle the card", "--route",

@@ -8,8 +8,9 @@ require_relative "helper"
 class OutcomesGatesTest < CommandCase
     HOUR_MS = 3_600_000
     QUESTION = ["Which?", "--title", "Which one", "--problem", "p", "--risk",
-                "2/10 — r", "--choices", "A = one | B = two", "--recommend",
-                "A, simple", "--no-picture", "w"].freeze
+                "2/10 — r", "--choices",
+                "A = one; slow | B = two; slow", "--recommend", "A, simple",
+                "--no-picture", "w"].freeze
 
     def columns(*names)
         db[:outcomes].order(:id).map { it.values_at(*names) }

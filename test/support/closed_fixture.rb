@@ -18,13 +18,15 @@ module ClosedFixture
 
     QUESTION = ["which name?", "--title", "Name choice",
                 "--problem", "two names", "--risk", "2/10 — a rename",
-                "--choices", "A = the short name | B = the long name",
+                "--choices",
+                "A = the short name; slow | B = the long name; slow",
                 "--recommend", "A, it is shorter",
                 "--no-picture", "a choice of words"].freeze
 
     LOOK = ["which look?", "--title", "Look choice",
             "--problem", "two looks", "--risk", "2/10 — a restyle",
-            "--choices", "A = flat | B = deep", "--recommend", "A, simpler",
+            "--choices",
+            "A = flat; slow | B = deep; slow", "--recommend", "A, simpler",
             "--no-picture", "each option carries its own"].freeze
 
     SHOWN = ["new", "--title", "restyle the card", "--route",

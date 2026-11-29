@@ -11,7 +11,8 @@ module LedgerFixture
     GOAL = ["--goal", "port the parser to C23", "--title", "Port the parser",
             "--short", "port the parser", "--date", "2026-11-19"].freeze
     QUESTION = ["which?", "--title", "Which one", "--problem", "two",
-                "--risk", "5/10 — meh", "--choices", "A = one | B = two",
+                "--risk", "5/10 — meh", "--choices",
+                "A = one; slow | B = two; slow",
                 "--recommend", "A, simple",
                 "--no-picture", "a choice of words"].freeze
 

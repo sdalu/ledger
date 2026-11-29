@@ -125,7 +125,7 @@ const page = new URL(url).pathname;
   // a section appearing: a question asked for P2 to prepare opens Being prepared
   top = await hold(FOCUS);
   run('ask', 'which colour?', '--title', 'Colour choice', '--problem', 'two colours', '--risk', '2/10 — a repaint',
-      '--choices', 'A = blue | B = green', '--recommend', 'A, calmer', '--by', 'P2', '--no-picture', 'a choice of words');
+      '--choices', 'A = blue; slow | B = green; slow', '--recommend', 'A, calmer', '--by', 'P2', '--no-picture', 'a choice of words');
   ok = await until(() => !!document.querySelector('h2#preparing + ul.entries #q-O3'));
   t('a section coming (Being prepared) is drawn in place with its card, no navigation', ok && await marked());
   t('a section coming: the window does not move and the focus stays', ...await kept(top, FOCUS));

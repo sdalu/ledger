@@ -70,7 +70,7 @@ class FeedbackStatesTest < ViewerTest
     def test_the_head_counts_the_sent_entries_while_the_waker_is_off
         sign_in
         refute_includes head, "waker-unread"
-        say([%w[ref O1], ["choice", "A = one"]])
+        say([%w[ref O1], ["choice", "A = one; slow"]])
         part = head
 
         assert_includes part, '<form class="waker-unread" ' \
@@ -83,7 +83,7 @@ class FeedbackStatesTest < ViewerTest
 
     def test_a_sent_card_carries_no_waker_note
         sign_in
-        say([%w[ref O1], ["choice", "A = one"]])
+        say([%w[ref O1], ["choice", "A = one; slow"]])
 
         refute_includes card("q-O1"), "No session is woken"
     end
@@ -91,14 +91,14 @@ class FeedbackStatesTest < ViewerTest
     def test_the_head_says_nothing_of_it_once_the_waker_is_on
         sign_in
         say([%w[waker on]], route: "waker")
-        say([%w[ref O1], ["choice", "A = one"]])
+        say([%w[ref O1], ["choice", "A = one; slow"]])
 
         refute_includes head, "waker-unread"
     end
 
     def test_the_last_answer_says_nothing_is_left_waiting_on_the_user
         sign_in
-        say([%w[ref O1], ["choice", "A = one"]])
+        say([%w[ref O1], ["choice", "A = one; slow"]])
         sent = card("q-O1")
 
         assert_includes sent, '<p class="next-waiting is-none" ' \

@@ -15,11 +15,12 @@ class OptionCommentsTest < ViewerTest
         super
         ledger("ask", "which host?", "--title", "Host", "--problem", "two",
                "--risk", "5/10 — meh",
-               "--choices", "A = one | B = two, say why in your comment",
+               "--choices",
+               "A = one; slow | B = two, say why in your comment; slow",
                "--recommend", "A, simple", "--no-picture", "words")
         ledger("ask", "take each?", "--title", "Items", "--problem", "two",
                "--risk", "5/10 — meh", "--items", "S1 | S2",
-               "--choices", "A = as drawn | B = drop it",
+               "--choices", "A = as drawn; slow | B = drop it; slow",
                "--recommend", "S1 A, S2 B", "--no-picture", "words")
     end
 
@@ -34,7 +35,7 @@ class OptionCommentsTest < ViewerTest
 
     def test_an_answer_with_no_pick_is_refused_even_with_option_notes
         sign_in
-        say([%w[ref O1], ["note:A = one", "a word on A"]])
+        say([%w[ref O1], ["note:A = one; slow", "a word on A"]])
 
         assert_equal 400, last_response.status
         assert_empty entries
@@ -51,7 +52,7 @@ class OptionCommentsTest < ViewerTest
 
     def test_a_pick_asking_for_a_comment_is_refused_without_it
         sign_in
-        say([%w[ref O2], ["choice", "B = two, say why in your comment"]])
+        say([%w[ref O2], ["choice", "B = two, say why in your comment; slow"]])
 
         assert_equal 400, last_response.status
         assert_includes last_response.body, "needs its comment"
@@ -60,7 +61,7 @@ class OptionCommentsTest < ViewerTest
 
     def test_a_pick_asking_for_a_comment_is_filed_with_it
         sign_in
-        pick = "B = two, say why in your comment"
+        pick = "B = two, say why in your comment; slow"
         say([%w[ref O2], ["choice", pick], ["note:#{pick}", "because"]])
 
         assert_equal 303, last_response.status
@@ -69,30 +70,31 @@ class OptionCommentsTest < ViewerTest
 
     def test_a_pick_not_asking_for_one_needs_no_comment
         sign_in
-        say([%w[ref O2], ["choice", "A = one"]])
+        say([%w[ref O2], ["choice", "A = one; slow"]])
 
         assert_equal 303, last_response.status
     end
 
     def test_a_comment_carries_the_option_notes_and_no_pick
         sign_in
-        say([%w[ref O1], %w[comment 1], ["choice", "A = one"],
-             ["note:A = one", "cheaper?"], ["note:B = two", "slower?"],
+        say([%w[ref O1], %w[comment 1], ["choice", "A = one; slow"],
+             ["note:A = one; slow", "cheaper?"],
+             ["note:B = two; slow", "slower?"],
              ["text", "overall"]])
 
         assert_equal 303, last_response.status
         assert_equal({ "id" => "N1", "ref" => "O1", "comment" => true,
-                       "notes" => { "A = one" => "cheaper?",
-                                    "B = two" => "slower?" },
+                       "notes" => { "A = one; slow" => "cheaper?",
+                                    "B = two; slow" => "slower?" },
                        "text" => "overall" }, entries.first.except("at"))
     end
 
     def test_a_comment_of_option_notes_alone_is_filed
         sign_in
-        say([%w[ref O1], %w[comment 1], ["note:B = two", "slower?"]])
+        say([%w[ref O1], %w[comment 1], ["note:B = two; slow", "slower?"]])
 
         assert_equal 303, last_response.status
-        assert_equal({ "B = two" => "slower?" }, entries.first["notes"])
+        assert_equal({ "B = two; slow" => "slower?" }, entries.first["notes"])
     end
 
     def test_a_comment_of_item_notes_carries_them

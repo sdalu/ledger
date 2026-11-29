@@ -25,7 +25,7 @@ class TrayTest < ViewerTest
            { "ref" => "O1", "comment" => "1", "text" => "" },
            { "ref" => "P7", "text" => "gone" }].freeze
     # An answer, a note, the Close, a picture asked, the order.
-    ALONE = [{ "ref" => "O1", "choice" => "A = one", "text" => "" },
+    ALONE = [{ "ref" => "O1", "choice" => "A = one; slow", "text" => "" },
              { "ref" => "", "text" => "a note" },
              { "ref" => "close", "text" => "" },
              { "ref" => "P1", "picture" => "svg", "text" => "the table" },

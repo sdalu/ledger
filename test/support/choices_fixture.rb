@@ -18,7 +18,8 @@ module ChoicesFixture
     QUESTION = ["which layout wins?", "--title", "Layout choice",
                 "--problem", "the page is cramped",
                 "--risk", "2/10 — a redraw",
-                "--choices", "A = wide | B = narrow | C = tall",
+                "--choices",
+                "A = wide; slow | B = narrow; slow | C = tall; slow",
                 "--recommend", "A, roomier",
                 "--no-picture", "words alone"].freeze
     # [the picture's name, its source in the main fixture, its place].

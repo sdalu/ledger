@@ -517,7 +517,7 @@ t('an open row draws its drop icon in its head line, as far from the edge as a c
   // next minute comes in seconds
   const beforeAsk = mark();
   run('ask', 'how long?', '--title', 'Age check', '--problem', 'a wait', '--risk', '1/10 — none',
-      '--choices', 'A = yes | B = no', '--recommend', 'A, simple', '--no-picture', 'a choice of words');
+      '--choices', 'A = yes; slow | B = no; slow', '--recommend', 'A, simple', '--no-picture', 'a choice of words');
   rewinder('age', '295');
   // the write above can set the open page reloading by itself: a load it
   // aborts is taken again once, any other failure stands
@@ -775,7 +775,7 @@ t('an open row draws its drop icon in its head line, as far from the edge as a c
   await p.evaluate(() => { window.__mark = 1; });
   await p.route('**/say', async route => {
     run('ask', '--title', 'Late question', 'anything else?', '--problem', 'asked meanwhile', '--risk', '5/10 — none',
-      '--choices', 'A = a | B = b', '--recommend', 'A, fine', '--no-picture', 'text only');
+      '--choices', 'A = a; slow | B = b; slow', '--recommend', 'A, fine', '--no-picture', 'text only');
     sent = mark();
     await route.continue();
   });
@@ -1275,7 +1275,7 @@ t('an open row draws its drop icon in its head line, as far from the edge as a c
   const lone = path.join(path.dirname(ledger), '..', '..', 'shared-lone-' + which, '.claude', 'LEDGER.md');
   runOn(lone, 'new', '--goal', 'a ledger with one question', '--title', 'Lone ledger', '--short', 'one question', '--date', '2026-11-19');
   runOn(lone, 'ask', 'which one?', '--title', 'Only question', '--problem', 'two', '--risk', '3/10 — rework',
-    '--choices', 'A = one | B = two', '--recommend', 'A, simple', '--no-picture', 'text only');
+    '--choices', 'A = one; slow | B = two; slow', '--recommend', 'A, simple', '--no-picture', 'text only');
   const loneId = require('crypto').createHash('sha1').update(lone).digest('hex').slice(0, 10);
   await p.goto(base + '/l/' + loneId);
   await p.locator('#q-O1 input[name="choice"]').first().check();
@@ -1295,9 +1295,9 @@ t('an open row draws its drop icon in its head line, as far from the edge as a c
     '--risk', '8/10 — it ships', '--plan', 'commit it', '--status', 'verified', '--verified-by', 'me', '--evidence', 'green');
   runOn(shown, 'piece', 'P1', '--awaits', 'commit', '--no-picture', 'no visible change');
   runOn(shown, 'ask', 'low?', '--title', 'Low risk', '--problem', 'two', '--risk', '3/10 — rework',
-    '--choices', 'A = one | B = two', '--recommend', 'A, simple', '--no-picture', 'text only');
+    '--choices', 'A = one; slow | B = two; slow', '--recommend', 'A, simple', '--no-picture', 'text only');
   runOn(shown, 'ask', 'mid?', '--title', 'Mid risk', '--problem', 'two', '--risk', '6/10 — rework',
-    '--choices', 'C = three | D = four', '--recommend', 'C, simple', '--no-picture', 'text only');
+    '--choices', 'C = three; slow | D = four; slow', '--recommend', 'C, simple', '--no-picture', 'text only');
   const shownId = require('crypto').createHash('sha1').update(shown).digest('hex').slice(0, 10);
   // the colour a computed value paints, as sRGB bytes: a canvas reads oklch() as well as rgb()
   const meters = () => p.evaluate(() => {
@@ -1409,7 +1409,7 @@ t('an open row draws its drop icon in its head line, as far from the edge as a c
   run('piece', 'new', '--route', 'sonnet, effort: low', '--title', 'Wait for the API');
   run('piece', 'P5', '--status', 'deferred', '--until', 'the API ships');
   run('ask', 'which client?', '--title', 'Client choice', '--problem', 'two clients', '--risk', '3/10 — rework',
-    '--choices', `Web ${which} = w | Native ${which} = n`, '--recommend', `Web ${which}, fine`, '--by', 'P5',
+    '--choices', `Web ${which} = w; slow | Native ${which} = n; slow`, '--recommend', `Web ${which}, fine`, '--by', 'P5',
     '--no-picture', 'text only');
   await p.goto(base + page);
   t('D2: a question held by a deferred piece says "Waits for P5, deferred until the API ships"', await p.evaluate(() => {

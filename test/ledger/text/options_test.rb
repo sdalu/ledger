@@ -101,6 +101,15 @@ class OptionsEditTest < Minitest::Test
         assert_equal MODE + ["D = other; odd"], opts
     end
 
+    def test_cost_problem
+        assert_nil Options.cost_problem("A = go; slow")
+        assert_equal "option 'A' states no cost; say what it costs after " \
+                     "`; ` (`LABEL = effect; cost`)",
+                     Options.cost_problem("A = go")
+        assert_equal Options.cost_problem("D = go"),
+                     Options.add(MODE, "D = go").last
+    end
+
     def test_add_refusals
         assert_equal "--add takes `LABEL = what it does`",
                      Options.add(MODE, "E").last

@@ -12,8 +12,8 @@ module LoopFixture
             "--title", "Question and piece", "--short", "a loop",
             "--date", "2026-11-19"].freeze
 
-    CHOICES = ["A = the short name | B = the long name",
-               "C = the old flag | D = the new flag"].freeze
+    CHOICES = ["A = the short name; slow | B = the long name; slow",
+               "C = the old flag; slow | D = the new flag; slow"].freeze
 
     def self.build(journal, address)
         run = lambda do |word, *args|

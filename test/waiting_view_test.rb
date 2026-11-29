@@ -79,7 +79,7 @@ class WaitingViewTest < ViewerTest
     def question(number, risk)
         ["which #{number}?", "--title", TITLES.fetch(number - 1),
          "--problem", "two", "--risk", "#{risk}/10 — meh",
-         "--choices", "A = one #{number} | B = two #{number}",
+         "--choices", "A = one #{number}; slow | B = two #{number}; slow",
          "--recommend", "A, simple",
          "--no-picture", "a choice of words"]
     end

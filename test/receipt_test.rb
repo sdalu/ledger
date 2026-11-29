@@ -37,11 +37,11 @@ class ReceiptTest < ViewerTest
 
     def test_an_option_without_a_colon_is_all_head
         sign_in
-        say([%w[ref O1], ["choice", "A = one"]])
+        say([%w[ref O1], ["choice", "A = one; slow"]])
         https "/l/#{@lid}"
 
         assert_includes last_response.body,
                         %(<span class="sum-head">A = one</span>) +
-                        %(<span class="sum-rest"></span>)
+                        %(<span class="sum-rest">; slow</span>)
     end
 end

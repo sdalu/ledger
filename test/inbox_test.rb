@@ -23,7 +23,7 @@ class InboxTest < ViewerTest
         mine = token
         clear_cookies
         header "Authorization", "Bearer nonsense"
-        say([%w[ref O1], ["choice", "A = one"]], token: mine)
+        say([%w[ref O1], ["choice", "A = one; slow"]], token: mine)
 
         refute_equal 303, last_response.status
         assert_empty entries
@@ -31,7 +31,7 @@ class InboxTest < ViewerTest
 
     def test_a_wrong_token_is_refused_and_the_text_shown_back
         sign_in
-        say([%w[ref O1], ["choice", "A = one"], ["text", "my <reason>"]],
+        say([%w[ref O1], ["choice", "A = one; slow"], ["text", "my <reason>"]],
             token: "stale")
 
         assert_equal 403, last_response.status
@@ -43,7 +43,7 @@ class InboxTest < ViewerTest
 
     def test_a_write_from_another_site_is_refused
         sign_in
-        say([%w[ref O1], ["choice", "A = one"]],
+        say([%w[ref O1], ["choice", "A = one; slow"]],
             headers: { "HTTP_SEC_FETCH_SITE" => "cross-site" })
 
         assert_equal 403, last_response.status
@@ -52,25 +52,25 @@ class InboxTest < ViewerTest
 
     def test_an_answer_is_filed_and_the_page_goes_back_to_its_card
         sign_in
-        say([%w[ref O1], ["choice", "A = one"], ["text", "why"]])
+        say([%w[ref O1], ["choice", "A = one; slow"], ["text", "why"]])
 
         assert_equal 303, last_response.status
         assert_equal "/l/#{@lid}#q-O1", last_response.headers["Location"]
         filed = entries.first
         assert_match(/\A\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\z/, filed.delete("at"))
-        assert_equal({ "id" => "N1", "ref" => "O1", "choice" => "A = one",
+        assert_equal({ "id" => "N1", "ref" => "O1", "choice" => "A = one; slow",
                        "text" => "why" }, filed)
         assert_equal ["viewer:alice"], actors
     end
 
     def test_a_second_answer_must_say_it_replaces_the_first
         sign_in
-        say([%w[ref O1], ["choice", "A = one"]])
-        say([%w[ref O1], ["choice", "B = two"]])
+        say([%w[ref O1], ["choice", "A = one; slow"]])
+        say([%w[ref O1], ["choice", "B = two; slow"]])
 
         assert_equal 409, last_response.status
         assert_equal 1, entries.length
-        say([%w[ref O1], ["choice", "B = two"], %w[replaces N1]])
+        say([%w[ref O1], ["choice", "B = two; slow"], %w[replaces N1]])
 
         assert_equal 303, last_response.status
         assert_equal ["N1"], entries.last["replaces"]

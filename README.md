@@ -196,7 +196,9 @@ it; `ask PATH --title TITLE --problem WHAT --risk "N/10 — what is lost"
 [--by P<n>] [--see F2] (--mockup NAME | --pending P<n> | --no-picture
 WHY) [--replaces O<n>]` puts a question under Open (it refuses one
 without a problem or a risk rated out of ten, without a picture decision
-or breaking the picker grammar,
+or breaking the picker grammar, or with an option that states no
+cost: `A = effect; cost` for every option, the `--items` question's
+answers too,
 `check`'s `open-picker`; `--replaces` closes O<n> in the same write, a
 Decision `by me`; `--dry-run` also prints the card's picker; `ask PATH
 O<n> --by P<n>|none` sets, changes or clears the `--by` link of an open
@@ -256,7 +258,8 @@ or the latest Goal's title, In short and Context (`edit PATH goal
 user's); a piece's detail is
 `piece --what`'s. `choice PATH O<n> --add "LABEL = effect; cost"` or
 `--drop LABEL` changes the options of an open question under the grammar
-`ask` keeps (refused, nothing written, for a label too long or holding
+`ask` keeps (refused, nothing written, for an added option with no cost
+after `; `, a label too long or holding
 `;` or `?`, a duplicate label or effect, a question left failing
 `open-picker`). `renumber PATH OLD NEW` gives an item an unused id of
 the same kind; every structured reference follows by key, free prose is

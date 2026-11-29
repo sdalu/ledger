@@ -71,14 +71,14 @@ class NextWaitingTest < ViewerTest
     # Each question offers options of its own: two alike are refused.
     def question(number)
         QUESTION.map do |arg|
-            next arg unless arg == "A = one | B = two"
+            next arg unless arg == "A = one; slow | B = two; slow"
 
-            "A = one#{number} | B = two#{number}"
+            "A = one#{number}; slow | B = two#{number}; slow"
         end
     end
 
     def answer(ref)
-        say([["ref", ref], ["choice", "A = one#{ref[1..]}"]])
+        say([["ref", ref], ["choice", "A = one#{ref[1..]}; slow"]])
     end
 
     # The anchor the receipt of the card ANCHOR links to.

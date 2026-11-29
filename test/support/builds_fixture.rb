@@ -14,13 +14,14 @@ module BuildsFixture
     QUESTION = ["which lexer?", "--title", "Lexer choice",
                 "--problem", "two lexers are on the table",
                 "--risk", "3/10 — a rewrite",
-                "--choices", "A = hand-written | B = generated",
+                "--choices", "A = hand-written; slow | B = generated; slow",
                 "--recommend", "A, fewer tools",
                 "--no-picture", "a choice of words"].freeze
     SECOND = ["which parser?", "--title", "Parser choice",
               "--problem", "two parsers are on the table",
               "--risk", "3/10 — a rewrite",
-              "--choices", "A = recursive descent | B = table driven",
+              "--choices",
+              "A = recursive descent; slow | B = table driven; slow",
               "--recommend", "A, readable",
               "--no-picture", "a choice of words"].freeze
     PIECE = ["new", "--route", "sonnet, effort: low", "--awaits", "start",

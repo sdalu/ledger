@@ -119,10 +119,10 @@ class PictureRequestTest < ViewerTest
     def test_an_answer_after_a_request_is_accepted_as_before
         sign_in
         request("O1", "svg", "the layouts")
-        say([%w[ref O1], ["choice", "A = one"]])
+        say([%w[ref O1], ["choice", "A = one; slow"]])
 
         refute entries.last.key?("replaces")
-        assert_equal "A = one", entries.last["choice"]
+        assert_equal "A = one; slow", entries.last["choice"]
     end
 
     def test_a_word_after_a_request_is_accepted_as_before

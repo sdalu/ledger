@@ -48,7 +48,7 @@ class QuestionCommentTest < ViewerTest
     def test_an_answer_after_a_comment_names_nothing_it_replaces
         sign_in
         ask("which file?")
-        say([%w[ref O1], ["choice", "A = one"]])
+        say([%w[ref O1], ["choice", "A = one; slow"]])
 
         assert_equal 303, last_response.status
         refute entries.last.key?("replaces")
@@ -76,7 +76,7 @@ class QuestionCommentTest < ViewerTest
 
     def test_a_comment_sent_with_a_pick_files_the_comment_alone
         sign_in
-        say([%w[ref O1], %w[comment 1], ["choice", "A = one"],
+        say([%w[ref O1], %w[comment 1], ["choice", "A = one; slow"],
              ["text", "why not B?"]])
 
         assert_equal({ "id" => "N1", "ref" => "O1", "comment" => true,

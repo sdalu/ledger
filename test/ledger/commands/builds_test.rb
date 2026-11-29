@@ -9,7 +9,7 @@ require_relative "piece_test"
 class BuildsCase < PieceCase
     QUESTION = ["Which way?", "--title", "Which way", "--problem", "two ways",
                 "--risk", "2/10 — a detour", "--choices",
-                "A = left | B = right", "--recommend", "A, shorter",
+                "A = left; slow | B = right; slow", "--recommend", "A, shorter",
                 "--no-picture", "a choice of words"].freeze
     WAITS = ["--awaits", "start", *PieceCase::CASE, "--no-picture",
              "a probe"].freeze

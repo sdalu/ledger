@@ -80,7 +80,8 @@ class AgeForgeryTest < ViewerTest
         ledger("ask", "which#{FORGED}?", "--title",
                "Which tool#{FORGED} to use",
                "--problem", "de#{FORGED}tail", "--risk", "5/10 — meh",
-               "--choices", "A = one | B = two", "--recommend", "A, simple",
+               "--choices",
+               "A = one; slow | B = two; slow", "--recommend", "A, simple",
                "--no-picture",
                "a choice of words")
     end

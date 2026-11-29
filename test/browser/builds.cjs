@@ -76,7 +76,7 @@ const [url, which] = process.argv.slice(2);
     JSON.stringify(steps) === JSON.stringify(['sent O1', 'back O1', 'sent P2:start', 'back P2:start']), steps.join(', '));
   t('both are accepted', said.filter(([k]) => k === 'back').every(([, , status]) => status < 400),
     JSON.stringify(said.filter(([k]) => k === 'back').map(([, body, status]) => [body.get('ref'), status])));
-  t('the answer carries its choice', said[0] && said[0][1].get('choice') === 'A = hand-written', said[0] && said[0][1].toString());
+  t('the answer carries its choice', said[0] && said[0][1].get('choice') === 'A = hand-written; slow', said[0] && said[0][1].toString());
   t('the card says the answer is sent', await until(() => p.locator('#q-O1 .sent, #q-O1 .sent-line').count().then(n => n > 0)));
 
   // a start refused once its answer is accepted: the card says so and

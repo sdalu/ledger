@@ -12,8 +12,8 @@ module LiveFixture
             "--title", "Live page", "--short", "drawn in place",
             "--date", "2026-11-19"].freeze
 
-    CHOICES = ["A = the short name | B = the long name",
-               "A = the old name | B = the new name"].freeze
+    CHOICES = ["A = the short name; slow | B = the long name; slow",
+               "A = the old name; slow | B = the new name; slow"].freeze
 
     def self.build(journal, address)
         run = lambda do |word, *args|

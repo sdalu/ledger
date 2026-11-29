@@ -8,7 +8,7 @@ class ChoiceCase < MockupCase
         super
         ok("ask", BETA, "Which layout wins?", "--title", "Layout choice",
            "--problem", "the page is cramped", "--risk", "2/10 — a redraw",
-           "--choices", "A = wide | B = narrow | C = tall",
+           "--choices", "A = wide; slow | B = narrow; slow | C = tall; slow",
            "--recommend", "A, roomier", "--no-picture", "words alone")
     end
 
@@ -87,7 +87,7 @@ class MockupChoiceTest < ChoiceCase
     def test_a_question_answered_item_by_item_is_refused
         ok("ask", BETA, "Take each?", "--title", "Header items",
            "--problem", "the header is crowded", "--risk", "2/10 — a redraw",
-           "--items", "S1 | S2", "--choices", "A = keep | B = drop",
+           "--items", "S1 | S2", "--choices", "A = keep; slow | B = drop; slow",
            "--recommend", "S1 A, S2 B", "--no-picture", "words alone")
 
         assert_refused("mockup", BETA, file("x.png"), "--question", "O3",
@@ -121,8 +121,8 @@ class MockupChoiceTest < ChoiceCase
         place("A", "wide.png")
 
         assert_includes markdown,
-                        "— choices: A = wide — picture: wide.png | " \
-                        "B = narrow | C = tall"
+                        "— choices: A = wide; slow — picture: wide.png | " \
+                        "B = narrow; slow | C = tall; slow"
     end
 
     def test_show_json_carries_the_picture
@@ -161,6 +161,6 @@ class OptionPicturesCheckTest < ChoiceCase
     def test_a_write_is_not_refused_for_the_warning
         place("B", "narrow.png")
 
-        ok("choice", BETA, "O2", "--add", "D = other")
+        ok("choice", BETA, "O2", "--add", "D = other; slow")
     end
 end

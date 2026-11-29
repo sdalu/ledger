@@ -62,10 +62,10 @@ class BuildsCardTest < ViewerTest
 
     def test_the_answer_then_the_start_are_two_entries
         sign_in
-        say([%w[ref O1], ["choice", "A = one"]])
+        say([%w[ref O1], ["choice", "A = one; slow"]])
         say([%w[ref P2], %w[word start]])
 
-        assert_equal([["O1", "A = one"], %w[P2 start]],
+        assert_equal([["O1", "A = one; slow"], %w[P2 start]],
                      entries.map { [it["ref"], it["choice"] || it["word"]] })
     end
 end

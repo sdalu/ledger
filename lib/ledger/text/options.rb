@@ -60,11 +60,23 @@ module Ledger
                 end
             end
 
+            # Why OPT states no cost, or nil: a decision needs what each
+            # answer costs. Only what is written is held to it; `drop` and
+            # the checks leave options already in a journal alone.
+            def cost_problem(option)
+                return unless parts(option).last.empty?
+
+                "option #{repr(parts(option).first)} states no cost; say " \
+                    "what it costs after `; ` (`LABEL = effect; cost`)"
+            end
+
             # The options of OPTS with TEXT (`LABEL = effect; cost`) added:
             # -> [options, nil], or [nil, refusal].
             def add(opts, text)
                 return [nil, "--add takes `LABEL = what it does`"] \
                     if text.strip.empty? || !text.include?(" = ")
+                return [nil, cost_problem(text.strip)] \
+                    if cost_problem(text.strip)
 
                 edited(opts + [text.strip])
             end

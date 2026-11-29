@@ -13,7 +13,8 @@ class AssumeCase < CommandCase
         ok("piece", BETA, "new", *ROUTE, "--title", "port the lexer")
         ok("ask", BETA, "which one?", "--title", "Lexer generator",
            "--problem", "two tools", "--risk", "3/10 — rework",
-           "--choices", "A = re2c | B = by hand", "--recommend", "A, fast",
+           "--choices",
+           "A = re2c; slow | B = by hand; slow", "--recommend", "A, fast",
            "--no-picture", "a choice of words")
         ok("fact", BETA, "re2c is packaged — pkg search re2c")
     end

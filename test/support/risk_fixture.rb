@@ -19,7 +19,8 @@ module RiskFixture
     QUESTION = ["which name does the tool take?",
                 "--title", "Tool name", "--problem", "two names are in use",
                 "--risk", "8/10 — scripts call the old one",
-                "--choices", "A = the short name | B = the long name",
+                "--choices",
+                "A = the short name; slow | B = the long name; slow",
                 "--recommend", "A, it is shorter",
                 "--no-picture", "a choice of words"].freeze
 
