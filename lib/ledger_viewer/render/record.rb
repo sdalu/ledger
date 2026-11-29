@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "commit_diff"
 require_relative "decisions"
 require_relative "entry"
 require_relative "links"
@@ -30,6 +31,7 @@ module LedgerViewer
                 @mockups = kit.mockups
                 @raid_fold = RaidFold.new(kit)
                 @entry = Entry.new(@scope)
+                @diff = CommitDiff.new(@scope)
                 rows(kit)
             end
 
@@ -128,9 +130,14 @@ module LedgerViewer
                             why: Running.html(piece) +
                                  Why.icon(@lid, piece["id"]),
                             by: @ties.successor(piece),
-                            fold: @ties.piece(piece) + @raid.piece(piece) +
-                                  @mockups.settled(piece),
-                            **Links.fields(piece))
+                            fold: fold_of(piece), **Links.fields(piece))
+            end
+
+            # What a settled row folds: its ties, RAID line, mockups and
+            # the diff its commits landed.
+            def fold_of(piece)
+                @ties.piece(piece) + @raid.piece(piece) +
+                    @mockups.settled(piece) + @diff.committed(piece)
             end
         end
     end

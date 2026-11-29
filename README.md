@@ -1175,7 +1175,12 @@ does, each file a closed fold holding its diff. A binary file says
 `binary`. A cut diff says so. When the stamp file the capture names (the
 tree of the last passing gate, `gate-stamp`) is readable and holds
 another tree than the diff's, the card says the gate last passed for
-another tree; with no readable stamp it says nothing.
+another tree; with no readable stamp it says nothing. The record keeps
+the diff after the commit: the committed piece's row under "Pieces
+verified, kept or dropped" draws the same stored diff, same fold and
+threshold, headed "Diff of" its commit ids and without the gate-stamp
+line (the stamp speaks of the staged tree only); a piece with no stored
+diff or no commits draws none there.
 
 It writes inbox entries, never a ledger's items: under each open
 question an answer box, and one note box per ledger, each send filed

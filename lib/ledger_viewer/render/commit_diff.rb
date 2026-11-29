@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "diff_files"
+require_relative "diff_rows"
 require_relative "reading"
 require_relative "text"
 
@@ -12,8 +13,11 @@ module LedgerViewer
         # (path, +/- counts, what the piece's scope says of it) each a
         # closed fold holding its diff. Drawn from the journal only: it
         # never runs git. "" for a piece that awaits no commit or holds no
-        # diff.
+        # diff. `committed` draws the same diff on the record row of a piece
+        # whose commits landed, labelled with their ids.
         class CommitDiff
+            include DiffRows
+
             # The most lines (added + removed) drawn inline.
             THRESHOLD = 60
 
@@ -23,14 +27,30 @@ module LedgerViewer
                 diff = piece["diff"]
                 return "" unless diff && commit?(piece)
 
-                files = DiffFiles.of(diff["text"])
-                parts = [head(diff, files), cut(diff), stale(diff),
-                         body(files, piece)]
-                %(<section class="commit-diff" aria-label="Staged diff">) \
-                    "#{parts.join}</section>"
+                draw(piece, diff, "Staged diff:", "Staged diff", stale(diff))
+            end
+
+            # The diff of a piece whose commits landed. The gate stamp
+            # belongs to the staged tree only, so no staleness is said.
+            def committed(piece)
+                diff = piece["diff"]
+                ids = piece.fetch("commits", [])
+                return "" if diff.nil? || ids.empty?
+
+                label = "Diff of #{ids.join(", ")}"
+                draw(piece, diff, "#{label}:", label, "")
             end
 
             private
+
+            def draw(piece, diff, title, aria, stale)
+                files = DiffFiles.of(diff["text"])
+                parts = [head(diff, files, title), cut(diff), stale,
+                         body(files, piece)]
+                label = Text.escape(aria)
+                %(<section class="commit-diff" aria-label="#{label}">) \
+                    "#{parts.join}</section>"
+            end
 
             def commit?(piece)
                 Reading.words(piece).any? { it.first == "commit" }
@@ -43,12 +63,12 @@ module LedgerViewer
                 files.map { inline(it) }.join
             end
 
-            def head(diff, files)
+            def head(diff, files, title)
                 at = Text.minute(diff["at"])
                 noun = files.size == 1 ? "file" : "files"
-                '<p class="commit-diff-head"><strong>Staged diff:</strong> ' \
-                    "#{files.size} #{noun}, #{counts(files)}, " \
-                    "captured #{Text.escape(at)}</p>"
+                '<p class="commit-diff-head"><strong>' \
+                    "#{Text.escape(title)}</strong> #{files.size} #{noun}, " \
+                    "#{counts(files)}, captured #{Text.escape(at)}</p>"
             end
 
             # A cut diff says so.
@@ -122,27 +142,6 @@ module LedgerViewer
                     return Text.strip(part) if part
                 end
                 ""
-            end
-
-            def lines(file)
-                rows = file.text.lines(chomp: true).map { line(it) }.join
-                %(<pre class="diff-text"><code>#{rows}</code></pre>)
-            end
-
-            def line(text)
-                kind = kind(text)
-                %(<span class="diff-line#{" is-#{kind}" if kind}">) +
-                    "#{Text.escape(text)}</span>"
-            end
-
-            def kind(text)
-                if text.start_with?("+") && !text.start_with?("+++")
-                    "add"
-                elsif text.start_with?("-") && !text.start_with?("---")
-                    "del"
-                elsif text.start_with?("@@")
-                    "hunk"
-                end
             end
         end
     end
