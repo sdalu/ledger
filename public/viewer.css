@@ -1264,6 +1264,22 @@
     & .figure-full[hidden] { display: none; }
   }
 
+  /* a link smaller than 1.5rem (an id chip about 15px tall, the "in a new
+     tab" links under a picture 20px) keeps its look and takes a hit area of
+     at least 1.5rem each way, centred on it: a pseudo-element is part of the
+     link for the pointer and out of flow, so no row reflows */
+  :is(a.id-link, :is(.mockup, .mock-tile) figcaption a) {
+    position: relative;
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 50% auto auto 50%;
+      inline-size: max(100%, 1.5rem);
+      block-size: max(100%, 1.5rem);
+      translate: -50% -50%;
+    }
+  }
+
   /* a text figure keeps its columns: no wrapping, its own scroll */
   .figure-text {
     margin: 0;

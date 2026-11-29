@@ -194,6 +194,7 @@ module BrowserRun
         SIGN_IN = File.join(__dir__, "browser", "sign_in.cjs")
         KEYS = File.join(__dir__, "browser", "keys.cjs")
         PANE = File.join(__dir__, "browser", "pane.cjs")
+        TARGETS = File.join(__dir__, "browser", "targets.cjs")
         # [tag, fixture, script in test/browser] of the checks that each
         # run on a ledger of their own, once per browser, after the shared
         # checks, which read the index's first queue entry and must not meet
@@ -230,7 +231,7 @@ module BrowserRun
             return chosen_pass?(sandbox, cookie) if ENV["CHECK"]
 
             shared = @browsers.map do |name, exe|
-                check(sandbox, cookie, name, exe)
+                checks?(sandbox, cookie, name, exe)
             end
             own = OWN.map { own_passes?(sandbox, cookie, *it) }
             shared.all? & own.all?
@@ -296,17 +297,16 @@ module BrowserRun
             journal&.close
         end
 
-        def check(sandbox, cookie, name, exe)
+        def checks?(sandbox, cookie, name, exe)
             unless File.executable?(exe)
                 puts "skip #{name}: #{exe} not found"
                 return true
             end
             env = env(sandbox, cookie)
-            shared = system(env, "node", VIEWER, sandbox.base, sandbox.ledger,
-                            name)
-            pages = system(env, "node", PAGES, sandbox.base, name)
-            sign_in = system(env, "node", SIGN_IN, sandbox.base, name)
-            shared && pages && sign_in
+            [[VIEWER, sandbox.ledger], [PAGES], [SIGN_IN],
+             [TARGETS, sandbox.ledger]].map do |script, *with|
+                system(env, "node", script, sandbox.base, *with, name)
+            end.all?
         end
 
         def env(sandbox, cookie)
