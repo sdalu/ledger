@@ -70,12 +70,6 @@ module LedgerViewer
                 found ? [found[1].to_i, strip(found.post_match)] : [nil, text]
             end
 
-            # ' · risk N/10' for a rated risk, '' for an unrated one.
-            def risk_clause(text)
-                rating = risk_rating(text).first
-                rating ? " · risk #{rating}/10" : ""
-            end
-
             # A time as the page writes it: 'YYYY-MM-DD HH:MM', local; ''
             # when it is not a time.
             def minute(text)

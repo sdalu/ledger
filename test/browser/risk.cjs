@@ -58,11 +58,11 @@ const HIGHEST = ['p-P2', 'q-O1', 'p-P5', 'p-P4', 'p-P7', 'p-P1', 'p-P6', 'p-P3']
   const top = await cards();
   t('Risk 7+ shows the cards rated 7 or more', same(top, ['p-P2', 'q-O1', 'p-P5']), top.join(' '));
   t('Risk 7+ hides the same rows of the side list', same(await rows(), ['p-P2', 'q-O1', 'p-P5']), (await rows()).join(' '));
-  t('Risk 7+ says how many are hidden', await status() === '5 hidden by the risk filter Show all', await status());
+  t('Risk 7+ says how many are hidden', await status() === '5 hidden by the risk filter (1 unrated) Show all', await status());
   t('the count badge keeps the full count', await badge() === '8', await badge());
   await choose('Risk 4+');
   t('Risk 4+ shows the cards rated 4 or more', same(await cards(), ['p-P2', 'q-O1', 'p-P5', 'p-P4', 'p-P7']), (await cards()).join(' '));
-  t('Risk 4+ says 3 are hidden', await status() === '3 hidden by the risk filter Show all', await status());
+  t('Risk 4+ says 3 are hidden', await status() === '3 hidden by the risk filter (1 unrated) Show all', await status());
 
   // the choice survives a reload
   t('the choice is kept in one key', await stored() === JSON.stringify({order: 'risk', show: '4'}), await stored());
@@ -93,7 +93,7 @@ const HIGHEST = ['p-P2', 'q-O1', 'p-P5', 'p-P4', 'p-P7', 'p-P1', 'p-P6', 'p-P3']
   await p.waitForSelector('#p-P7.is-collapsed');
   const wrapped = await p.waitForFunction(() => document.activeElement.id === 'p-P2', null, {timeout: 5000}).then(() => true, () => false);
   t('after a word on the last displayed card the page wraps to the first, P2', wrapped, await p.evaluate(() => document.activeElement.id));
-  t('the filter still says what is hidden, the receipts not counted', await status() === '3 hidden by the risk filter Show all', await status());
+  t('the filter still says what is hidden, the receipts not counted', await status() === '3 hidden by the risk filter (1 unrated) Show all', await status());
 
   // in the defaults the next card is the server's: a page of its own, nothing chosen
   const fresh = await b.newPage({viewport: {width: 1300, height: 1000}});

@@ -4,6 +4,7 @@ require_relative "helpers"
 require_relative "reading"
 require_relative "table"
 require_relative "text"
+require_relative "waiting_view"
 
 module LedgerViewer
     module Render
@@ -11,8 +12,8 @@ module LedgerViewer
         # queue of what waits on the user (each with its sort key), the
         # sessions' turn, the table rows and the counts of the summary.
         class Collector
-            # The queue: [group, since, updated, order, html]; the rows are
-            # [sort key, html].
+            # The queue: [group, since, updated, order, rating, html]; the
+            # rows are [sort key, html].
             attr_reader :queue, :theirs, :rows, :totals
 
             def initialize(scope)
@@ -67,9 +68,8 @@ module LedgerViewer
             def ask(lid, name, reading, q)
                 @totals[:asks] += 1
                 since = reading.asked.fetch(q["id"], "")
-                risk = Text.risk_clause(q["risk"]&.fetch("text").to_s)
-                queued(reading, since,
-                       id: q["id"], lid:, name:, risk:, title: q["title"],
+                queued(reading, since, q,
+                       id: q["id"], lid:, name:, title: q["title"],
                        what: "question", label: "Answer",
                        anchor: "q-#{q["id"]}")
             end
@@ -86,20 +86,33 @@ module LedgerViewer
 
             def ask_word(lid, name, reading, piece)
                 words = Reading.words(piece)
-                risk = Text.risk_clause(piece["risk"]&.fetch("text").to_s)
-                queued(reading, reading.word_since(piece),
-                       lid:, name:, risk:, id: piece["id"],
+                queued(reading, reading.word_since(piece), piece,
+                       lid:, name:, id: piece["id"],
                        title: piece["title"],
                        anchor: "p-#{piece["id"]}",
                        what: "awaits #{Helpers.bare_label(words)}",
                        label: Helpers.answer_label(words))
             end
 
-            def queued(reading, since, **locals)
+            def queued(reading, since, item, **locals)
                 wait = Age.of(Ledger::Text.waited(since))
-                html = @scope.partial("index/ask", wait:, **locals)
+                rating = WaitingView.rating(item)
+                html = @scope.partial("index/ask", wait:,
+                                                   meter: meter(rating),
+                                                   **locals)
                 @queue << [*WaitingOrder.key(since), reading.updated,
-                           @queue.length, html]
+                           @queue.length, rating, html]
+            end
+
+            # The risk meter of the ledger page, in its band's colour; ""
+            # for an item with no rating.
+            def meter(rating)
+                return "" unless rating
+
+                meter = @scope.partial("ledger/rating", rating:,
+                                                        label: "risk")
+                %(<span class="risk-band #{Helpers.risk_band(rating)}">) +
+                    "#{meter}</span>"
             end
         end
     end

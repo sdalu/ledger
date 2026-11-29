@@ -573,6 +573,7 @@
   // a changed ledger is pushed over /events; the poll stays as the fallback,
   // every 3 s while the stream is not open and every 30 s while it is
   const ledgerPage = document.body.dataset.page === 'ledger';
+  const indexPage = document.body.dataset.page === 'index';
   // a closed ledger's page, and the list of them, are read-only and never change:
   // no stamp is polled, no stream opened, no page fetched again
   const closedPage = document.body.dataset.page === 'closed';
@@ -973,7 +974,7 @@
     for (const [el, was] of ctx.focus) refocus(el, was);
     dropKept();
     document.title = doc.title;
-    if (ledgerPage) { markTray(); drawBar(); syncView(doc); }
+    if (ledgerPage) { markTray(); drawBar(); syncView(doc); } else if (indexPage) syncView(doc);
   };
   // the elements at the top of the window, so that the page does not move
   // under the reader when a part above them is drawn anew: the first few
@@ -1751,10 +1752,11 @@
     drawBar();
   }
   // Waiting on you in the order and with the filter the reader chose: the
-  // server draws every card and side-list row with its rating (data-risk,
-  // none when unrated) and its place in the oldest-first order
-  // (data-wait-order); the choice is kept in the browser, one for all
-  // ledgers. Done again whenever the page draws something anew.
+  // server draws every card, side-list row and index queue row with its
+  // rating (data-risk, none when unrated) and its place in the oldest-first
+  // order (data-wait-order); the choice is kept in the browser, one for the
+  // ledger pages and the index. Done again whenever the page draws something
+  // anew.
   const VIEW_KEY = 'waiting-view';
   const view = {order: 'oldest', show: 'all'};
   try {
@@ -1776,8 +1778,9 @@
   };
   const filtered = li => view.show !== 'all' && !isReceipt(li)
     && !(li.dataset.risk !== undefined && +li.dataset.risk >= +view.show);
-  // the lists of what waits on the user: the section's cards, the side list's rows
-  const viewLists = () => [...document.querySelectorAll('section.waiting > ul.entries:not(.answered), nav.question-nav > ul')]
+  // the lists of what waits on the user: the section's cards, the side list's
+  // rows, the index's queue
+  const viewLists = () => [...document.querySelectorAll('section.waiting > ul.entries:not(.answered), nav.question-nav > ul, section.index-queue > ol.queue')]
     .filter(ul => ul.querySelector(':scope > li[data-wait-order]'));
   // the receipt that takes a card's place keeps its rating and place
   const keepView = (card, receipt) => {
@@ -1803,6 +1806,8 @@
       const href = f.querySelector('a')?.getAttribute('href');
       return href && document.querySelector('nav.question-nav > ul > li[data-wait-order] > a[href="' + href + '"]')?.parentElement;
     });
+    same('section.index-queue > ol.queue > li[data-wait-order]', f => [...document.querySelectorAll('section.index-queue > ol.queue > li')]
+      .find(li => li.dataset.key === f.dataset.key));
     arrange();
   };
   // the card after the answered one in the displayed order, hidden ones
@@ -1820,15 +1825,17 @@
     if (said) said.nodeValue = 'Next waiting: ' + (next.querySelector('.card-head .text')?.textContent.trim() || next.id);
     return next;
   };
-  // the cards hidden, said politely at the top of the section
-  const hiddenSaid = (section, count) => {
+  // the cards hidden, said politely at the top of the section: those with
+  // no rating, which no risk filter can place, counted apart
+  const hiddenSaid = (section, count, unrated) => {
     let line = section.querySelector(':scope > .view-status');
     if (!line) {
       line = document.createElement('p');
       line.className = 'view-status';
       line.setAttribute('role', 'status');
       line.tabIndex = -1;
-      (section.querySelector(':scope > form.give-all') || section.querySelector(':scope > h2')).after(line);
+      (section.querySelector(':scope > form.give-all') || section.querySelector(':scope > .waiting-view')
+        || section.querySelector(':scope > h2')).after(line);
     }
     let said = line.querySelector('span');
     if (!count) { if (said) line.replaceChildren(); return; }
@@ -1836,7 +1843,7 @@
       said = document.createElement('span');
       line.replaceChildren(said, ' ', button('a-show-all', 'Show all'));
     }
-    const text = count + ' hidden by the risk filter';
+    const text = count + ' hidden by the risk filter' + (unrated ? ' (' + unrated + ' unrated)' : '');
     if (said.textContent !== text) said.textContent = text;
   };
   // the line under a group form's heading and the words of its confirm
@@ -1904,7 +1911,7 @@
         for (const r of control.querySelectorAll('input[name="' + name + '"]')) r.checked = r.value === value;
       }
     }
-    let hidden = 0;
+    let hidden = 0, unrated = 0;
     unsorted = false;
     for (const ul of viewLists()) {
       const rows = [...ul.children].filter(li => li.matches('li'));
@@ -1916,11 +1923,14 @@
       for (const li of rows) {
         const off = filtered(li);
         if (li.hidden !== off) li.hidden = off;
-        if (off && ul.matches('.entries')) hidden++;
+        if (off && ul.matches('.entries, .queue')) {
+          hidden++;
+          if (li.dataset.risk === undefined) unrated++;
+        }
       }
     }
-    const section = document.querySelector('section.waiting');
-    if (section && viewLists().length) hiddenSaid(section, hidden);
+    const section = document.querySelector('section.waiting, section.index-queue');
+    if (section && viewLists().length) hiddenSaid(section, hidden, unrated);
     for (const f of document.querySelectorAll(giveAll)) fitGroup(f);
   };
   // a group form's confirmation: the focus goes to the send button when it
@@ -1961,7 +1971,7 @@
     choose();
   }, true);
   document.addEventListener('focusout', () => { if (unsorted) setTimeout(arrange, 0); });
-  if (ledgerPage) {
+  if (ledgerPage || indexPage) {
     new MutationObserver(records => {
       const parts = r => [...r.addedNodes, ...r.removedNodes].some(n => n.nodeType === 1);
       if (records.some(r => parts(r) && !r.target.closest?.('.view-status, form.give-all'))) arrange();

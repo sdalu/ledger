@@ -213,6 +213,7 @@ module BrowserRun
                ["meters", MetersFixture, "meters.cjs"],
                ["gates", GatesFixture, "gates.cjs"],
                ["closed", ClosedFixture, "closed.cjs"],
+               ["queue", RiskFixture, "index_risk.cjs"],
                ["risk", RiskFixture, "risk.cjs"],
                ["builds", BuildsFixture, "builds.cjs"],
                ["live", LiveFixture, "live.cjs"]].freeze

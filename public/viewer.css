@@ -1009,7 +1009,7 @@
       }
     }
   }
-  :is(.raid-part.risk, .raid-list > li, .word-choice > .step) {
+  :is(.raid-part.risk, .raid-list > li, .word-choice > .step, .queue .risk-band) {
     &.is-low { --risk: var(--risk-low); }
     &.is-mid { --risk: var(--risk-mid); }
     &.is-high { --risk: var(--risk-high); }
@@ -2127,6 +2127,14 @@
   /* ---- the index: one queue of what waits on the user, oldest first */
   .queue-summary { margin-block: var(--space-xs) var(--space-m); color: var(--muted); }
   .queue-empty { margin-block: var(--space-m); font-size: var(--text-l); }
+  /* the queue under the ledgers' table: its heading, then the order and
+     filter of the ledger page, then the rows */
+  .index-queue {
+    margin-block-start: var(--space-l);
+    & > h2 { margin: 0 0 var(--space-s); font-size: var(--text-xs); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ask); }
+    & > .waiting-view { margin-block-end: var(--space-s); }
+    & > .view-status { margin-block-end: var(--space-s); }
+  }
   .queue {
     /* a row turns into a stacked card when the list, not the window, is narrow */
     container: queue / inline-size;
@@ -2145,7 +2153,9 @@
       gap: var(--space-xs) var(--space-m);
       padding: var(--space-m) var(--space-l);
       border-inline-start: 4px solid var(--ask);
-      & + li { border-block-start: 1px solid var(--rule); }
+      &[hidden] { display: none; }
+      /* a rule between the rows shown, whichever the risk filter hides */
+      &:not([hidden]) ~ li:not([hidden]) { border-block-start: 1px solid var(--rule); }
       &:first-child { border-start-start-radius: var(--radius-l); }
       &:last-child { border-end-start-radius: var(--radius-l); }
     }

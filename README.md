@@ -592,23 +592,30 @@ serves every live ledger of the journal, a Sinatra app on Puma listening
 where `config/app.rb`'s `bind` says (`tcp://127.0.0.1:4590` by default).
 Callers sign in (sesam: a password, from an invitation that
 `rake user:invite NAME=…` prints once), except those on a network the
-`lan` setting names, none by default. The index is one queue
-of what waits on the user across every ledger, oldest wait first, under
-a summary that leads with what exists ("2 questions · 4 words to give",
-then answers sent and not read, then questions being prepared, a zero
-left out). A row is the id and the title of the question or the
+`lan` setting names, none by default. The index opens with a summary
+that leads with what exists ("2 questions · 4 words to give", then
+answers sent and not read, then questions being prepared, a zero left
+out), then the table of the ledgers, each with its state in words
+(*awaits*, then the words still owed, counted, then how many are sent;
+an `other` word's need on a line under its row), its changed time under
+its name; a panel too narrow for the table scrolls it. Under it, *Waiting
+on you* is one queue of what waits on the user across every ledger, oldest
+wait first. A row is the id and the title of the question or the
 piece in bold, a muted line "ledger · question" or "ledger · awaits
-commit, deploy" (with " · risk N/10" when it is rated), the wait when a
+commit, deploy" followed by the risk meter of the ledger page (ten steps
+and "risk N/10", none when it is not rated), the wait when a
 time is known, and a link that opens the card: *Answer*, *Review WORD*
 (*Open* for an `other` word), the title and the ledger in its accessible
-name. A ledger
+name. The queue has the ledger page's *Order* and *Show* choices above it
+(the same control, the same script, the same choice kept in the browser
+for the index and the ledger pages); a row with no rating sorts last under
+*Highest risk* and is hidden by *Risk 4+* and *Risk 7+*, which say it
+apart from the rated ones they hide ("5 hidden by the risk filter (1
+unrated)"). A ledger
 named `LEDGER-SFX.md` shows as `project · SFX` wherever its name does.
 Then the sessions' turn (answers sent and not read by the session yet,
-each named by its title, then ledger and id; questions being prepared)
-and a table of the ledgers, each with its state in words (*awaits*, then
-the words still owed, counted, then how many are sent; an
-`other` word's need on a line under its row), its changed time under
-its name; a panel too narrow for the table scrolls it. A ledger page has the questions as
+each named by its title, then ledger and id; questions being prepared).
+A ledger page has the questions as
 a list beside it when the page is wide enough for both (waiting on you,
 sent, being prepared, then the other sections), above it otherwise;
 what waits on the user (questions to answer and words owed) is in one

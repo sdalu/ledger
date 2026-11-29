@@ -1,12 +1,14 @@
 # frozen_string_literal: true
 
 require_relative "collector"
+require_relative "waiting_view"
 
 module LedgerViewer
     module Render
-        # The index page: one queue of what waits on the user across
-        # every ledger, oldest wait first; then what is the sessions'
-        # turn; then the ledgers themselves, from their documents.
+        # The index page: the ledgers themselves, from their documents;
+        # then one queue of what waits on the user across every ledger,
+        # oldest wait first unless the script orders it by risk, each row
+        # with its risk meter; then what is the sessions' turn.
         class Index
             def initialize(views, scope, page)
                 @views = views
@@ -26,9 +28,13 @@ module LedgerViewer
 
             private
 
-            # Stable: ties keep the order the ledgers were found in.
+            # Stable: ties keep the order the ledgers were found in. Each
+            # row carries its rating and its place for the script's order
+            # and filter.
             def queue_of(items)
-                items.sort_by { it[0..3] }.map(&:last)
+                items.sort_by { it[0..3] }.each_with_index.map do |item, at|
+                    WaitingView.stamp(item.last, item[-2], at)
+                end
             end
 
             def title(queue)
