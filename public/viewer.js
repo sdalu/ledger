@@ -1111,12 +1111,33 @@
   const giveAll = 'section.waiting form.give-all';
   // the parts (PARTS) those regions are whole of: the head is drawn again
   // only in part, so it is not among them
-  const redrawn = ['nav', 'count:waiting', 'give-all'];
+  const inboxKeys = ['count:inbox', 'inbox', 'inbox-empty', lid + '-filed'];
+  const redrawn = ['nav', 'count:waiting', 'give-all', ...inboxKeys];
   // the waiting cards as the server last showed them: id, title and question
   const waitingSig = root => new Map([...root.querySelectorAll('section.waiting > ul.entries:not(.answered) > li[id]')]
     .map(li => [li.id, [li.querySelector('.card-head .text')?.textContent, li.querySelector(':scope > .detail')?.textContent].join('|')]));
   let known = waitingSig(document);
+  // Your messages as the fetched page has it: its count, and the list, the
+  // line saying nothing was sent, the fold of the filed, each put where
+  // the fetched page has it, after the heading; the user's own send
+  // is one more entry there
+  const inboxParts = ['[data-key="inbox"]', '[data-key="inbox-empty"]', 'details.done-fold[id="' + lid + '-filed"]'];
+  const redrawInbox = doc => {
+    const head = document.getElementById('inbox'), fresh = doc.getElementById('inbox');
+    if (!head || !fresh) return;
+    head.querySelector('.count').textContent = fresh.querySelector('.count').textContent;
+    let at = head;
+    for (const sel of inboxParts) {
+      const a = document.querySelector('main ' + sel), b = doc.querySelector('main ' + sel);
+      if (a && !b) { a.remove(); continue; }
+      let el = a;
+      if (a && b && norm(a.outerHTML) !== norm(b.outerHTML)) el = swapPart(a, b);
+      else if (!a && b) { el = document.importNode(b, true); foldsIn(el); at.after(el); wire(el); }
+      if (el) at = el;
+    }
+  };
   const redraw = doc => {
+    redrawInbox(doc);
     for (const sel of regions) {
       const a = document.querySelector(sel), b = doc.querySelector(sel);
       if (!a || !b) continue;
@@ -1325,7 +1346,8 @@
         if (into === mine) mine.tabIndex = -1;
         into.focus();
         known = now;
-        rebase(doc, []);
+        redrawInbox(doc);
+        rebase(doc, inboxKeys);
         if (outside) await drawRest(doc); else here = doc.body.dataset.stamp || here;
         return;
       }

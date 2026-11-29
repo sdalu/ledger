@@ -208,6 +208,7 @@ module BrowserRun
                ["loop", LoopFixture, "loop.cjs"],
                ["comment", ChoicesFixture, "comment_only.cjs"],
                ["options", ChoicesFixture, "option_comments.cjs"],
+               ["sent", ChoicesFixture, "sent_echo.cjs"],
                ["shown", GroupsFixture, "groups_shown.cjs"],
                ["ties", TiesFixture, "ties.cjs"],
                ["meters", MetersFixture, "meters.cjs"],

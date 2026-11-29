@@ -5,6 +5,7 @@ require_relative "clock"
 require_relative "helpers"
 require_relative "question_meta"
 require_relative "reading"
+require_relative "receipt_said"
 require_relative "say_form"
 require_relative "recommend"
 require_relative "terms"
@@ -141,15 +142,7 @@ module LedgerViewer
                 )
             end
 
-            # What the user wrote under a choice, drawn as Markdown.
-            def said(last)
-                text = Text.strip(last["text"])
-                chosen = Helpers.filled?(last["choice"]) ||
-                         Helpers.filled?(last["picks"])
-                return "" if text.empty? || !chosen
-
-                @scope.partial("ledger/said", html: @kit.blocks.html(text))
-            end
+            def said(last) = ReceiptSaid.new(@scope, @kit.blocks).html(last)
         end
     end
 end

@@ -44,4 +44,16 @@ class ReceiptTest < ViewerTest
                         %(<span class="sum-head">A = one</span>) +
                         %(<span class="sum-rest">; slow</span>)
     end
+
+    def test_the_comment_written_on_an_option_is_echoed_in_the_receipt
+        sign_in
+        say([%w[ref O2], ["choice", "C2 = Keep it; nothing"],
+             ["note:C1 = Abandon: closes it unfinished; history kept",
+              "too <final>"]])
+        https "/l/#{@lid}"
+        sent = last_response.body[%r{<li[^>]* id="q-O2".*?</li>}m]
+
+        assert_includes sent, %(<div class="said">on C1 = Abandon: closes ) +
+                              "it unfinished; history kept: too &lt;final&gt;"
+    end
 end
