@@ -24,7 +24,7 @@ const page = '/l/' + crypto.createHash('sha1').update(ledger).digest('hex').slic
   p.on('pageerror', e => errors.push(String(e)));
   const open = async () => {
     await p.goto(base + page);
-    await p.locator('#q-O1 button.a-expand[data-kind="page"]').click();
+    await p.locator('#q-O1 figure.mock-tile > button.a-expand[data-kind="page"]').click();
     await p.locator('aside.mock-pane').waitFor();
   };
   // the pane's width as a share of the window, the page's padding beside it

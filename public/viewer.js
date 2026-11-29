@@ -486,8 +486,9 @@
       el.alt = 'mockup ' + b.dataset.label;
       el.src = b.dataset.src;
     } else if (b.dataset.kind === 'text') {
-      const fig = b.closest('figure');
-      el = (fig.querySelector('pre.figure-full') || fig.querySelector('pre')).cloneNode(true);
+      // a pair's side holds its own full copy, so After shows After
+      const own = b.closest('.side') || b.closest('figure');
+      el = (own.querySelector('pre.figure-full') || own.querySelector('pre')).cloneNode(true);
       el.hidden = false;
     } else {
       el = document.createElement('iframe');

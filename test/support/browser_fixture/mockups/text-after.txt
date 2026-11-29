@@ -1,0 +1,19 @@
+AFTER the reorder
+  row 1: item 18 in new order
+  row 2: item 17 in new order
+  row 3: item 16 in new order
+  row 4: item 15 in new order
+  row 5: item 14 in new order
+  row 6: item 13 in new order
+  row 7: item 12 in new order
+  row 8: item 11 in new order
+  row 9: item 10 in new order
+  row 10: item 9 in new order
+  row 11: item 8 in new order
+  row 12: item 7 in new order
+  row 13: item 6 in new order
+  row 14: item 5 in new order
+  row 15: item 4 in new order
+  row 16: item 3 in new order
+  row 17: item 2 in new order
+  row 18: item 1 in new order

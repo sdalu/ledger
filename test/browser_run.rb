@@ -31,18 +31,8 @@ $LOAD_PATH.unshift File.expand_path("../lib", __dir__)
 
 require "ledger_viewer"
 
+require_relative "support/browser_checks"
 require_relative "support/browser_fixture"
-require_relative "support/builds_fixture"
-require_relative "support/choices_fixture"
-require_relative "support/closed_fixture"
-require_relative "support/gates_fixture"
-require_relative "support/groups_fixture"
-require_relative "support/live_fixture"
-require_relative "support/long_fixture"
-require_relative "support/loop_fixture"
-require_relative "support/meters_fixture"
-require_relative "support/risk_fixture"
-require_relative "support/ties_fixture"
 
 module BrowserRun
     ROOT = File.expand_path("..", __dir__)
@@ -195,30 +185,7 @@ module BrowserRun
         KEYS = File.join(__dir__, "browser", "keys.cjs")
         PANE = File.join(__dir__, "browser", "pane.cjs")
         TARGETS = File.join(__dir__, "browser", "targets.cjs")
-        # [tag, fixture, script in test/browser] of the checks that each
-        # run on a ledger of their own, once per browser, after the shared
-        # checks, which read the index's first queue entry and must not meet
-        # them; the risk and builds checks send words, which the next must
-        # not meet, so they are last, builds reading only its own ledger,
-        # and live, which reads only its own ledgers' pages and the
-        # index's rows. Each script is also given its ledger's address,
-        # for the checks that change it with bin/ledger.
-        OWN = [["long", LongFixture, "long.cjs"],
-               ["groups", GroupsFixture, "groups.cjs"],
-               ["choices", ChoicesFixture, "choices.cjs"],
-               ["loop", LoopFixture, "loop.cjs"],
-               ["comment", ChoicesFixture, "comment_only.cjs"],
-               ["options", ChoicesFixture, "option_comments.cjs"],
-               ["sent", ChoicesFixture, "sent_echo.cjs"],
-               ["shown", GroupsFixture, "groups_shown.cjs"],
-               ["ties", TiesFixture, "ties.cjs"],
-               ["meters", MetersFixture, "meters.cjs"],
-               ["gates", GatesFixture, "gates.cjs"],
-               ["closed", ClosedFixture, "closed.cjs"],
-               ["queue", RiskFixture, "index_risk.cjs"],
-               ["risk", RiskFixture, "risk.cjs"],
-               ["builds", BuildsFixture, "builds.cjs"],
-               ["live", LiveFixture, "live.cjs"]].freeze
+        OWN = BrowserChecks::OWN
 
         def initialize(core, browsers)
             @core = core

@@ -1,2 +1,2 @@
-<%# <%== carries the button and the full text, built by the caller. %>
-<figure class="mock-tile"><%== button %><%== full %><figcaption><span><%= label %></span> <a href="<%= url %>" target="_blank" rel="noopener"><%== icon("external-link") %>Open in a new tab</a></figcaption></figure>
+<%# <%== carries the button and the full text, built by the caller; a page also gets an Expand in its caption. %>
+<figure class="mock-tile"><%== button %><%== full %><figcaption><span><%= label %></span> <% if kind == "page" %><button type="button" class="a-expand" data-src="<%= url %>" data-kind="page" data-label="<%= label %>" hidden><%== icon("maximize-2") %>Expand</button> <% end %><a href="<%= url %>" target="_blank" rel="noopener"><%== icon("external-link") %>Open in a new tab</a></figcaption></figure>

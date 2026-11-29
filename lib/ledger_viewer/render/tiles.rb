@@ -87,7 +87,8 @@ module LedgerViewer
             def tile(name, button, full)
                 html = @scope.partial(
                     "ledger/mock_tile",
-                    { button:, full:, label: name, url: url(name) }
+                    { button:, full:, label: name, url: url(name),
+                      kind: kind(name) }
                 )
                 Part.new(name, html, true)
             end
@@ -107,18 +108,26 @@ module LedgerViewer
                 Part.new(label, html, true)
             end
 
+            # One side of a pair: its thumbnail under WORD (Before or
+            # After), and for a text one its own full copy, which the pane
+            # shows when this side is opened.
             def side(label, name, word)
-                @scope.partial("ledger/mock_side",
-                               button: side_button(label, name, word))
-            end
-
-            # NAME's thumbnail under WORD (Before or After).
-            def side_button(label, name, word)
                 text = "#{label} (#{word.downcase})"
                 kind = kind(name)
-                inner = thumb(url(name), kind, text) +
-                        %(<span class="side-name">#{word}</span>)
-                button(name, kind, inner, text)
+                thumb, full = side_picture(name, kind, text)
+                inner = thumb + %(<span class="side-name">#{word}</span>)
+                @scope.partial("ledger/mock_side",
+                               button: button(name, kind, inner, text), full:)
+            end
+
+            # [thumbnail, full copy or ""] of a side.
+            def side_picture(name, kind, text)
+                return [thumb(url(name), kind, text), ""] unless
+                    kind == "text"
+
+                body, cut, lines = text_of(name)
+                [thumb_text(lines.first(THUMB_LINES)),
+                 @scope.partial("ledger/mock_full", body:, cut:)]
             end
         end
     end

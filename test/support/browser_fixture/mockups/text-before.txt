@@ -1,0 +1,19 @@
+BEFORE the reorder
+  row 1: item 1 in old order
+  row 2: item 2 in old order
+  row 3: item 3 in old order
+  row 4: item 4 in old order
+  row 5: item 5 in old order
+  row 6: item 6 in old order
+  row 7: item 7 in old order
+  row 8: item 8 in old order
+  row 9: item 9 in old order
+  row 10: item 10 in old order
+  row 11: item 11 in old order
+  row 12: item 12 in old order
+  row 13: item 13 in old order
+  row 14: item 14 in old order
+  row 15: item 15 in old order
+  row 16: item 16 in old order
+  row 17: item 17 in old order
+  row 18: item 18 in old order

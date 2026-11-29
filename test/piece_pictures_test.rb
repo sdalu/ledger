@@ -20,9 +20,9 @@ class PiecePicturesTest < ViewerTest
         last_response.body[%r{<li[^>]* id="p-P1".*?</li>}m]
     end
 
-    def side(role)
-        file = File.join(@dir, "#{role}.svg")
-        File.write(file, "<svg/>")
+    def side(role, ext = "svg", body = "<svg/>")
+        file = File.join(@dir, "#{role}.#{ext}")
+        File.write(file, body)
         ledger("mockup", file, "--piece", "P1", "--#{role}")
     end
 
@@ -68,5 +68,51 @@ class PiecePicturesTest < ViewerTest
         assert_includes html, %(<p class="no-picture">Picture being ) +
                               %(redrawn: the &lt;order&gt; changed</p>)
         refute_includes html, "mock-tile"
+    end
+
+    # P1 with a twenty-line text before and after, awaiting commit: the
+    # markup of each of its sides.
+    def text_sides
+        ledger("piece", *PIECE)
+        %w[before after].each do |role|
+            side(role, "txt", (1..20).map { "#{role} line #{it}" }.join("\n"))
+        end
+        ledger("piece", "P1", "--awaits", "commit, push")
+        card.scan(%r{<div class="side">.*?</div>}m)
+    end
+
+    def test_a_text_side_is_a_text_tile_holding_its_own_full_copy
+        sides = text_sides
+
+        assert_equal 2, sides.length
+        sides.zip(%w[before after]) do |html, role|
+            assert_equal 1, html.scan("figure-full").length
+            assert_includes html, "#{role} line 20"
+            refute_includes html, "iframe"
+        end
+    end
+
+    def test_an_html_tile_has_an_expand_beside_its_link_out
+        place("page.html" => "<p>hi</p>")
+        sign_in
+        https "/l/#{@lid}"
+        tile = last_response.body[%r{<figure class="mock-tile">.*?</figure>}m]
+
+        caption = tile[/<figcaption>.*/m]
+
+        assert_match(/<button type="button" class="a-expand" data-src=/,
+                     caption)
+        assert_includes caption, 'data-kind="page"'
+        assert_operator caption.index("Expand</button>"), :<,
+                        caption.index("Open in a new tab")
+    end
+
+    def test_an_image_tile_has_no_caption_expand
+        place("one.svg" => "<svg/>")
+        sign_in
+        https "/l/#{@lid}"
+        tile = last_response.body[%r{<figure class="mock-tile">.*?</figure>}m]
+
+        refute_includes tile[/<figcaption>.*/m], "a-expand"
     end
 end

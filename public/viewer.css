@@ -1189,7 +1189,7 @@
     flex: none;
     & .sides { display: flex; }
     & .side { position: relative; }
-    & button.a-expand {
+    & > button.a-expand, & .side > button.a-expand {
       display: block;
       position: relative;
       box-sizing: content-box;
@@ -1249,6 +1249,17 @@
       overflow-wrap: anywhere;
     }
     &.is-pair figcaption { max-inline-size: 30rem; }
+    /* the caption's Expand is a small button like a figure's, not a thumbnail */
+    & figcaption button.a-expand {
+      min-block-size: 1.5rem;
+      padding: 0.125rem var(--space-s);
+      border: 1px solid var(--edge);
+      border-radius: var(--radius);
+      font: inherit;
+      color: var(--accent);
+      background: var(--panel);
+      cursor: pointer;
+    }
     /* a pair on a narrow card (the card is the container) stacks Before over
        After at the card's width rather than running off its side; a page
        side is then drawn at that width, unscaled, its top showing */
@@ -1256,7 +1267,7 @@
       @container (inline-size < 36rem) {
         flex: 1 1 100%;
         & .sides { flex-direction: column; gap: var(--space-xs); }
-        & button.a-expand { box-sizing: border-box; inline-size: 100%; block-size: auto; aspect-ratio: 3 / 2; }
+        & .side > button.a-expand { box-sizing: border-box; inline-size: 100%; block-size: auto; aspect-ratio: 3 / 2; }
         & iframe { inline-size: 100%; block-size: 100%; transform: none; }
         & figcaption { max-inline-size: none; }
       }
@@ -1806,7 +1817,7 @@
         min-inline-size: 0;
         /* the form's filled-button rule matches this button too: the
            thumbnail keeps the page's ink and plain weight */
-        & button.a-expand {
+        & > button.a-expand {
           box-sizing: border-box; inline-size: 100%; block-size: auto; aspect-ratio: 3 / 2;
           color: var(--ink); font-weight: normal;
           &:hover { filter: none; }
