@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "answered"
+require_relative "give_all_summary"
 require_relative "id_chip"
 require_relative "reading"
 require_relative "remains"
@@ -86,6 +87,7 @@ module LedgerViewer
                     { lid: @lid, token: @token, count: pieces.length, names:,
                       whole:, refs: ids.join(" "), chips: chips(pieces),
                       symbol: symbol(names),
+                      summary: GiveAllSummary.of(pieces, names),
                       labels: names.map { Terms::WORD_LABEL.fetch(it) } }
                 )
             end

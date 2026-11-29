@@ -2,10 +2,12 @@
 // test/browser_run.rb as `node groups.cjs PAGE_URL BROWSER` against the
 // six pieces of test/support/groups_fixture.rb (P1 to P3 await commit and
 // merge, P4 to P6 their start). Both groups show a form, and the click on
-// one sends its word to each piece of that group only. Prints one ok/FAIL
+// one asks first (a confirmation in the page, nothing sent by the first click), and the confirm sends its word to each piece of that group only. Prints one ok/FAIL
 // line per check; exit 1 on any FAIL.
 const pw = require(process.env.PLAYWRIGHT_CORE);
-const [url, which] = process.argv.slice(2);
+const { execFileSync } = require('child_process');
+const path = require('path');
+const [url, which, address] = process.argv.slice(2);
 
 (async () => {
   let fails = 0;
@@ -17,9 +19,12 @@ const [url, which] = process.argv.slice(2);
   await p.goto(url);
   const forms = () => p.evaluate(() => [...document.querySelectorAll('section.waiting form.give-all')].map(f => ({
     visible: f.checkVisibility() && f.getBoundingClientRect().height > 0,
-    button: f.querySelector('button').textContent.trim(), line: [...f.querySelectorAll('.give-all-refs a.id-link')].map(a => a.textContent.trim()).join(' '),
+    button: f.querySelector('summary').textContent.trim(), sum: f.querySelector('.give-all-sum').textContent.trim(), line: [...f.querySelectorAll('.give-all-refs a.id-link')].map(a => a.textContent.trim()).join(' '),
     refs: f.querySelector('[name=refs]').value })));
   const before = await forms();
+  t('each says its counts, highest step and work risk, and no irreversible piece',
+    before.length === 2 && before[0].sum === '3 pieces, 6 words highest step risk 2/10 highest work risk 7/10'
+    && before[1].sum === '3 pieces, 3 words highest step risk 0/10 highest work risk 2/10', JSON.stringify(before.map(f => f.sum)));
   t('two group forms are visible', before.length === 2 && before.every(f => f.visible), JSON.stringify(before));
   t('each names its words and its pieces', before.length === 2 && /^Commit \+ Merge all 3$/.test(before[0].button)
     && before[0].line === 'P1 P2 P3' && /^Start all 3$/.test(before[1].button) && before[1].line === 'P4 P5 P6',
@@ -35,7 +40,7 @@ const [url, which] = process.argv.slice(2);
   const after = await p.evaluate(() => ({ noReload: window.noReload === true,
     refs: [...document.querySelectorAll('form.give-all')].map(f => f.querySelector('[name=refs]').value),
     first: [...document.querySelectorAll('form.give-all:first-of-type .give-all-refs a.id-link')].map(a => a.textContent.trim()).join(' '),
-    button: document.querySelector('form.give-all button')?.textContent.trim(),
+    button: document.querySelector('form.give-all summary')?.textContent.trim(),
     marked: document.querySelectorAll('form.give-all')[1]?.mark }));
   t('a word on one card redraws its group form, not the other, without a reload',
     after.noReload && after.refs.join('|') === 'P2 P3|P4 P5 P6' && /^Commit \+ Merge all 2$/.test(after.button) && after.marked === 'b',
@@ -58,7 +63,29 @@ const [url, which] = process.argv.slice(2);
     const li = document.getElementById('p-P4'), r = li.getBoundingClientRect();
     return location.hash === '#p-P4' && !li.hidden && r.top < innerHeight && r.bottom > 0;
   }));
-  await Promise.all([p.waitForNavigation(), p.locator('form.give-all').nth(1).locator('button').click()]);
+  // the first click only asks: the confirmation opens with the focus on its send button, and nothing is sent
+  const inbox = () => execFileSync(path.join(__dirname, '../../bin/ledger'), ['inbox', address], {env: process.env, encoding: 'utf8'}).trim();
+  const group = p.locator('form.give-all').nth(1);
+  const entries = inbox();
+  await group.locator('summary').click();
+  const asked = await p.evaluate(() => {
+    const f = document.querySelectorAll('form.give-all')[1], d = f.querySelector('details');
+    const send = f.querySelector('.a-send'), r = send.getBoundingClientRect();
+    return { open: d.open, focus: document.activeElement === send, shown: send.checkVisibility() && r.height > 0,
+      label: send.textContent.trim(), cancel: !f.querySelector('.a-cancel').hidden };
+  });
+  t('the first click opens a confirmation with the focus on its send button',
+    asked.open && asked.focus && asked.shown && asked.label === 'Send all 3 words' && asked.cancel, JSON.stringify(asked));
+  t('the first click sent nothing', inbox() === entries && (await waiting()).includes('P4'), inbox());
+  await p.keyboard.press('Escape');
+  const closed = await p.evaluate(() => { const d = document.querySelectorAll('form.give-all')[1].querySelector('details'); return d.open === false && document.activeElement === d.querySelector('summary'); });
+  t('Escape closes the confirmation and returns the focus to its button', closed);
+  await group.locator('summary').click();
+  await group.locator('.a-cancel').click();
+  const cancelled = await p.evaluate(() => { const d = document.querySelectorAll('form.give-all')[1].querySelector('details'); return d.open === false && document.activeElement === d.querySelector('summary'); });
+  t('Cancel closes it too, and nothing was sent', cancelled && inbox() === entries);
+  await group.locator('summary').click();
+  await Promise.all([p.waitForNavigation(), group.locator('.a-send').click()]);
   const left = await waiting();
   t('the click sent a word to each piece of its group only', ['P2', 'P3'].every(id => left.includes(id))
     && ['P1', 'P4', 'P5', 'P6'].every(id => !left.includes(id)), JSON.stringify(left));

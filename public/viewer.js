@@ -250,7 +250,7 @@
     }
     // Cancel on a request closes its fold and gives the focus back to the
     // trash that opened it; without script the trash closes it as well
-    for (const b of root.querySelectorAll('button.a-cancel')) {
+    for (const b of root.querySelectorAll('button.a-cancel:not(.give-all *)')) {
       b.hidden = false;
       b.addEventListener('click', () => {
         const fold = b.closest('details');
@@ -1839,6 +1839,31 @@
     const text = count + ' hidden by the risk filter';
     if (said.textContent !== text) said.textContent = text;
   };
+  // the line under a group form's heading and the words of its confirm
+  // button, said for the pieces shown: the server's wording, from the facts
+  // it left on the form (data-pieces) for each piece
+  const band = n => n >= 7 ? 'is-high' : n >= 4 ? 'is-mid' : 'is-low';
+  const fitSummary = (form, shown) => {
+    const rows = JSON.parse(form.dataset.pieces).filter(r => shown.includes(r.id));
+    const words = rows.length * Number(form.dataset.per);
+    const top = key => Math.max(...rows.map(r => r[key]).filter(n => n != null));
+    const part = (cls, text, rate) => {
+      const span = document.createElement('span');
+      span.className = cls + (rate == null ? '' : ' ' + band(rate));
+      span.textContent = text;
+      return span;
+    };
+    const spans = [part('sum-count', rows.length + ' pieces, ' + words + ' words')];
+    for (const [cls, key, name] of [['sum-step', 'step', 'step'], ['sum-work', 'work', 'work']]) {
+      const n = top(key);
+      if (Number.isFinite(n)) spans.push(part(cls, 'highest ' + name + ' risk ' + n + '/10', n));
+    }
+    const irreversible = rows.filter(r => r.irreversible).map(r => r.id);
+    if (irreversible.length) spans.push(part('sum-irreversible', 'irreversible: ' + irreversible.join(', ')));
+    const line = form.querySelector('.give-all-sum');
+    line.replaceChildren(...spans.flatMap((s, i) => i ? [' ', s] : [s]));
+    form.querySelector('.a-send').textContent = 'Send all ' + words + ' words';
+  };
   // a group form names, counts and sends only the pieces whose cards are
   // shown: drawn from the server's form each time, and hidden when fewer
   // than two pieces are left
@@ -1851,8 +1876,12 @@
     refs.setAttribute('value', shown.join(' '));
     const said = next.querySelector('p');
     said.firstChild.nodeValue = said.firstChild.nodeValue.replace(/\d+/, shown.length);
-    const labelled = [...next.querySelector('button').childNodes].filter(n => n.nodeType === 3).pop();
+    const labelled = [...next.querySelector('summary').childNodes].filter(n => n.nodeType === 3).pop();
     labelled.nodeValue = labelled.nodeValue.replace(/\d+$/, shown.length);
+    fitSummary(next, shown);
+    next.querySelector('.a-cancel').hidden = false;
+    // an open confirmation stays open while the form is drawn again
+    if (f.querySelector('details')?.open) next.querySelector('details').open = true;
     for (const a of next.querySelectorAll('.give-all-refs a.id-link')) {
       if (shown.includes(a.getAttribute('href').slice(3))) continue;
       const tip = a.nextElementSibling;
@@ -1894,6 +1923,21 @@
     if (section && viewLists().length) hiddenSaid(section, hidden);
     for (const f of document.querySelectorAll(giveAll)) fitGroup(f);
   };
+  // a group form's confirmation: the focus goes to the send button when it
+  // opens; Cancel or Escape closes it and gives the focus back to the button
+  // that opened it. Delegated, as the form is drawn again by fitGroup.
+  document.addEventListener('toggle', e => {
+    if (e.target.matches?.('.give-all-fold') && e.target.open) e.target.querySelector('.a-send').focus();
+  }, true);
+  const closeGroup = fold => { fold.open = false; fold.querySelector('summary').focus(); };
+  document.addEventListener('click', e => {
+    const b = e.target.closest?.('.give-all .a-cancel');
+    if (b) closeGroup(b.closest('details'));
+  });
+  document.addEventListener('keydown', e => {
+    const fold = e.key === 'Escape' && e.target.closest?.('.give-all-fold[open]');
+    if (fold) { e.preventDefault(); closeGroup(fold); }
+  });
   const choose = () => { local.set(VIEW_KEY, JSON.stringify(view)); arrange(); };
   document.addEventListener('change', e => {
     const input = e.target.closest?.('.waiting-view input');

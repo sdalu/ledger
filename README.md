@@ -915,7 +915,14 @@ What the page takes, all as inbox entries, of the four kinds
   · sent HH:MM · not read by the session yet*, then a link to the next card waiting
   or *Nothing left waiting on you in this ledger*. Each set of two or
   more pieces awaiting the same words (none `other`) gets a bar under
-  the Waiting heading, giving them all in one request (`POST
+  the Waiting heading. The bar says what it sends (*N pieces, M words*,
+  the highest step risk and the highest work risk among them, in the
+  bands of the word cards, and the ids of any irreversible piece), and
+  its button (*Commit + Merge all N*) only asks: it opens, in the page,
+  *Send all M words* and *Cancel* (a `details` fold, so without script
+  the summary opens it and nothing is sent before the second button;
+  the script puts the focus on the send button, and Escape or Cancel
+  closes it and gives the focus back). The send is one request (`POST
   /l/ID/say-all`: token, Origin and Host as `/say`; refused with 409,
   sending nothing, if any no longer awaits exactly those words or has a
   word the session has not filed): one word entry per piece. Any piece in

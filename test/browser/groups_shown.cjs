@@ -19,7 +19,8 @@ const [url, which] = process.argv.slice(2);
   await p.goto(url);
   const forms = () => p.evaluate(() => [...document.querySelectorAll('section.waiting form.give-all')].map(f => ({
     visible: f.checkVisibility() && f.getBoundingClientRect().height > 0,
-    button: f.querySelector('button').textContent.trim(),
+    button: f.querySelector('summary').textContent.trim(),
+    sum: f.querySelector('.give-all-sum').textContent.trim(), send: f.querySelector('.a-send').textContent.trim(),
     said: f.querySelector('p').textContent.trim(),
     chips: [...f.querySelectorAll('.give-all-refs a.id-link')].map(a => a.textContent.trim()).join(' '),
     tips: f.querySelectorAll('.give-all-refs .tip').length,
@@ -39,6 +40,8 @@ const [url, which] = process.argv.slice(2);
   t('with Risk 4+ a group of three with one hidden reads all 2, its refs and chips the two shown',
     some[0].visible && /^Commit \+ Merge all 2$/.test(some[0].button) && /^2 await/.test(some[0].said)
     && some[0].refs === 'P2 P3' && some[0].chips === 'P2 P3' && some[0].tips === 2, JSON.stringify(some));
+  t('its summary line and confirm button count the two shown, not the three',
+    some[0].sum === '2 pieces, 4 words highest step risk 2/10 highest work risk 7/10' && some[0].send === 'Send all 4 words', JSON.stringify(some));
   t('a group with no piece shown has no form', !some[1].visible, JSON.stringify(some));
 
   await show('7');
@@ -55,7 +58,9 @@ const [url, which] = process.argv.slice(2);
   t('Show all restores the server forms', JSON.stringify(back) === JSON.stringify(all), JSON.stringify(back));
 
   await show('4');
-  await Promise.all([p.waitForNavigation(), p.locator('section.waiting form.give-all').first().locator('button').click()]);
+  const group = p.locator('section.waiting form.give-all').first();
+  await group.locator('summary').click();
+  await Promise.all([p.waitForNavigation(), group.locator('.a-send').click()]);
   const left = await p.evaluate(() => [...document.querySelectorAll('section.waiting .entries > li[id]')].map(l => l.id.replace(/^p-/, '')));
   t('the click gave a word to P2 and P3 only', ['P1', 'P4', 'P5', 'P6'].every(id => left.includes(id))
     && ['P2', 'P3'].every(id => !left.includes(id)), JSON.stringify(left));

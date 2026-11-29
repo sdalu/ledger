@@ -137,3 +137,55 @@ class SingleWordsTest < GiveAllTest
         assert_equal ["commit, push", "commit"], buttons(body, "P4")
     end
 end
+
+# The line a form states before it sends, and the confirmation it asks.
+class SummaryTest < GiveAllTest
+    FOLD = %r{<details class="give-all-fold"><summary[^>]*>.*?</summary>}
+
+    def sets = ["commit,merge", "commit, merge", "start", "start", "deploy"]
+
+    def build_fixture
+        super
+        ledger("piece", "P2", "--irreversible")
+    end
+
+    def sum(form) = form[%r{<p class="give-all-sum">.*?</p>}m]
+
+    def test_the_line_counts_pieces_and_words
+        assert_includes sum(forms(page).first), "2 pieces, 4 words"
+        assert_includes sum(forms(page).last), "2 pieces, 2 words"
+    end
+
+    def test_the_line_gives_the_highest_risks_with_their_bands
+        line = sum(forms(page).first)
+
+        assert_includes line, 'sum-step is-mid">highest step risk 5/10'
+        assert_includes line, 'sum-work is-low">highest work risk 2/10'
+    end
+
+    def test_the_line_names_the_irreversible_pieces_of_its_set_only
+        found = forms(page)
+
+        assert_includes sum(found.first), "irreversible: P2"
+        refute_includes sum(found.last), "irreversible"
+    end
+
+    def test_the_send_button_sits_in_a_closed_fold_and_says_its_words
+        form = forms(page).first
+
+        assert_match FOLD, form
+        assert_includes form, ">Send all 4 words</button>"
+        assert_equal 1, form.scan('type="submit"').length
+    end
+end
+
+class NoGiveAllTest < GiveAllTest
+    def sets = %w[start commit]
+
+    def test_a_page_with_no_form_has_no_summary
+        body = page
+
+        assert_empty forms(body)
+        refute_includes body, '<p class="give-all-sum"'
+    end
+end
