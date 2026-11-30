@@ -15,18 +15,48 @@ module DiffFixture
             "--title", "Staged diff", "--short", "a diff",
             "--date", "2026-11-19"].freeze
 
+    # The scope: the commit's paths as one list, then one part naming a
+    # file alone (the root README, not the one under hw/).
+    SCOPE = "commit = hw/drivers/dw1000/include/dw1000/dw1000.h, " \
+            "hw/drivers/dw1000/src/dw1000_send.c, " \
+            "hw/drivers/dw1000/src/dw1000_recv.c, " \
+            "tests/emulation/timing.c, tests/emulation/clock.c, " \
+            "zephyr/Kconfig, docs/guide.md, docs/notes.md, long.txt; " \
+            "README.md gets the new overview section"
+
     PIECE = ["--route", "sonnet, effort: low", "--status", "verified",
              "--verified-by", "me", "--evidence", "suite green",
              "--problem", "the fix is not committed",
              "--risk", "2/10 — the fix waits", "--no-picture", "wording",
-             "--awaits", "commit",
-             "--scope", "commit = the two files"].freeze
+             "--awaits", "commit", "--scope", SCOPE].freeze
 
-    # [name, body]: a long and wide file, and two short ones.
+    # Short files: name => lines.
+    SHORT = {
+        "hw/drivers/dw1000/include/dw1000/dw1000.h" => 35,
+        "hw/drivers/dw1000/src/dw1000_send.c" => 25,
+        "hw/drivers/dw1000/src/dw1000_recv.c" => 8,
+        "hw/drivers/dw1000/include/dw1000/regs.h" => 12,
+        "hw/drivers/dw1000/README.md" => 3,
+        "tests/emulation/timing.c" => 32,
+        "tests/emulation/clock.c" => 6,
+        "zephyr/Kconfig" => 14,
+        "README.md" => 2,
+        "docs/guide.md" => 5,
+        "docs/notes.md" => 4,
+        "short.txt" => 2
+    }.freeze
+
+    # The body of a file of N lines, each saying NAME.
+    def self.body(name, count)
+        "#{(1..count).map { "#{name} #{it}" }.join("\n")}\n"
+    end
+
+    # [name, body]: a long and wide file, twelve short ones in
+    # directories, and a binary one: fourteen.
     FILES = [["long.txt",
               "#{(1..160).map { "line #{it} #{"wide " * 40}" }.join("\n")}\n"],
-             ["short.txt", "one\ntwo\n"],
-             ["more.txt", "three\n"]].freeze
+             *SHORT.map { |name, count| [name, body(name, count)] },
+             ["tests/data.bin", "\x00\x01".b]].freeze
 
     def self.build(journal, address)
         stage(File.dirname(address, 2))
@@ -43,7 +73,11 @@ module DiffFixture
     def self.stage(project)
         FileUtils.mkdir_p(File.join(project, ".claude"))
         vcs(project, "init", "-q")
-        FILES.each { File.write(File.join(project, it.first), it.last) }
+        FILES.each do |name, body|
+            path = File.join(project, name)
+            FileUtils.mkdir_p(File.dirname(path))
+            File.binwrite(path, body)
+        end
         vcs(project, "add", *FILES.map(&:first))
     end
 

@@ -1202,12 +1202,18 @@ inline, one coloured row per line (added in the done colour, removed in
 the failure colour, monospace, never wrapped, scrolling sideways on its
 own), the header lines of each file's diff (`diff --git`, `index`, `---`,
 `+++`, mode, similarity and rename lines) dropped and the `@@` hunk lines
-kept; past that, a summary lists each file with its `+`/`-` counts and,
-when the piece's scope text names the file's path, the part of it that
-does, each file a closed fold holding its diff, an opened fold at most 60vh
-tall with its own scroll, both ways, inside the card, and an "Open all"
-button at the head of the summary (it reads "Close all" once every fold is
-open) that opens or closes every file fold of that diff. A binary file says
+kept; past that, a summary shows the piece's commit scope text once under the
+head (two lines of it, the rest behind a fold) and lists the files: those
+of one top-level directory together under a head naming the directory they
+share when two or more changed, a file alone in its directory at the top
+level with its full path, groups and files ordered by changed lines, largest
+first. Each file is a closed fold holding its diff, its row the path then
+the `+` and `-` counts in right-aligned columns shared by every row; a row
+carries a note only where one part of the scope names that file's exact path
+(not the tail of a longer one) and no other staged path. An opened fold is
+at most 60vh tall with its own scroll, both ways, inside the card, and an
+"Open all" button at the head of the summary (it reads "Close all" once every
+fold is open) opens or closes every file fold of that diff. A binary file says
 `binary`. When two or more pieces on the page hold the same tree (the
 diff's `tree`), the first card in page order draws the diff and each later
 one says "Same staged tree as P<n>", P<n> linking to that card, with its own

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "diff_files"
+require_relative "diff_list"
 require_relative "diff_origin"
 require_relative "diff_rows"
 require_relative "diff_scope"
@@ -13,8 +14,9 @@ module LedgerViewer
     module Render
         # The staged diff a piece awaiting its commit word would commit,
         # as the journal holds it (`piece --diff`): drawn inline when it
-        # changes THRESHOLD lines or fewer, else as a summary of its files
-        # (path, +/- counts, what the piece's scope says of it) each a
+        # changes THRESHOLD lines or fewer, else as a summary: the commit
+        # scope text once, then its files grouped by directory (path, +/-
+        # counts, a note where the scope names that file alone) each a
         # closed fold holding its diff. Drawn from the journal only: it
         # never runs git. "" for a piece that awaits no commit; one that
         # awaits it with no diff held draws the section anyway, saying
@@ -23,6 +25,7 @@ module LedgerViewer
         # Pieces that hold the same tree draw it once: the first card
         # drawn keeps the diff, each later one says which card has it.
         class CommitDiff
+            include DiffList
             include DiffRows
             include DiffScope
 
@@ -122,19 +125,8 @@ module LedgerViewer
                     "#{path(file)} #{counts(file)}</p>#{lines(file)}</div>"
             end
 
-            def summary(files, piece)
-                items = files.map { fold(it, piece) }.join
-                %(#{tools}<ul class="diff-files">#{items}</ul>)
-            end
-
-            def fold(file, piece)
-                %(<li><details class="diff-file"><summary>) \
-                    "#{path(file)} #{counts(file)}#{what(file, piece)}" \
-                    "</summary>#{lines(file)}</details></li>"
-            end
-
-            def path(file)
-                %(<code class="diff-name">#{Text.escape(file.path)}</code>)
+            def path(file, shown = file.path)
+                %(<code class="diff-name">#{Text.escape(shown)}</code>)
             end
 
             # The +/- counts of one file (binary, said so) or of a list.
