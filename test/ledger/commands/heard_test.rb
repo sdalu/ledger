@@ -59,6 +59,27 @@ class HeardCase < CommandCase
          user([{ type: "tool_result", content: "start" }], 60),
          user("start", 60, isSidechain: true)]
     end
+
+    # A message typed while a turn ran: the pair of queue-operation
+    # records, then the attachment.
+    def queued(text, seconds = 60, origin: { kind: "human" })
+        at = (Time.now.utc + seconds).iso8601(3)
+        [{ type: "queue-operation", operation: "enqueue", timestamp: at,
+           content: text },
+         { type: "queue-operation", operation: "remove", timestamp: at,
+           content: text },
+         { type: "attachment", timestamp: at,
+           attachment: { type: "queued_command", prompt: text, origin:,
+                         humanTurn: true, commandMode: "prompt" } }]
+    end
+
+    # A dialog's answer: a tool result carrying the answers.
+    def dialog(answers, annotations = nil, seconds = 60)
+        result = { questions: [], answers: }
+        result[:annotations] = annotations if annotations
+        user([{ type: "tool_result", content: "answered" }], seconds)
+            .merge(toolUseResult: result)
+    end
 end
 
 # A word refused unless the user wrote after the ask.
@@ -85,6 +106,41 @@ class HeardWordTest < HeardCase
     def test_a_message_without_origin_counts_when_typed
         transcript(user("start it", 60))
         ok("word", BETA, "P1", "--word", "start")
+    end
+
+    def test_a_message_typed_during_a_turn_counts
+        transcript(*queued("start P1"))
+        ok("word", BETA, "P1", "--word", "start")
+    end
+
+    def test_a_queued_message_of_another_origin_does_not_count
+        transcript(*queued("start P1", origin: { kind: "peer" }),
+                   *queued("start P1", origin: { kind: "task-notification" }))
+        assert_refused("word", BETA, "P1", "--word", "start",
+                       "the word is theirs to give")
+    end
+
+    def test_queue_operations_alone_do_not_count
+        transcript(*queued("start P1").first(2))
+        assert_refused("word", BETA, "P1", "--word", "start",
+                       "the word is theirs to give")
+    end
+
+    def test_a_dialog_answer_counts
+        transcript(dialog({ "Which?" => "the small one" }))
+        ok("word", BETA, "P1", "--word", "start")
+    end
+
+    def test_a_dialog_note_counts
+        transcript(dialog({}, { "Which?" => { "notes" => "start now" } }))
+        ok("word", BETA, "P1", "--word", "start")
+    end
+
+    def test_other_tool_results_do_not_count
+        transcript(user([{ type: "tool_result", content: "start" }], 60)
+                       .merge(toolUseResult: { stdout: "start" }))
+        assert_refused("word", BETA, "P1", "--word", "start",
+                       "the word is theirs to give")
     end
 
     def test_a_taken_entry_is_the_proof
@@ -138,6 +194,26 @@ class HeardQuoteTest < HeardCase
         assert_equal 0, code, err
         assert_empty err
         assert_equal "C1", out.lines.first.chomp
+    end
+
+    def test_a_quote_in_a_message_typed_during_a_turn_passes
+        transcript(*queued("Keep the parser small and fast"))
+        _code, _out, err = cli("constraint", BETA, QUOTE, "--where", "turn 2")
+        assert_empty err
+    end
+
+    def test_a_quote_in_a_dialog_answer_or_note_passes
+        transcript(dialog({ "Which?" => "pick A" },
+                          { "Which?" => { "notes" => QUOTE } }))
+        _code, _out, err = cli("constraint", BETA, QUOTE, "--where", "turn 2")
+        assert_empty err
+    end
+
+    def test_a_quote_in_another_origin_or_tool_result_is_warned
+        transcript(*queued(QUOTE, origin: { kind: "peer" }),
+                   user([{ type: "tool_result", content: QUOTE }], 60))
+        _code, _out, err = cli("constraint", BETA, QUOTE, "--where", "turn 2")
+        assert_includes err, "warning"
     end
 
     def test_a_paraphrase_is_warned_and_written

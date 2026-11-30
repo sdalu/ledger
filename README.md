@@ -232,8 +232,16 @@ session's transcript (found from `$CLAUDE_CODE_SESSION_ID` under
 `~/.claude/projects/`): `word`, `answer` and `decide --by user` without
 `--take` are refused unless the user wrote after the item asked (a
 session cannot give itself the word it waits for; a peer session's or
-a delegate's message does not count), and the quote of `new --goal`,
-`goal --quote` and `constraint` not found in a message of the user's is
+a delegate's message does not count; what counts is a message the user
+typed, one typed while a turn ran (the `queued_command` attachment of
+origin human, not its `queue-operation` records, nor one of another
+origin), and the answers and notes of a dialog; every other tool result
+is refused). The file is the one named by the session id: a session
+continued after `/clear` writes a new file whose `derived-from` record
+lists the earlier ids, and whether `$CLAUDE_CODE_SESSION_ID` can lag
+behind it is not measured (the id of a plain session matches its file),
+so the file is not followed on to a descendant. The quote of `new --goal`,
+`goal --quote` or `constraint`, when not found in a message of the user's is
 warned of, exit 0, unless `--said-in WHERE` says where it was said
 (stored, shown on the line). No transcript found: a warning, nothing
 checked. `docs/journal.md`, section 4, has the rules.

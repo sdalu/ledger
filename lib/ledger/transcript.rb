@@ -58,11 +58,13 @@ module Ledger
             @path = path
         end
 
-        # [[ms, text]] of the messages the user typed, in file order.
+        # [[ms, text]] of what the user said, in file order: a message of
+        # type user, one typed while a turn ran (an attachment of kind
+        # queued_command), and each answer given to a dialog.
         def messages
-            @messages ||= File.foreach(@path).filter_map do |line|
+            @messages ||= File.foreach(@path).flat_map do |line|
                 record = parse(line)
-                [time(record), text(record)] if record && human?(record)
+                record ? spoken(record) : []
             end
         end
 
@@ -85,6 +87,43 @@ module Ledger
         rescue JSON::ParserError
             nil
         end
+
+        # What the user said in RECORD: [[ms, text]], none for a record
+        # that is not theirs.
+        def spoken(record)
+            at = time(record)
+            return [[at, text(record)]] if human?(record)
+
+            (queued(record) + answers(record)).map { [at, it] }
+        end
+
+        # The prompt of a message typed while a turn ran, which is no
+        # type user record; its queue-operation records are not read, the
+        # attachment is the message.
+        def queued(record)
+            attachment = record["attachment"]
+            return [] unless record["type"] == "attachment" &&
+                             attachment.is_a?(Hash) &&
+                             attachment["type"] == "queued_command" &&
+                             attachment["humanTurn"] != false &&
+                             attachment.dig("origin", "kind") == "human"
+
+            [attachment["prompt"].to_s.gsub(REMINDER, " ")]
+        end
+
+        # The answers of a dialog (AskUserQuestion) and the notes the
+        # user added to them; the record is a tool result, which `human?`
+        # refuses.
+        def answers(record)
+            return [] unless record["type"] == "user" && plain?(record)
+
+            result = hash(record["toolUseResult"])
+            notes = hash(result["annotations"]).values.map { hash(it)["notes"] }
+            (hash(result["answers"]).values + notes)
+                .grep(String).reject(&:empty?)
+        end
+
+        def hash(value) = value.is_a?(Hash) ? value : {}
 
         # A record the user typed: type user, none of the marks of a
         # reminder, a delegate's thread or a summary, no tool result,
