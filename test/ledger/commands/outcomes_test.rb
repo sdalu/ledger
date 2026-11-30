@@ -131,6 +131,7 @@ class OutcomesTest < CommandCase
         assert_match(/^outcomes\n.*\nrefusal +usage +3 +L#{@beta} 2$/, out)
         assert_match(/^refusal +usage +2 +L#{@beta} 2$/, ok("stats", BETA))
         json = JSON.parse(ok("stats", "--json"))["outcomes"]
+                   .reject { it["kind"] == "practice" }
         assert_equal [{ "kind" => "refusal", "rule" => "usage", "count" => 3,
                         "ledgers" => { "L#{@beta}" => 2 } }], json
     end

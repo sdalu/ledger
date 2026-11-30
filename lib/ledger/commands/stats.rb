@@ -5,6 +5,7 @@ require "json"
 require "ledger/abandon"
 require "ledger/commands/stats_assessed"
 require "ledger/commands/stats_outcomes"
+require "ledger/outcomes"
 require "ledger/stats"
 
 module Ledger
@@ -16,7 +17,9 @@ module Ledger
         # The dispatches announced get a section of their own, `by
         # assessment` (StatsAssessed), the outcomes recorded a section
         # `outcomes` (StatsOutcomes).
-        # Reads only: no event, no beat.
+        # Reads only: no event, no beat; each run records a `practice`
+        # outcome `stats-read` (Outcomes), after printing, with what it
+        # covered, its ledger the one PATH names.
         class Stats < CLI::Command
             USAGE = "[PATH]"
             SUMMARY = "a track record per route over every ledger or one: " \
@@ -39,9 +42,23 @@ module Ledger
                 assessed = assessed(stats, ids)
                 @outcomes = StatsOutcomes.new(journal.db, ids, all: path.nil?)
                 closed = path ? nil : closed_counts
-                return json(stats.groups, assessed, closed) if @opts[:json]
+                print(stats.groups, assessed, closed)
+                    .tap { record_read(path, ids, stats.groups) }
+            end
 
-                text(stats.groups, assessed, closed)
+            def print(groups, assessed, closed)
+                return json(groups, assessed, closed) if @opts[:json]
+
+                text(groups, assessed, closed)
+            end
+
+            # The run as an outcome: the ledger PATH names (none over every
+            # ledger), the counts of IDS and GROUPS it covered.
+            def record_read(path, ids, groups)
+                Outcomes.record(kind: "practice", rule: "stats-read",
+                                ledger_id: (ids.first if path), err: @err,
+                                detail: "#{ids.size} ledgers, " \
+                                        "#{groups.size} routes")
             end
 
             def assessed(stats, ids)

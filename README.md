@@ -158,7 +158,8 @@ section `by assessment`, one table by highest axis and one by model:
 the dispatches, the pieces first dispatched there, those of them
 verified with no return, and each return by cause, laid on the piece's
 last dispatch before it; then the outcomes recorded (refusals by
-writer words and hooks, flags on and off, Stop hooks' verdicts) counted
+writer words and hooks, flags on and off, Stop hooks' verdicts, and the
+`practice` rows `close-summary`, `stats-read` and `status-label`) counted
 by kind and rule, overall and per ledger; and over every ledger a last
 line `closed ledgers: N finished, M abandoned`; it writes nothing. `--json` on `check`,
 `status`, `show`, `survey` and `stats` prints JSON v1: one object whose first key
@@ -1447,7 +1448,8 @@ Written:
   mockup's files as blobs, and sesam's tables (users, invitations,
   passkeys), the waker's tables (`sessions`, `session_ledgers`,
   `session_stops`, `wakes`), and `outcomes`, the countable rows of what
-  the practice did (a refusal, a flag on or off, a Stop hook's verdict).
+  the practice did (a refusal, a flag on or off, a Stop hook's verdict, a
+  close summary, a stats read, a status label).
   Nothing of a ledger is written outside it: no file beside a
   ledger's address,
   nothing under a project's `.claude/`, so nothing of a ledger is

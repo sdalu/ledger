@@ -37,4 +37,33 @@ class HeartbeatTest < HookTest
     def test_another_tool_is_silent
         assert_nil hook("heartbeat", tool_name: "Read").out
     end
+
+    def labels = db[:outcomes].where(rule: "status-label").order(:id)
+
+    def test_a_status_line_records_its_title_once_while_it_is_unchanged
+        ENV["CLAUDE_CODE_SESSION_ID"] = "s5"
+        3.times { beat("bin/ledger check /w/LEDGER.md", { stdout: STATUS }) }
+        beat("ledger status /w/LEDGER.md", [STATUS.sub("Build it", "Other")])
+
+        assert_equal [["practice", @ledger[:id], "s5", "Build it"],
+                      ["practice", @ledger[:id], "s5", "Other"]],
+                     labels.select_map(%i[kind ledger_id session detail])
+    ensure
+        ENV.delete("CLAUDE_CODE_SESSION_ID")
+    end
+
+    def test_a_line_with_no_title_or_no_line_records_nothing
+        beat("bin/ledger check /w/LEDGER.md", { stdout: "Status — x" })
+        beat("bin/ledger check /w/LEDGER.md", { stdout: "ok x" })
+        beat("bin/ledger show /w/LEDGER.md", { stdout: STATUS })
+
+        assert_empty labels.all
+    end
+
+    def test_a_failing_recorder_leaves_the_message_as_it_was
+        db.drop_table(:outcomes)
+        answer = beat("bin/ledger check /w/LEDGER.md", { stdout: STATUS })
+
+        assert_equal({ "systemMessage" => STATUS }, json(answer))
+    end
 end

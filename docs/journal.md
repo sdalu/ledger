@@ -902,7 +902,7 @@ schema makes impossible (section 5):
 | links | `kind` and its ends: answers X→O; replaces X→X or O→O; rests_on X→F or C; led_to X→P or O; `to_row` set |
 | counters | `kind IN ('P','O','D','C','F','N','X','G')` (027) |
 | wakes | `path IN ('socket','resume')` |
-| outcomes | `kind IN ('refusal','flag_on','flag_off','hook')`; `ref` NULL or `P<n>`/`O<n>` (021) |
+| outcomes | `kind IN ('refusal','flag_on','flag_off','hook','practice')` (029); `ref` NULL or `P<n>`/`O<n>` (021) |
 
 A `pictures.name` is unique per ledger with its `path`; a mockup placed
 as a directory is one `name` with a row per file, `path` the file's
@@ -1000,7 +1000,21 @@ time, a let-through only when its detail differs from that hook's last
 row for the same session and ledger, so a quiet session writes nothing
 per turn. A hook's ledger is the one live ledger at those places (none
 when several), its session the payload's `session_id`, else
-`CLAUDE_CODE_SESSION_ID`. The rows are
+`CLAUDE_CODE_SESSION_ID`. `practice` (migration 029, which makes
+the table again under the wider `kind` list and keeps its rows): a
+practice done that nothing above records, three rules, so that a
+judgment can count them. `close-summary`: written by `close` after
+the write, one row for the ledger closed when its after-action block
+names an item (`detail` `N lines`, the item lines under the heading);
+none for the empty block, a refused close or a dry run. `stats-read`:
+written by `stats` after it printed, one row per run, `ledger_id` the
+ledger `PATH` names (NULL over every ledger), `detail` `N ledgers, M
+routes`; none for a refused run. `status-label`: written by the
+`heartbeat` hook when it shows a `Status (TITLE) — …` line, `detail`
+the title, only when a live ledger sits at the payload's places and the
+title differs from the last one recorded for the session and ledger
+(`changed`, as a let-through), so a quiet session writes none per
+turn; a line with no title is not shown, so not recorded. The rows are
 written by `Ledger::Outcomes` (`lib/ledger/outcomes.rb`) in their own
 short transaction, after a refused write rolled back; the recorder
 never raises: a failure is one line on stderr for a command, nothing

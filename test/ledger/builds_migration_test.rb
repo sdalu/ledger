@@ -23,7 +23,8 @@ class BuildsMigrationTest < Minitest::Test
         @copy = File.join(@dir, "copy.db")
         FileUtils.cp(@original, @copy)
         @db = connect(@copy)
-        migrate(@db)
+        # pinned: later migrations must not move what this test measures
+        migrate(@db, 28)
     end
 
     def teardown

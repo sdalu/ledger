@@ -3,6 +3,7 @@
 require "ledger/abandon"
 require "ledger/after_action"
 require "ledger/commands/answer"
+require "ledger/outcomes"
 
 module Ledger
     module Commands
@@ -13,7 +14,9 @@ module Ledger
         # closed, in the same event). `--take` files the entries that
         # asked for it (the viewer's Close or Abandon) in the same event.
         # A close done prints its after-action block (AfterAction) first,
-        # the block its event keeps as summary.
+        # the block its event keeps as summary, and, when the block names
+        # an item, records a `practice` outcome `close-summary` (Outcomes)
+        # with its line count; a dry run and an empty block record none.
         class Close < CLI::Command
             include Taking
 
@@ -69,7 +72,19 @@ module Ledger
             def closed(path)
                 result = closing(path)
                 @out.puts result.event[:summary]
+                record_summary(result)
                 result.value
+            end
+
+            # The block's item lines as an outcome of the ledger closed.
+            def record_summary(result)
+                lines = result.event[:summary].lines
+                return if result.dry || lines.size < 2
+
+                Outcomes.record(kind: "practice", rule: "close-summary",
+                                ledger_id: result.value.first,
+                                detail: "#{lines.size - 1} lines",
+                                err: @err)
             end
 
             # The one write: the entries --take names taken, an abandon's

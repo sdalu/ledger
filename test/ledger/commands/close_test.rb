@@ -57,6 +57,13 @@ class CloseTest < CommandCase
         assert_nil db[:inbox_entries].where(ledger_id: @beta).get(:taken_id)
     end
 
+    def test_an_empty_block_records_no_close_summary
+        finish
+        ok("close", BETA)
+
+        assert_empty db[:outcomes].where(rule: "close-summary").all
+    end
+
     def test_a_closed_ledger_frees_its_address_and_carries_its_noticed_lines
         ok("noticed", BETA, "side thing")
         finish
@@ -176,6 +183,21 @@ class CloseAfterActionTest < CommandCase
         code, out, = cli("close", BETA)
         assert_equal 1, code
         refute_includes out, "after action:"
+    end
+
+    def test_the_block_is_one_close_summary_outcome_with_its_line_count
+        ok("criterion", BETA, "D1", "--met", "seen")
+        ok("close", BETA)
+
+        assert_equal [["practice", "close-summary", @beta, "5 lines", nil]],
+                     db[:outcomes].select_map(%i[kind rule ledger_id detail
+                                                 ref])
+    end
+
+    def test_a_refused_close_records_no_close_summary
+        cli("close", BETA)
+
+        assert_empty db[:outcomes].where(rule: "close-summary").all
     end
 end
 
