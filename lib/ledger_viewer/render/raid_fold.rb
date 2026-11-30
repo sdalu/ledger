@@ -2,18 +2,19 @@
 
 require_relative "helpers"
 require_relative "raid"
-require_relative "raid_assumptions"
 require_relative "raid_depends"
+require_relative "raid_judgements"
 require_relative "text"
 
 module LedgerViewer
     module Render
         # The ledger's RAID fold: its Risks (every rated risk, highest
-        # first), Assumptions (open first, each with its check and what
-        # rests on it), Open questions (each one asked and not answered),
-        # Issues (blocked and stalled pieces, failing checks, noticed
-        # lines) and Dependencies (each unsettled after or by link, each
-        # deferred condition).
+        # first), Decisions by me (the session's judgements, each with what
+        # it rests on), Open questions (each one asked and not answered),
+        # Issues
+        # (blocked and stalled pieces, failing checks, noticed lines) and
+        # Dependencies (each unsettled after or by link, each deferred
+        # condition).
         class RaidFold
             def initialize(kit)
                 @scope = kit.scope
@@ -22,7 +23,7 @@ module LedgerViewer
 
             # [the fold's body, how many rows it holds]; nil when none.
             def html
-                lists = [["Risks", risks], ["Assumptions", assumptions],
+                lists = [["Risks", risks], ["Decisions by me", judgements],
                          ["Open questions", open_questions],
                          ["Issues", issues], ["Dependencies", depends]]
                 count = lists.sum { it.last.size }
@@ -68,7 +69,7 @@ module LedgerViewer
                     %(<div class="meta">#{title}</div></li>)
             end
 
-            def assumptions = RaidAssumptions.new(@scope, @reading).rows
+            def judgements = RaidJudgements.new(@scope, @reading).rows
 
             def open_questions = @reading.questions.map { opened(it) }
 

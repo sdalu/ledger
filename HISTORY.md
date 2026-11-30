@@ -49,6 +49,20 @@ component since deleted, has none, and this is not a changelog.
   (`lib/ledger/migrations/002_piece_returns.rb`).
 - **Evidence**: commit 2a47bc5.
 
+### The assumptions practice
+
+- **Tried**: `assume` recorded what the plan took as true without having
+  checked it, `A<n>`, with how it would be checked, the items it rested
+  on and the pieces and questions resting on it; a fact settled it, and
+  `check` failed while work rested on a refuted one.
+- **Dropped** (2026-11-30): it fired once in nine closed ledgers (L15 A1)
+  and changed nothing. The command, its check rules, the `Assumptions:`
+  section and the viewer's parts of it are gone, with no alias; its
+  tables went too (migration 027), with their event rows and the A
+  counters.
+- **Evidence**: the user's count of the nine closed ledgers, 2026-11-30;
+  no commit yet.
+
 ## Hooks
 
 ### Every hook through the bundle

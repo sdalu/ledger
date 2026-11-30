@@ -26,7 +26,7 @@ class PieceContextMigrationTest < Minitest::Test
 
     def test_the_schema_moves_up_one_version
         assert_equal 25, @db[Ledger::Journal::SCHEMA_TABLE].get(:version)
-        migrate
+        migrate(26)
 
         assert_equal 26, @db[Ledger::Journal::SCHEMA_TABLE].get(:version)
     end

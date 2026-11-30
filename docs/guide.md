@@ -28,7 +28,6 @@ number that is never reused:
 | Done when  | `D<n>` | a criterion, marked met with evidence or not with why |
 | Constraint | `C<n>` | the user's words verbatim, and where they were said   |
 | Fact       | `F<n>` | something checked, and the pointer where it was found |
-| Assumption | `A<n>` | something believed, and how it will be checked        |
 | Decision   | `X<n>` | a choice, by the user or by the session (`by me`)     |
 | Piece      | `P<n>` | a unit of work: its route, status and how it is done  |
 | Open       | `O<n>` | a question to the user, with its case and options     |
@@ -384,7 +383,7 @@ ledger check .claude/LEDGER.md
 ```text
 ok   goal-titled
 ...
-ok   assumptions-settled
+ok   verified-by
 Status (A --version flag for greet) — criteria 0/1 · pieces 1/1 verified, 1 kept
 ```
 

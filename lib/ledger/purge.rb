@@ -18,7 +18,6 @@ module Ledger
         # by that table's id: the column is the owner's name, singular
         # (pieces: piece_id).
         CHILDREN = {
-            assumptions: %i[assumption_links assumption_sees],
             questions: %i[question_choices question_items question_pictures
                           question_sees],
             pieces: %i[piece_assessments piece_awaits piece_briefs piece_commits

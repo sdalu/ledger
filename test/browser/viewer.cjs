@@ -995,9 +995,8 @@ t('an open row draws its drop icon in its head line, as far from the edge as a c
     t('P66 ' + w + ': the tip shows on keyboard focus', await p.evaluate(i => document.activeElement.getAttribute('aria-describedby') === i
       && getComputedStyle(document.getElementById(i)).display !== 'none', tid));
   }
-  // P22: a piece's and a question's card carry their RAID line, an assumption's chip leading to its row in the
-  // RAID fold, which lists Risks, Assumptions, Open questions, Issues and Dependencies; nothing overflows the page; undone after
-  run('assume', 'the header fits one line — draw it at 412 px', '--for', 'P2,O1');
+  // P22: a piece's and a question's card carry their RAID line, which names no assumption; the RAID fold lists
+  // Risks, Decisions by me, Open questions, Issues and Dependencies (each only with rows), and nothing overflows the page
   for (const w of [1300, 412]) {
     await p.setViewportSize({width: w, height: 900});
     await p.goto(base + page);
@@ -1005,22 +1004,18 @@ t('an open row draws its drop icon in its head line, as far from the edge as a c
       const fold = document.querySelector('details.done-fold[id$="-raid"]');
       if (fold) fold.open = true;
       const line = document.querySelector('#piece-P2 .raid');
-      // the assumption this check made: an undone one keeps its id, so a
-      // run in the second browser gets the next
-      const row = [...document.querySelectorAll('[id^="raid-A"]')].find(li => /the header fits one line/.test(li.textContent));
       return {line: !!line && line.getBoundingClientRect().height > 0 && /no risk rated/.test(line.textContent),
-              rests: !!row && !!document.querySelector(`#q-O1 .raid a[href="#${row.id}"]`)
-                && row.getBoundingClientRect().height > 0,
+              nothing: !document.querySelector('.raid-part.assumptions, [id^="raid-A"]')
+                && !/rests on A\d/.test(document.querySelector('#q-O1 .raid')?.textContent || ''),
               lists: fold ? [...fold.querySelectorAll('h3')].map(h => h.textContent.split(' (')[0]).join(', ') : '',
               fits: document.documentElement.scrollWidth <= document.documentElement.clientWidth};
     });
     t('P22 ' + w + ': a piece in flight says its risk is not rated on its RAID line', r.line);
-    t('P22 ' + w + ': a question\'s line names its assumption, which leads to its row in the RAID fold', r.rests);
-    t('P22 ' + w + ': the RAID fold lists Risks, Assumptions, Open questions, Issues, Dependencies',
-      r.lists === 'Risks, Assumptions, Open questions, Dependencies');
+    t('P22 ' + w + ': no RAID line or fold row names an assumption', r.nothing);
+    t('P22 ' + w + ': the RAID fold lists the lists that have rows: Risks, Open questions, Dependencies',
+      r.lists === 'Risks, Open questions, Dependencies');
     t('P22 ' + w + ': no horizontal overflow with the RAID fold open', r.fits);
   }
-  run('undo');
   // P14: a piece's RAID line says which pieces wait on it and which question it prepares, an entry which decision
   // led to it; each link lands on its card or its decision row; undone after
   run('decide', 'start with the header', '--by', 'me', '--led-to', 'P1');

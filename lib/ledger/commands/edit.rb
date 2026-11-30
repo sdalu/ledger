@@ -7,20 +7,20 @@ require "ledger/commands/goal"
 module Ledger
     module Commands
         # `edit PATH ID --text T`: the words of an item that has no writer
-        # of its own: a fact's text, an assumption's text (its check
-        # staying), a constraint's line, a decision's body, a question's
-        # detail, a noticed line (Z<n>); and `edit PATH goal` the latest
-        # Goal block's title (--text), In short (--short) and Context
-        # (--context), its quote staying the user's words. `--until
-        # P<n>:commit|verified` on a fact or a noticed line sets the event
-        # that ends it (an empty value clears it), alone or with its words.
+        # of its own: a fact's text, a constraint's line, a decision's
+        # body, a question's detail, a noticed line (Z<n>); and `edit PATH
+        # goal` the latest Goal block's title (--text), In short (--short)
+        # and Context (--context), its quote staying the user's words.
+        # `--until P<n>:commit|verified` on a fact or a noticed line sets
+        # the event that ends it (an empty value clears it), alone or with
+        # its words.
         class Edit < CLI::Command
             include EditRows
             include Expiring
 
             USAGE = "PATH ID"
             SYNOPSIS = "PATH ID --text T | goal [--text --short --context]"
-            SUMMARY = "reword a fact, assumption, constraint, decision, " \
+            SUMMARY = "reword a fact, constraint, decision, " \
                       "question's detail, noticed line (Z<n>) or the " \
                       "goal's title, short and context (goal)"
             OPTIONS = {

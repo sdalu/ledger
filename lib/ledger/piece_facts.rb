@@ -6,9 +6,8 @@ module Ledger
     # The facts that bear on one piece: those whose pointer names a path
     # the piece's detail or plan names (the same path, or one under a
     # directory the other names), and those linked to it: a fact a
-    # decision that led to the piece rests on, a fact an assumption the
-    # piece rests on sees or was settled by, a fact a question the piece
-    # builds or draws (`--by`) sees.
+    # decision that led to the piece rests on, a fact a question the
+    # piece builds or draws (`--by`) sees.
     #
     #     Ledger::PieceFacts.new(db, ledger_id, piece_row).facts
     #     # => [{id: "F2", text: "...", pointer: "lib/x.rb:12"}]
@@ -43,7 +42,7 @@ module Ledger
 
         # The row ids of the facts linked to the piece.
         def linked
-            (decided + assumed + asked).to_set
+            (decided + asked).to_set
         end
 
         def decided
@@ -53,15 +52,6 @@ module Ledger
             @db[:links].where(ledger_id: @ledger_id, kind: "rests_on",
                               from_kind: "X", from_row: led, to_kind: "F")
                        .select_map(:to_row)
-        end
-
-        def assumed
-            ids = @db[:assumption_links].where(piece_id: @piece[:id])
-                                        .select(:assumption_id)
-            @db[:assumption_sees].where(assumption_id: ids)
-                                 .exclude(fact_id: nil).select_map(:fact_id) +
-                @db[:assumptions].where(id: ids).exclude(fact_id: nil)
-                                 .select_map(:fact_id)
         end
 
         def asked

@@ -51,6 +51,12 @@ class CliTest < CommandCase
         end
     end
 
+    def test_assume_is_an_unknown_word
+        assert_refused("assume", "assume: unknown command")
+        assert_refused("help", "assume", "assume: unknown command")
+        refute_includes Ledger::CLI::WORDS, "assume"
+    end
+
     def test_an_unknown_word_is_refused
         assert_refused("frobnicate", "frobnicate: unknown command")
         assert_refused("help", "frobnicate", "frobnicate: unknown command")

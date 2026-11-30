@@ -31,9 +31,6 @@ class PurgeCase < CommandCase
                         event_id: :event },
         piece_pictures: { piece_id: :piece, position: 1, role: "before",
                           name: "n" },
-        assumption_links: { assumption_id: :assumption, piece_id: :piece },
-        assumption_sees: { assumption_id: :assumption, position: 1,
-                           criterion_id: :criterion },
         question_items: { question_id: :question, position: 1, text: "i" },
         question_sees: { question_id: :question, position: 1,
                          piece_id: :piece },
@@ -43,8 +40,7 @@ class PurgeCase < CommandCase
                              mode_attended: true, block: "b" }
     }.freeze
 
-    OWNERS = { piece: :pieces, question: :questions,
-               assumption: :assumptions, event: :events,
+    OWNERS = { piece: :pieces, question: :questions, event: :events,
                criterion: :criteria }.freeze
 
     def setup
@@ -69,7 +65,6 @@ class PurgeCase < CommandCase
 
     def items(address)
         ok("fact", address, "a — b")
-        ok("assume", address, "x holds — check it")
         ok("constraint", address, "never — here", "--where", "there")
         ok("decide", address, "go", "--by", "me")
         ok("noticed", address, "a thing")

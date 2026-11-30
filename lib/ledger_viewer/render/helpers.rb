@@ -21,7 +21,6 @@ module LedgerViewer
                 ["C", "a constraint you set"],
                 ["F", "a fact the session found"],
                 ["G", "a goal: what you asked for, as you said it"],
-                ["A", "an assumption the plan rests on"],
                 ["X", "a decision, by you or by the session"],
                 ["N", "something you sent from this viewer"]
             ].freeze

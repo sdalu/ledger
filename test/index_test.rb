@@ -35,7 +35,7 @@ class IndexTest < ViewerTest
         https "/"
         legend = last_response.body[%r{<details class="legend".*?</details>}m]
 
-        %w[P O D C F N G A X].each do |letter|
+        %w[P O D C F N G X].each do |letter|
             assert_includes legend, %(<span class="l">#{letter}</span>),
                             "legend lacks #{letter}"
         end

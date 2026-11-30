@@ -11,7 +11,7 @@ module Ledger
             # The item letters whose words another command writes.
             OWN_WRITER = { "P" => "piece PATH P<n> --what",
                            "D" => "criterion PATH D<n> --text" }.freeze
-            UNKNOWN = "is not an item edit takes (F, A, C, X, O, Z, goal)"
+            UNKNOWN = "is not an item edit takes (F, C, X, O, Z, goal)"
 
             private
 
@@ -20,7 +20,6 @@ module Ledger
                 case id
                 when /\AF/ then fact(change, id, words)
                 when Z then noticed(change, Regexp.last_match(1).to_i, text)
-                when /\AA/ then assumption(change, id, text)
                 when /\AC/ then constraint(change, id, text)
                 when /\AX/ then decision(change, id, text)
                 else column(change, id, text)
@@ -36,11 +35,6 @@ module Ledger
                                                  id:).first
                 refuse("Z#{id} is not this ledger's") unless row
                 change.update(:noticed, id, line: "- #{text}")
-            end
-
-            def assumption(change, id, text)
-                change.update(:assumptions, change.resolve(id).last[:id],
-                              text:)
             end
 
             def constraint(change, id, text)

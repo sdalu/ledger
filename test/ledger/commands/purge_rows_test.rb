@@ -5,7 +5,7 @@ require_relative "purge_case"
 # `purge L<n> --confirmed`: every row of the ledger goes, nothing of the
 # other, the journal stays sound, the backup is the way back.
 class PurgeRowsTest < PurgeCase
-    OWNERS = %i[ledgers pieces questions assumptions events].freeze
+    OWNERS = %i[ledgers pieces questions events].freeze
 
     def test_the_fixture_reaches_every_table_a_purge_cleans
         assert_empty @beta_counts.select { |_, n| n.zero? }.keys

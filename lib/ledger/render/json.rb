@@ -96,7 +96,7 @@ module Ledger
                 end
             end
 
-            def items = Items.new(@snapshot, @derive, @markdown).call
+            def items = Items.new(@snapshot, @markdown).call
 
             def links = Links.new(@snapshot).call
 
@@ -147,15 +147,14 @@ module Ledger
         end
 
         class Json
-            # The one-line items: criteria, constraints, facts, assumptions
+            # The one-line items: criteria, constraints, facts
             # and decisions, each its id, its columns, what it derives and
             # the line `show` prints.
             class Items
                 CONSTRAINT = %i[text quote said_in].freeze
 
-                def initialize(snapshot, derive, markdown)
+                def initialize(snapshot, markdown)
                     @snapshot = snapshot
-                    @derive = derive
                     @markdown = markdown
                 end
 
@@ -166,8 +165,6 @@ module Ledger
                                          &Text::Pointer.method(:of_constraint)),
                       facts: lined("F", :facts, %i[text pointer],
                                    rows: @snapshot.live_facts) { fact(it) },
-                      assumptions: lined("A", :assumptions,
-                                         %i[text check state]) { assumed(it) },
                       decisions: lined("X", :decisions,
                                        %i[date body by note subject]) }
                 end
@@ -178,14 +175,6 @@ module Ledger
                 def fact(row)
                     Text::Pointer.of_fact(row)
                                  .merge(Expiry.state(@snapshot, row))
-                end
-
-                # The fact that settled it, what it rests on, what rests
-                # on it.
-                def assumed(row)
-                    { fact: @derive.settled_by(row),
-                      see: @derive.assumption_sees(row),
-                      for: @derive.resting(row) }
                 end
 
                 # A block adds the columns it derives from the row, after
@@ -371,9 +360,7 @@ module Ledger
                       end,
                       scope: @derive.scopes(piece).map do |row|
                           row.slice(:word, :text)
-                      end,
-                      rests_on_assumptions:
-                          @derive.rests_on(piece).map { @derive.aref(it) } }
+                      end }
                 end
 
                 def prose(piece)
@@ -515,9 +502,7 @@ module Ledger
                     { choices: choices(question),
                       items: @derive.items(question),
                       by: (@refs["P", question[:by_id]] if question[:by_id]),
-                      see: sees(question), pictures: pictures(question),
-                      rests_on_assumptions: @derive.question_rests_on(question)
-                                                   .map { @derive.aref(it) } }
+                      see: sees(question), pictures: pictures(question) }
                 end
 
                 def choices(question)

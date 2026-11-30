@@ -1023,8 +1023,8 @@
     &.is-high { --risk: var(--risk-high); }
   }
 
-  /* a card's RAID line: its risk, the assumptions it rests on, its issues
-     and what it depends on, side by side, wrapping part by part */
+  /* a card's RAID line: its risk, its issues and what it depends on, side
+     by side, wrapping part by part */
   .raid {
     display: flex;
     flex-wrap: wrap;
@@ -1038,7 +1038,6 @@
     & .raid-part { min-inline-size: 0; }
     & .issues { font-weight: 600; color: var(--fail); }
     & .risk.is-unrated { font-style: italic; }
-    & a.raid-a { text-decoration: none; }
     & .tag { margin: 0; }
   }
   /* a piece's ties: what it waits for, what waits on it, what it
@@ -1072,12 +1071,8 @@
   .serves { display: grid; grid-template-columns: auto 1fr; gap: 0 var(--space-xs); }
   .succ { display: inline-flex; align-items: baseline; gap: var(--space-xs); color: var(--muted); }
   .succ .tag { margin: 0; }
-  .raid-state {
-    &.is-confirmed { color: var(--ok); }
-    &.is-refuted { font-weight: 600; color: var(--fail); }
-  }
 
-  /* the RAID fold: four short lists under their own small headings */
+  /* the RAID fold: short lists under their own small headings */
   .raid-fold {
     margin-inline: var(--space-m);
     & > h3 {
@@ -1090,9 +1085,6 @@
     & li {
       scroll-margin-block-start: var(--space-m);
       & > .rating { margin-inline-end: var(--space-xs); }
-      &.is-open { border-inline-start-color: var(--ask); }
-      &.is-confirmed { border-inline-start-color: var(--ok); }
-      &.is-refuted { border-inline-start-color: var(--fail); }
       &:is(.is-low, .is-mid, .is-high) { border-inline-start-color: var(--risk); }
     }
   }

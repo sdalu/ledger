@@ -4,9 +4,8 @@ require "test_helper"
 require_relative "support/ledger_fixture"
 
 # The RAID fixture over gamma (O1 open): D2, P1 serving it, P2 after P1
-# rated 7/10, P3 verified, a fact F1, A1 open (resting on F1, under P2
-# and O1), A2 confirmed by F1 (under P3), a decision by me resting on F1,
-# a noticed line; and the page's parts the tests read.
+# rated 7/10, P3 verified, a fact F1, a decision by me resting on F1, a
+# noticed line; and the page's parts the tests read.
 module RaidFixture
     include LedgerFixture
 
@@ -16,11 +15,6 @@ module RaidFixture
         super
         pieces
         ledger("fact", "gcc 14 is on the CI — ci.yml:4")
-        ledger("assume", "the grammar is LL(1) — parse the spec's samples",
-               "--see", "F1", "--for", "P2,O1")
-        ledger("assume", "C23 compilers are at hand — build on the CI",
-               "--for", "P3")
-        ledger("assume", "A2", "--confirmed-by", "F1")
         records
     end
 
@@ -88,8 +82,8 @@ module RaidFixture
     end
 end
 
-# Each piece and question card's RAID line: risk, assumptions, issues,
-# dependencies, a part left out when empty.
+# Each piece and question card's RAID line: risk, issues, dependencies,
+# a part left out when empty.
 class RaidLineTest < ViewerTest
     include RaidFixture
 
@@ -110,15 +104,6 @@ class RaidLineTest < ViewerTest
         refute_includes card("piece-P4"), "no risk rated"
     end
 
-    def test_a_card_names_the_assumptions_it_rests_on_with_their_state
-        line = raid(card("piece-P2"))
-        assert_includes line, "rests on"
-        assert_includes line, 'href="#raid-A1"'
-        assert_includes line, "(open)"
-        assert_includes raid(card("piece-P3")), "(confirmed)"
-        assert_includes raid(card("q-O1")), 'href="#raid-A1"'
-    end
-
     def test_the_dependencies_move_from_the_meta_into_the_line
         p1 = card("piece-P1")
         assert_includes raid(p1), %(serves <a href="#crit-D2")
@@ -136,7 +121,6 @@ class RaidLineTest < ViewerTest
         ledger("piece", "P1", "--status", "blocked")
         line = raid(card("piece-P1"))
         assert_includes line, %(<span class="raid-part issues">blocked</span>)
-        refute_includes line, "raid-part assumptions"
     end
 
     def test_a_stalled_piece_is_marked_on_its_card_and_in_the_side_list
@@ -157,10 +141,6 @@ class RaidLineTest < ViewerTest
         ledger("piece", "P1", "--status", "out", "--session", "s1")
         ledger("piece", "P1", "--status", "planned", "--cause", "depth")
         assert_includes raid(card("piece-P1")), "returned 1: depth"
-    end
-
-    def test_a_settled_piece_on_record_carries_its_line
-        assert_includes raid(card("piece-P3")), "(confirmed)"
     end
 end
 
@@ -228,13 +208,13 @@ class RaidForwardTest < ViewerTest
     end
 end
 
-# The record's RAID fold: Risks, Assumptions, Issues, Dependencies.
+# The record's RAID fold: Risks, Open questions, Issues, Dependencies.
 class RaidFoldTest < ViewerTest
     include RaidFixture
 
     def test_the_fold_is_titled_in_words
-        assert_includes raid_fold, "Risks, assumptions, open questions, " \
-                                   "issues, dependencies (8)"
+        assert_includes raid_fold, "Risks, decisions by me, open questions, " \
+                                   "issues, dependencies (6)"
         refute_includes raid_fold, ">RAID"
     end
 
@@ -244,22 +224,17 @@ class RaidFoldTest < ViewerTest
         assert_includes fold, "<h3>Risks (2)</h3>"
     end
 
-    def test_open_assumptions_come_first_then_the_decisions_by_me
-        fold = raid_fold
-        a1 = fold.index('id="raid-A1"')
-        assert_operator a1, :<, fold.index('id="raid-A2"')
-        assert_operator fold.index('id="raid-A2"'), :<, fold.index("by me")
-        assert_includes fold, "<h3>Assumptions (3)</h3>"
-        assert_includes fold, "check: parse the spec&#x27;s samples"
+    def test_the_fold_lists_no_assumptions
+        refute_includes raid_fold, "Assumptions"
+        refute_includes raid(card("piece-P2")), "rests on"
     end
 
-    def test_an_assumption_says_what_it_rests_on_and_its_fact
+    def test_the_fold_lists_the_decisions_by_me_with_what_they_rest_on
         fold = raid_fold
-        assert_includes fold, "rests on: F1</div>"
-        assert_match(%r{for: <a href="#piece-P2".*?</span>, <a href="#q-O1"},
-                     fold)
-        assert_includes fold, "by: F1</div>"
-        assert_match(/build with gcc only.*?rests on: F1/m, fold)
+        assert_includes fold, "<h3>Decisions by me (1)</h3>"
+        assert_match(/by me.*?build with gcc only.*?rests on: F1/m, fold)
+        assert_operator fold.index("Decisions by me"), :<,
+                        fold.index("Open questions")
     end
 
     def test_the_fold_lists_issues_and_dependencies
@@ -278,12 +253,6 @@ class RaidFoldTest < ViewerTest
         questions = fold[%r{<h3>Open questions.*?</ul>}m]
         assert_includes questions, "Which one"
         refute_includes fold[%r{<h3>Issues.*?</ul>}m], "Which one"
-    end
-
-    def test_a_refuted_assumption_fails_the_check
-        ledger("assume", "A1", "--refuted-by", "F1")
-        assert_includes raid_fold, "assumptions-refuted"
-        assert_includes raid(card("piece-P2")), "(refuted)"
     end
 
     def test_a_deferred_condition_and_a_by_piece_are_dependencies

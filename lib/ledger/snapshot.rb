@@ -15,7 +15,7 @@ module Ledger
         LEDGER_TABLES = %i[goals criteria constraints facts decisions links
                            pieces piece_returns piece_assessments
                            questions noticed
-                           inbox_entries assumptions].freeze
+                           inbox_entries].freeze
         # Keyed by piece_id, through pieces.
         PIECE_TABLES = %i[piece_links piece_awaits piece_scopes
                           piece_briefs piece_criteria piece_pictures
@@ -24,15 +24,12 @@ module Ledger
         # Keyed by question_id, through questions.
         QUESTION_TABLES = %i[question_choices question_items question_sees
                              question_pictures].freeze
-        # Keyed by assumption_id, through assumptions.
-        ASSUMPTION_TABLES = %i[assumption_sees assumption_links].freeze
         # The child tables, by the key naming their owner and its table.
         CHILDREN = { piece_id: [:pieces, PIECE_TABLES],
-                     question_id: [:questions, QUESTION_TABLES],
-                     assumption_id: [:assumptions, ASSUMPTION_TABLES] }.freeze
+                     question_id: [:questions, QUESTION_TABLES] }.freeze
         PICTURE_COLUMNS = %i[id ledger_id name path type event_id].freeze
         TABLES = (LEDGER_TABLES + PIECE_TABLES + QUESTION_TABLES +
-                  ASSUMPTION_TABLES + [:pictures]).freeze
+                  [:pictures]).freeze
 
         def self.read(db, ledger_id)
             ledger = db[:ledgers].where(id: ledger_id).first

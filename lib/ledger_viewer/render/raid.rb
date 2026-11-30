@@ -7,12 +7,10 @@ require_relative "work_risk"
 
 module LedgerViewer
     module Render
-        # RAID on one entry: the risk, the assumptions it rests on, its
-        # issues and its dependencies, as one compact line under a piece's
-        # or a question's case, each part left out when it says nothing.
+        # RAID on one entry: the risk, its issues and its dependencies, as
+        # one compact line under a piece's or a question's case, each part
+        # left out when it says nothing.
         class Raid
-            # The assumptions in the order the fold lists them.
-            STATES = %w[open confirmed refuted].freeze
             # The statuses in flight whose risk not rated goes unsaid.
             UNSTAKED = %w[planned deferred].freeze
 
@@ -28,13 +26,12 @@ module LedgerViewer
                 unrated = flight && (!UNSTAKED.include?(piece["status"]) ||
                                      piece["awaits"].any?)
                 line([risk(WorkRisk.text(piece), unrated, "work"),
-                      assumed(piece), issues(piece),
+                      issues(piece),
                       depends(Links.forward(piece, @reading)), decided(piece)])
             end
 
             def question(question)
                 line([risk(question.dig("risk", "text").to_s, false, "risk"),
-                      assumed(question),
                       question_issues(question),
                       depends(question_links(question)), decided(question)])
             end
@@ -95,28 +92,6 @@ module LedgerViewer
                 return "" unless said
 
                 part("risk is-unrated", "no risk rated")
-            end
-
-            # 'rests on A1 (open), A2 (refuted)', each id a chip leading
-            # to its row in the RAID fold.
-            def assumed(item)
-                ids = item["rests_on_assumptions"]
-                return "" if ids.empty?
-
-                said = ids.map do |id|
-                    state = states.fetch(id)
-                    %(<a class="raid-a" href="#raid-#{id}">) +
-                        "#{@scope.chip(id)}</a> <span class=\"raid-state " \
-                        "is-#{state}\">(#{state})</span>"
-                end
-                part("assumptions", "rests on #{said.join(", ")}")
-            end
-
-            # {A<n> => its state}.
-            def states
-                @states ||= @reading.assumptions.to_h do |row|
-                    [row["id"], row["state"]]
-                end
             end
 
             def issues(piece)

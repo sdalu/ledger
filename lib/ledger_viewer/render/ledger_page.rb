@@ -166,12 +166,7 @@ module LedgerViewer
                     title, = Text.title_of(criterion["text"])
                     titled[criterion["id"]] = title
                 end
-                titled.merge(assumed(reading))
-            end
-
-            # An assumption stands for its text.
-            def assumed(reading)
-                reading.assumptions.to_h { [it["id"], it["text"]] }
+                titled
             end
         end
     end

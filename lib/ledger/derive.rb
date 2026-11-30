@@ -261,8 +261,7 @@ module Ledger
         # The status line `ledger status` prints, `Status (TITLE) — …`:
         # TITLE is the latest Goal block's title, or the ledger's address
         # when none is set, so that two live ledgers in one session are
-        # told apart. With `deferred:` (each
-        # piece with its condition), `assuming:` (the open assumptions)
+        # told apart. With `deferred:` (each piece with its condition),
         # then `stalled:` after blocked (U14), then `ready, unsent:` (each
         # piece with its age), then `held:` (each piece with its reason),
         # then `doing:` (each piece out with the step it is worked at).
@@ -316,7 +315,7 @@ module Ledger
                 [named("out") { it[:status] == "out" },
                  named("back") { it[:status] == "back" },
                  named("blocked") { it[:status] == "blocked" },
-                 deferred, assumed,
+                 deferred,
                  named("stalled") { @derive.stalled?(it) }].compact
             end
 
@@ -343,9 +342,6 @@ module Ledger
                 end
                 [clause("doing", labels)].compact
             end
-
-            # The assumptions waiting on their check.
-            def assumed = clause("assuming", @derive.assuming)
 
             def deferred
                 clause("deferred",

@@ -8,13 +8,13 @@ module Ledger
         # compacted needs of its ledgers, at most BUDGET characters shared
         # equally among them. Per ledger, every line as `show` prints it:
         # a pointer line, the status line, every Goal block, Constraints,
-        # the open questions, the open assumptions with their check, the
-        # pieces ready and unsent with their age, the pieces in flight
-        # with `(ready)` or `(stalled)`. Over its share a ledger drops
-        # lines from the end, pieces then questions, each list closed by
-        # `… N more: bin/ledger show ADDRESS`; when the goal blocks and
-        # constraints alone exceed it, the latest Goal block stays whole
-        # and the constraints become their ids. A quote is never cut.
+        # the open questions, the pieces ready and unsent with their age,
+        # the pieces in flight with `(ready)` or `(stalled)`. Over its
+        # share a ledger drops lines from the end, pieces then questions,
+        # each list closed by `… N more: bin/ledger show ADDRESS`; when
+        # the goal blocks and constraints alone exceed it, the latest Goal
+        # block stays whole and the constraints become their ids. A quote
+        # is never cut.
         class ResumeView
             BUDGET = 10_000
             SEPARATOR = "\n\n"
@@ -59,7 +59,6 @@ module Ledger
                         constraints: @constraints)
                 [head, *goals, constraints,
                  list("Open:", @questions, questions),
-                 list("Assuming:", @assuming, @assuming.size),
                  list("Ready, unsent:", @unsent, @unsent.size),
                  list("In flight:", @pieces, pieces)].compact.join(SEPARATOR)
             end
@@ -91,7 +90,6 @@ module Ledger
 
             def lines(markdown)
                 @questions = questions(markdown)
-                @assuming = assuming(markdown)
                 @unsent = unsent(markdown)
                 @pieces = pieces(markdown)
             end
@@ -99,12 +97,6 @@ module Ledger
             def questions(markdown)
                 @found.derive.open_questions.map do |question|
                     markdown.line("O#{question[:n]}")
-                end
-            end
-
-            def assuming(markdown)
-                @found.derive.open_assumptions.map do |row|
-                    markdown.line("A#{row[:n]}")
                 end
             end
 

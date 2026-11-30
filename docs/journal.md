@@ -46,9 +46,7 @@ decision's id is `X<n>` (Links and view): given by the counter, shown by
 Markdown. A Goal block's id is `G<n>`: given by the counter (`new`
 gives `G1`, each `goal` revision the next), printed in its label
 (`Goal G2 (2026-11-21, revised, verbatim):`) and taken by `goal PATH
-G<n> --done | --undone` and `show PATH G<n>`. An assumption's id is
-`A<n>`: given by the counter, printed on its line under `Assumptions:`
-and taken by `assume PATH A<n> …` and `show PATH A<n>`. An `Out of scope,
+G<n> --done | --undone` and `show PATH G<n>`. An `Out of scope,
 noticed` line has the id `Z<n>` of its row, printed nowhere in the
 Markdown.
 
@@ -428,39 +426,6 @@ end
 ```ruby
 # frozen_string_literal: true
 
-# lib/ledger/migrations/007_assumptions.rb (sketch)
-Sequel.migration do
-    up do
-        create_table(:assumptions) do
-            primary_key :id
-            foreign_key :ledger_id, :ledgers, null: false
-            Integer :n, null: false      # A<n>
-            String :text, null: false    # P, what is taken as true
-            String :check, null: false   # P, how it will be checked
-            String :state, null: false   # open | confirmed | refuted
-            foreign_key :fact_id, :facts # the fact that settled it
-            unique %i[ledger_id n]
-        end
-        create_table(:assumption_sees) do  # — see: F2, C1
-            primary_key :id
-            foreign_key :assumption_id, :assumptions, null: false
-            Integer :position, null: false
-            # one of constraint_id, criterion_id, fact_id, piece_id
-        end
-        create_table(:assumption_links) do # — for: P3, O2
-            primary_key :id
-            foreign_key :assumption_id, :assumptions, null: false
-            foreign_key :piece_id, :pieces
-            foreign_key :question_id, :questions
-        end
-        # counters: A joins the kinds, each ledger's at 0
-    end
-end
-```
-
-```ruby
-# frozen_string_literal: true
-
 # lib/ledger/migrations/008_picture_pending.rb (sketch)
 Sequel.migration do
     change do
@@ -527,22 +492,6 @@ Sequel.migration do
     end
 end
 ```
-
-**An assumption.** What the plan takes as true without having checked
-it, recorded so that it is checked before it bites: unlike a fact it is
-unverified, unlike a decision it is a belief, not a choice. `assume PATH
-'TEXT — CHECK'` opens `A<n>`, the text and how it will be checked split
-at the first ` — `; `--see F2,C1` writes an `assumption_sees` row per
-item it rests on (a constraint, criterion, fact or piece, as `question_sees`
-does), `--for P3,O2` an `assumption_links` row per piece or question
-resting on it, each in the order given. `assume PATH A<n> --confirmed-by
-F<n>` or `--refuted-by F<n>` settles it by a fact of the ledger, kept in
-`fact_id`; `--reopen` makes it open again and clears it; `--for IDS`
-replaces its links. The schema keeps an open one without a fact; that a
-settled one names its fact is the rule `assumptions-settled`'s, since
-only a hand or an old write can leave one without. Every one goes
-through the write path, so `undo` and `restore` take it back; `renumber`
-counts the assumptions' references to an item.
 
 **A piece's before/after.** A piece awaiting a word that changes
 something the user sees shows it: `mockup PATH FILE --piece P<n>
@@ -854,6 +803,23 @@ end
 ```ruby
 # frozen_string_literal: true
 
+# lib/ledger/migrations/027_drop_assumptions.rb (sketch)
+# The assumptions practice removed (HISTORY.md): the tables 007 made go,
+# with the event rows that changed them and each ledger's A counter.
+Sequel.migration do
+    up do
+        # event_rows where tbl is assumptions, assumption_sees or
+        # assumption_links: deleted
+        # drop_table: assumption_sees, assumption_links, assumptions
+        # counters where kind = 'A': deleted; counters_kind CHECK is
+        # back to P O D C F N X G (links never held an assumption)
+    end
+end
+```
+
+```ruby
+# frozen_string_literal: true
+
 # lib/ledger/migrations/024_piece_doing.rb (sketch)
 Sequel.migration do
     change do
@@ -926,10 +892,7 @@ schema makes impossible (section 5):
 | pictures | `name <> ''`; `type` in the served list |
 | picture_blobs | `sha256` 64 lower-case hex digits (019) |
 | links | `kind` and its ends: answers X→O; replaces X→X or O→O; rests_on X→F or C; led_to X→P or O; `to_row` set |
-| assumptions | `text`, `check` `<> ''`; `state IN ('open','confirmed','refuted')`; `fact_id` NULL while open; `n` unique per ledger |
-| assumption_sees | exactly one target column set |
-| assumption_links | exactly one of `piece_id`, `question_id` set |
-| counters | `kind IN ('P','O','D','C','F','N','X','G','A')` |
+| counters | `kind IN ('P','O','D','C','F','N','X','G')` (027) |
 | wakes | `path IN ('socket','resume')` |
 | outcomes | `kind IN ('refusal','flag_on','flag_off','hook')`; `ref` NULL or `P<n>`/`O<n>` (021) |
 
@@ -1002,7 +965,7 @@ end
 one row per outcome, `ledger_id` (NULL when none is known), `session`
 (`CLAUDE_CODE_SESSION_ID`, NULL outside a session), `at` (ms), `kind`,
 `rule`, `ref` and `detail`. `refusal`: a writer word's refusal (the
-words that write: `new`, `goal`, `fact`, `assume`, `constraint`,
+words that write: `new`, `goal`, `fact`, `constraint`,
 `decide`, `noticed`, `criterion`, `edit`, `retire`, `piece`, `ask`, `answer`,
 `word`, `choice`, `renumber`, `undo`, `restore`, `take`, `mockup`,
 `close`, `purge`, `vacuum`, `waker`, `prune-pictures`; a read word's refusal is not
@@ -1231,8 +1194,6 @@ gates: `out` needs a session (section 2), a return to `planned` needs a
 | asked since (P<n>:word) | the event that inserted that `piece_awaits` row |
 | stuck (`unchanged ×N`) | the status line equals `beat_line`; `beat_count` is N |
 | touched at | the time of the last event row touching the piece (the stall's clock; the viewer says `stalled 2 h`) |
-| rests on | a piece's or a question's assumptions: the `assumption_links` naming it, in id order |
-| assuming | the assumptions in state `open`, by id |
 
 "Touching it" means an `event_rows` line on the piece's row or on one of
 its `piece_links`, `piece_awaits`, `piece_scopes`, `piece_briefs`,
@@ -1253,7 +1214,7 @@ piece unsent. A question with
 block's title as stored, the ledger's address when none is set, so
 that two live ledgers in one session print lines told apart; a lone
 ledger's line carries it too. Then, with `deferred:` (each piece with
-its condition), `assuming:` (the open assumptions) then `stalled:`
+its condition), then `stalled:`
 (U14) after `blocked:`, then `ready, unsent:` (each unsent piece with
 its age, `25 min`, `3 h` or `2 days`, as the viewer says a wait), then
 `held:` (each held piece with its reason, `P22 (waits for P28)`):
@@ -1261,7 +1222,7 @@ its age, `25 min`, `3 h` or `2 days`, as the viewer says a wait), then
 ```text
 Status (TITLE) — criteria 3/4 · pieces 14/15 verified, 1 kept ·
 out: P2 · back: … · blocked: … · deferred: P6 (three closures) ·
-assuming: A2, A5 · stalled: P2 · ready, unsent: P65 (2 days),
+stalled: P2 · ready, unsent: P65 (2 days),
 P70 (3 h) · waiting on you: O3 · being
 prepared: O9 (P36) · your word: P47 (commit, deploy) · from the
 viewer: N1 · done: propose close
@@ -1293,7 +1254,7 @@ command's refusal, exit 2, nothing written.
 | `check [--final] [--peek] [--fix-hints] [--json] PATH` | `ok  name` / `FAIL name -- detail` per rule, `  hint:` after a FAIL, status line (the beat, unless `--peek`); without `--peek`, the pieces' flags that moved recorded in `outcomes` (section 1); `--json` prints JSON v1 | exit 1 on any FAIL |
 | `show PATH [ID] [--json] [--all]` | PATH a live address or `L<id>`, live or closed; no ID: the whole ledger as Markdown, each noticed line ending with its `(Z<n>)`, the facts and noticed lines done or retired left out unless `--all` keeps them, each followed by `[done E<n>]` or `[retired E<n>: WHY]`, a closed one's followed by a blank line and `closed: TIME` or `abandoned: TIME` (ISO 8601, `closed_at`); an ID (`P`, `O`, `D`, `C`, `F`, `A`, `X`, `G`, `Z`): its fields as `key: value` lines, links as `answers: O3`, `rests-on: F2, C3` lines, a piece's returns as `return: CAUSE, from STATUS, TIME` lines and its dispatches announced as `assessment: TIME, MODEL, effort: E, axis: AXIS (LEVEL), risk: N/10, attended` lines (what the block left out left out, `risk: unrated` without N/10), its gates as `gate: NAME STATE (DETAIL), TIME` lines and its report as `report: STATUS, TIME` followed by its lines, each indented two spaces; or JSON v1; a fact done or retired is still asked for by its id (`until`, `done`, `retired`, `why` lines when it has them) | unknown id; `--all` with an ID or `--json` |
 | `status PATH [--json]` | the status line; JSON v1 | |
-| `brief PATH P<n>` | read-only, no beat, no event: one JSON object (pretty-printed, no `schema` key) holding what a brief for the piece is built from (`lib/ledger/piece_brief.rb`): `piece` `{id, title, what, done_when, route}` (`what` the detail, `route` as the piece line writes it, `kept: REASON` for a kept piece); `goals`, each Goal block not marked done, `{id, title, short, quote}`, the latest one alone when all are done; `constraints`, every one, `{id, quote, where}` (`where` nil when the line is not `"QUOTE" — WHERE`); `facts` `{id, text, pointer}`, those whose pointer names a path the piece's detail or plan names (the same path, or one under a directory the other names; paths found as `brief-constraints` finds them, `lib/ledger/text/paths.rb`) and those linked to it: a fact a decision that led to it rests on, one an assumption resting on it sees or was settled by, one a question it builds or draws (`--by`) sees (`lib/ledger/piece_facts.rb`); `builds` `{question, decision, text}` for the question it builds, `decision` and `text` the `X<n>` answering it and its body, both null while it is open, or null; `answers`, the decisions by user with a `led_to` edge to it, `{id, date, text}` | not `P<n>`; no such piece; no live ledger |
+| `brief PATH P<n>` | read-only, no beat, no event: one JSON object (pretty-printed, no `schema` key) holding what a brief for the piece is built from (`lib/ledger/piece_brief.rb`): `piece` `{id, title, what, done_when, route}` (`what` the detail, `route` as the piece line writes it, `kept: REASON` for a kept piece); `goals`, each Goal block not marked done, `{id, title, short, quote}`, the latest one alone when all are done; `constraints`, every one, `{id, quote, where}` (`where` nil when the line is not `"QUOTE" — WHERE`); `facts` `{id, text, pointer}`, those whose pointer names a path the piece's detail or plan names (the same path, or one under a directory the other names; paths found as `brief-constraints` finds them, `lib/ledger/text/paths.rb`) and those linked to it: a fact a decision that led to it rests on, one a question it builds or draws (`--by`) sees (`lib/ledger/piece_facts.rb`); `builds` `{question, decision, text}` for the question it builds, `decision` and `text` the `X<n>` answering it and its body, both null while it is open, or null; `answers`, the decisions by user with a `led_to` edge to it, `{id, date, text}` | not `P<n>`; no such piece; no live ledger |
 | `survey [DIR] [--peer NAME] [--json]` | read-only, for a session with no goal: each live ledger at DIR (the current directory by default) or under it: its address, its status line as `check --peek` prints it, its pending entries as `inbox` prints them; with `--peer`, the pieces of any live ledger whose `peer` is exactly NAME, one `ADDRESS  piece line` each; nothing found says so; no beat, no event; JSON v1 | |
 | `stats [PATH] [--json]` | one row per route over every ledger, live and closed, or one (a live address, or `L<id>` live or closed): `route` (`MODEL, effort: E`, `peer: NAME` or `kept`, the route a piece has now), `pieces`, `first-pass` (of the pieces verified, those never back to planned from out or back), `blocked` (ever blocked, of all), `unsent` (the pieces of the live ledgers ready and unsent now), `out, median` (each span from the event setting a piece out to the next that changes its status; a piece still out counts none), `returns` (by cause from `piece_returns`, a return in `event_rows` with no row as `unrecorded`); then, when a `piece_assessments` row exists, a blank line and a section `by assessment`: a table by highest axis (by name, `unstated` last) and one by model (haiku to fable, then others by name), each row `dispatches` (its rows), `pieces` (the pieces whose first dispatch it holds), `verified first` (of those, the ones verified with no return, as `first-pass`), `returns` (by cause, each return laid on the piece's last dispatch before it; one before any dispatch counts nowhere), in JSON `assessments: {by_axis: [{axis, dispatches, pieces, verified_first, returns}], by_model: [{model, …}]}`, `axis` null for unstated, always present; over every ledger (no PATH), a last line `closed ledgers: N finished, M abandoned` (an abandoned one: its `close` event's `argv` holds `--abandon`), in JSON `closed: {finished, abandoned}`; when an `outcomes` row exists, a blank line and a section `outcomes`: one row per kind and rule, `count` (over every ledger every row, those with no ledger included; over one, its rows) and `by ledger` (`L3 2, L5 1`), in JSON `outcomes: [{kind, rule, count, ledgers: {"L<id>": n}}]`; JSON v1. Only the events still in force count: no undo or restore, nor an event one of them reverted (unless a later restore reverted that revert). Reads `events`, `event_rows`, `piece_returns` and `piece_assessments`, writes nothing (no event, no beat) | unknown address or `L<id>` |
 | `close PATH [--abandon] [--take N<n>…]` | the after-action block, read from the ledger's events in the close's write and kept as its event's `summary`: `after action:`, then each of these lines that has an item: `returned: P2 (depth), P5 (unrecorded)` (every return, its cause from `piece_returns`, `unrecorded` without a row), `blocked: P4` (the pieces ever blocked), `stalled: P6 (2.5 h)` (the pieces with a span out over an hour, the longest), `answered: O1 12 min, O3 2.1 h` (each closed question, from the event inserting it to the event writing its `answers` edge; `O3 (no ask record)` or `O3 (no answer record)` when that event or edge is not found), `by me: X4` (the decisions by me); with none of these, the block is the one line `after action: nothing returned, blocked or stalled`; the returns, blocked pieces and spans are those `stats` counts, from the events still in force. Then `closed: ADDRESS (L<id>)`, then `noticed, to carry: N` and the lines; `--take` takes the entries (the viewer's Close, `ref` `close`, or its Abandon, `ref` `abandon`) in the close's event. `--abandon` closes it unfinished, `--final` not required: in the same event, every piece planned, out, back or blocked set `dropped` with its `piece_awaits` and `piece_scopes` rows deleted (as `word --word drop` does), every open question closed by a decision by user `O<n>: abandoned with the ledger` with its `answers` edge, then `closed_at`; the line is `abandoned: ADDRESS (L<id>)`. No column marks it: an abandoned ledger is a closed one whose `close` event's `argv` holds `--abandon` (`lib/ledger/abandon.rb`). A close is never undone: `undo` and `restore` take a live ledger | `--final` fails, unless `--abandon` (FAIL lines, exit 1), a refused close taking nothing; inbox pending besides the entries taken (with `--abandon` too: `not abandoned; an entry is pending`); an entry unknown or taken |
@@ -1310,14 +1271,12 @@ command's refusal, exit 2, nothing written.
 | `mockup PATH FILE --question O<n> --choice LABEL [--replace]` | `placed FILE`, the question line (the option followed by `— picture: NAME`), `viewer: …`; `--replace` swaps the option's picture (its blob stays) | no `--question`; with `--piece` or `--name`; not open; a question with `--items` ("answered item by item"); no `choices:`; a label the question has not (the labels are named); the option already has its picture, without `--replace`; more than one picture (a call places one name); and the refusals of a placed file (symlink, missing, a type not served, a name already placed) |
 | `choice PATH O<n> (--add \| --drop) [--dry-run]` | the question line, the card (dry run), status line | not O<n>; not open; no choices; `--add` without ` = ` or with no cost after `; `; `--drop` unknown; option grammar; checks |
 | `fact PATH TEXT [--until EVENT] [--dry-run]` | the id, the line, status line | no ` — pointer` (text and pointer split at the first ` — `); `--until` not `P<n>:commit` or `P<n>:verified`, a piece not in the ledger, or an event the piece has already reached (the line would expire at once); checks |
-| `assume PATH 'TEXT — CHECK' [--see C/D/F/P ids] [--for P<n>,O<n>…] [--dry-run]` | the id (`A<n>`, open), the line `- A1 [open] TEXT — check: CHECK — see: F2, C1 — for: P3, O2`, status line; an id given twice is linked once | no ` — check` (text and check split at the first ` — `); a `--see` id not a C, D, F or P of the ledger; a `--for` id not a P or O of the ledger; an empty `--see` or `--for`; `--confirmed-by`, `--refuted-by` or `--reopen` without an `A<n>`; checks |
-| `assume PATH A<n> (--confirmed-by F<n> \| --refuted-by F<n> \| --for IDS \| --reopen) [--dry-run]` | the line (`— by: F4` once settled), status line; `--for` replaces what rests on it, `--reopen` clears the fact | no such assumption; not exactly one of the four; an empty value; a fact not `F<n>` or not this ledger's; settling one already confirmed or refuted (`--reopen` it first); reopening one open; `--see`; a `--for` id not a P or O of the ledger; checks |
 | `constraint PATH QUOTE --where W [--said-in WHERE] [--dry-run]` | the id, the line (ending `(said in: WHERE)` with `--said-in`), status line; the quote's warning (below) | empty quote; empty where; empty `--said-in` |
 | `decide PATH TEXT --by user\|me [--note] [--date] [--rests-on F<n>,C<n>…] [--led-to P<n>,O<n>…] [--replaces X<n>] [--dry-run]` | the id (`X<n>`), the line, status line | by; empty; `--by user` with no message of the user's since the question its body opens with (`O<n>:`) was asked or the pieces it led to wrote their awaits (below); a target not this ledger's or of another kind; checks |
 | `noticed PATH TEXT [--until EVENT] [--dry-run]` | the id (`Z<n>`), the line, status line | empty; `--until` as for `fact` |
 | `retire PATH F<n>\|Z<n> --why WORDS [--dry-run]` | `retired: ID`, status line; the line is out of the live lists, in the history and `show --all` | not `F<n>` or `Z<n>`; no such fact or line; empty or missing `--why`; one already retired or done |
 | `criterion PATH new --text T`, `criterion PATH D<n> (--met E \| --unmet W \| --unmark \| --text T) [--dry-run]` | the id (new), the line, status line; `--unmark` takes a mark `[x]` or `[-]` back to `[ ]`, its evidence or why cleared | not D<n>; empty value; no such criterion; not one of `--met`, `--unmet`, `--unmark`, `--text`; `--unmark` on a criterion not marked; checks (`criteria-pieces`) |
-| `edit PATH ID --text T [--dry-run]`, `edit PATH F<n> [--text T] [--pointer W]`, `edit PATH F<n>\|Z<n> --until EVENT` (an empty EVENT clears it; alone or with the words), `edit PATH goal [--text T] [--short S] [--context C] [--dry-run]` | the line (an `A<n>`: its text reworded, its check kept), or each goal field changed (`Title:`, `In short:`, `Context:`), status line | unknown or other kind of id; a `P<n>` (its detail is `piece --what`'s); empty text; `goal` with none of its three; a fact with neither `--text` nor `--pointer`; `--short` or `--context` on another id, `--pointer` on another than a fact, `--until` on another than a fact or noticed line or on one done or retired, or as for `fact`; checks |
+| `edit PATH ID --text T [--dry-run]`, `edit PATH F<n> [--text T] [--pointer W]`, `edit PATH F<n>\|Z<n> --until EVENT` (an empty EVENT clears it; alone or with the words), `edit PATH goal [--text T] [--short S] [--context C] [--dry-run]` | the line, or each goal field changed (`Title:`, `In short:`, `Context:`), status line | unknown or other kind of id; a `P<n>` (its detail is `piece --what`'s); empty text; `goal` with none of its three; a fact with neither `--text` nor `--pointer`; `--short` or `--context` on another id, `--pointer` on another than a fact, `--until` on another than a fact or noticed line or on one done or retired, or as for `fact`; checks |
 | `renumber PATH OLD NEW [--dry-run]` | NEW, `renumbered OLD -> NEW: its heading and N reference(s)`, status line | shapes; kinds differ; same; OLD heads nothing; untaken entry about OLD; NEW given before (counter) or referenced; checks |
 | `undo PATH [--dry-run]` | `undone: ADDRESS is back as it was before E<n>`, status line | nothing to undo; a row changed since |
 | `restore PATH [--to E<n>] [--dry-run]` | `restored: ADDRESS is back as at E<n>`, status line; without `--to` the ledger's last ten events (`E<n>  time  actor  command  summary`) | no `--to` (it lists them); E<n> not this ledger's; nothing after it; a row changed since |
@@ -1411,8 +1370,6 @@ per rule, its commands spelled for `bin/ledger`
 | criteria-pieces | no criterion met while a piece serving it is unfinished | `checks/criteria.rb` |
 | case-rated | a rated risk on every open question and on every piece awaiting a word, a problem on that piece, Title and In short on the latest Goal | `checks/open.rb`, `checks/pieces.rb`, `checks/goal.rb` |
 | verified-by | a verified piece is not verified by its own route | `checks/pieces.rb` |
-| assumptions-refuted | no piece in flight (planned, out, back, blocked, deferred) and no open question rests on a refuted assumption; the detail is `P3 rests on A2 (refuted)`; reported only, never compared by the write path (`Checks::REPORTED`): the write it would refuse (`assume A<n> --refuted-by F<n>`) is the one that records what was found | `checks/assumptions.rb` |
-| assumptions-settled | an assumption confirmed or refuted names the fact that settled it; the detail is `A2 confirmed without its fact` | `checks/assumptions.rb` |
 | final-pieces | `--final`: none planned, out or back | `checks/final.rb` |
 | final-deferred | `--final`: none deferred, each named with its condition, `deferred: P6 (three closures)` | `checks/final.rb` |
 | final-awaits | `--final`: no word owed | `checks/final.rb` |
@@ -1464,13 +1421,12 @@ other reader through `--json`; the hooks read the `Snapshot` and the
 | criteria | `[{id, mark, text, evidence, why, line}]` |
 | constraints | `[{id, text, quote, where, where_kind, line}]` (`where` is the line after `"QUOTE" — `; both null when the line has another shape) |
 | facts | `[{id, text, pointer, pointer_kind, until?, line}]` (the live ones; `until` is `P<n>:commit` or `P<n>:verified` while the fact waits for it) |
-| assumptions | `[{id, text, check, state, fact, see: [ids], for: [P \| O], line}]` (`id` is `A<n>`, `state` open, confirmed or refuted, `fact` the `F<n>` that settled it or null, `see` what it rests on in position order, `for` what rests on it in link order) |
 | decisions | `[{id, date, body, by, note, subject, line}]` (`id` is `X<n>`) |
 | links | `[{kind, from, to}]`, visible ids at both ends |
 | closed_questions | the `questions` shape plus `closed_at`, the rows with `closed_at` set, oldest first (the graph page reads them) |
 | pictures | `[{name, files: [{path, type, size}]}]` |
-| pieces | `[{id, status, kept_reason, until, route: {model, effort, skills, peer} \| null, route_text, title, detail, context, done_when, evidence, after: [P], for: [D], awaits: [{word, what}], scope: [{word, text}], rests_on_assumptions: [A], problem, risk: {rating, text}, plan, verified_by, claim: {session, since} \| null, irreversible, step_risk, work_risk, ready, hold, doing, ready_since, unsent, stalled, touched_at, settled, brief: {version, at} \| null, criteria: [{text, mark, evidence}], returns: [{cause, from, at, actor}], assessments: [{at, actor, session, what, why, model, effort, axis, axis_level, risk: {rating, text}, mode, mode_attended}], gates: [{name, state, detail, at}], report: {status, lines: [line], at} \| null, diff: {tree, repo, place, branch, size, text, at} \| null, pictures: [{role, name}], no_picture, picture_pending, builds: {question, decision, text} \| null, chosen_in: {question, title, decision} \| null, obsoleted_by, commits: [sha], line}]` (`gates` one per name in the order first recorded, `at` the time of its state; `report` the helper's last report, `lines` the ones after its status line; `diff` the staged diff captured for its commit word, `text` cut when `size` (bytes of the whole) exceeds it, `repo` naming the gate stamps file beside the journal that the viewer reads, `place` the checkout's top directory and `branch` its branch (each null on a capture made before migration 025, `branch` also on a detached HEAD), `null` when none was captured; `step_risk` the highest step risk of the words it awaits, start 0, commit 1, merge 2, push 4, deploy 5, 3 more when `irreversible`, capped at 10, null when it awaits none of them (`lib/ledger/text/step_risk.rb`); `work_risk` the `risk_rating` of its last assessment when that one is rated, else its own `risk_rating`, null when neither is; `commits` the ids that landed the piece, oldest first, `[]` when none; `returns` and `assessments` oldest first, `pictures` before first; `builds` the question the piece builds, `decision` the `X<n>` that answered it and `text` its body, both null while it is open; `chosen_in` `{question, title, decision}` of the answered question whose answer led to the piece (the one it builds, else the one a decision with a led_to edge to it answered), null when none did; `context` the plain words of `--context`, null when none; `obsoleted_by` the `P<n>` replacing an obsolete piece, else null) |
-| questions | `[{id, title, detail, problem, risk: {rating, text}, recommend, choices: [{label, effect, cost, text, picture?}], items, by, see: [ids], pictures: [{name} \| {pending}], rests_on_assumptions: [A], preparing: P \| null, preparing_status, held_by: P \| null, asked_since, line}]` |
+| pieces | `[{id, status, kept_reason, until, route: {model, effort, skills, peer} \| null, route_text, title, detail, context, done_when, evidence, after: [P], for: [D], awaits: [{word, what}], scope: [{word, text}], problem, risk: {rating, text}, plan, verified_by, claim: {session, since} \| null, irreversible, step_risk, work_risk, ready, hold, doing, ready_since, unsent, stalled, touched_at, settled, brief: {version, at} \| null, criteria: [{text, mark, evidence}], returns: [{cause, from, at, actor}], assessments: [{at, actor, session, what, why, model, effort, axis, axis_level, risk: {rating, text}, mode, mode_attended}], gates: [{name, state, detail, at}], report: {status, lines: [line], at} \| null, diff: {tree, repo, place, branch, size, text, at} \| null, pictures: [{role, name}], no_picture, picture_pending, builds: {question, decision, text} \| null, chosen_in: {question, title, decision} \| null, obsoleted_by, commits: [sha], line}]` (`gates` one per name in the order first recorded, `at` the time of its state; `report` the helper's last report, `lines` the ones after its status line; `diff` the staged diff captured for its commit word, `text` cut when `size` (bytes of the whole) exceeds it, `repo` naming the gate stamps file beside the journal that the viewer reads, `place` the checkout's top directory and `branch` its branch (each null on a capture made before migration 025, `branch` also on a detached HEAD), `null` when none was captured; `step_risk` the highest step risk of the words it awaits, start 0, commit 1, merge 2, push 4, deploy 5, 3 more when `irreversible`, capped at 10, null when it awaits none of them (`lib/ledger/text/step_risk.rb`); `work_risk` the `risk_rating` of its last assessment when that one is rated, else its own `risk_rating`, null when neither is; `commits` the ids that landed the piece, oldest first, `[]` when none; `returns` and `assessments` oldest first, `pictures` before first; `builds` the question the piece builds, `decision` the `X<n>` that answered it and `text` its body, both null while it is open; `chosen_in` `{question, title, decision}` of the answered question whose answer led to the piece (the one it builds, else the one a decision with a led_to edge to it answered), null when none did; `context` the plain words of `--context`, null when none; `obsoleted_by` the `P<n>` replacing an obsolete piece, else null) |
+| questions | `[{id, title, detail, problem, risk: {rating, text}, recommend, choices: [{label, effect, cost, text, picture?}], items, by, see: [ids], pictures: [{name} \| {pending}], preparing: P \| null, preparing_status, held_by: P \| null, asked_since, line}]` |
 | refs | `{id: {kind, line}}` for C, D, F, P and X |
 | noticed | `[line]` (the live ones) |
 | inbox | `[{id, at, ref, payload, malformed, taken, taken_at, taken_by}]` |
@@ -1581,9 +1537,8 @@ never cut). Per ledger, every line as `show` prints it:
 3. every Goal block, verbatim;
 4. Constraints, verbatim;
 5. Open: each question's line;
-6. Assuming: each open assumption's line, its check on it;
-7. Ready, unsent: each unsent piece's line, its age appended, `(3 h)`;
-8. In flight: each blocked, back, out, planned, deferred piece's line
+6. Ready, unsent: each unsent piece's line, its age appended, `(3 h)`;
+7. In flight: each blocked, back, out, planned, deferred piece's line
    (a deferred one ends `— until: CONDITION`), `(ready)` or `(stalled)`
    appended where derived.
 

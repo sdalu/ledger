@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require "ledger/checks/assumptions"
 require "ledger/checks/codes"
 require "ledger/checks/criteria"
 require "ledger/checks/final"
@@ -37,7 +36,7 @@ module Ledger
                 "--replaces O<n>`, `bin/ledger goal PATH --quote … --title " \
                 "… --short …`"
         }.merge(*[Goal, Criteria, Open, Pieces, Links, Loops, Awaits, Sides,
-                  Fresh, OptionPictures, Codes, Assumptions, Final]
+                  Fresh, OptionPictures, Codes, Final]
                     .map { it::HINTS }).freeze
     end
 end

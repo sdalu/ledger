@@ -36,7 +36,7 @@ class BriefTest < CommandCase
     def facts
         ["the parser lives here — lib/ledger/x.rb:10",
          "elsewhere — docs/other.md", "the go-ahead rests here — turn 4",
-         "the belief rests here — turn 5", "the question cites it — turn 6"]
+         "nothing links here — turn 5", "the question cites it — turn 6"]
             .each { ok("fact", BETA, it) }
     end
 
@@ -45,7 +45,6 @@ class BriefTest < CommandCase
         ok("decide", BETA, "go on", "--by", "user", "--led-to", "P1",
            "--rests-on", "F3")
         ok("decide", BETA, "my own idea", "--by", "me", "--led-to", "P1")
-        ok("assume", BETA, "it holds — run it", "--see", "F4", "--for", "P1")
     end
 
     def brief = JSON.parse(ok("brief", BETA, "P1"), symbolize_names: true)
@@ -69,7 +68,7 @@ class BriefTest < CommandCase
     end
 
     def test_the_facts_pointed_or_linked
-        assert_equal(%w[F1 F3 F4 F5], brief[:facts].map { it[:id] })
+        assert_equal(%w[F1 F3 F5], brief[:facts].map { it[:id] })
         assert_equal({ id: "F1", text: "the parser lives here",
                        pointer: "lib/ledger/x.rb:10" }, brief[:facts].first)
     end

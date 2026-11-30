@@ -128,19 +128,18 @@ end
 # The document's shape: the keys in the note's order, the rows as
 # values, derived states from Derive.
 class JsonTest < JsonCase
-    TOP = %i[schema kind ledger goals criteria constraints facts assumptions
+    TOP = %i[schema kind ledger goals criteria constraints facts
              decisions links closed_questions pictures pieces questions refs
              noticed inbox asked status fails].freeze
     PIECE = %i[id status kept_reason until route route_text title detail
                context done_when evidence commits after for awaits scope
-               rests_on_assumptions
                problem risk plan verified_by claim irreversible step_risk
                work_risk ready hold doing ready_since unsent
                stalled touched_at settled brief criteria returns assessments
                gates report diff pictures no_picture picture_pending builds
                chosen_in obsoleted_by line].freeze
     QUESTION = %i[id title detail problem risk recommend choices items by see
-                  pictures rests_on_assumptions preparing preparing_status
+                  pictures preparing preparing_status
                   held_by asked_since line].freeze
 
     EMPTY = {
@@ -153,7 +152,7 @@ class JsonTest < JsonCase
                   date: "2026-11-19", revised: false, title: nil, short: nil,
                   context: nil, quote: "the user's words", said_in: nil,
                   done: false, done_evidence: nil }],
-        criteria: [], constraints: [], facts: [], assumptions: [],
+        criteria: [], constraints: [], facts: [],
         decisions: [], links: [],
         closed_questions: [], pictures: [], pieces: [], questions: [],
         refs: {}, noticed: [], inbox: [], asked: {},

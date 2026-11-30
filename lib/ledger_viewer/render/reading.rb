@@ -45,9 +45,7 @@ module LedgerViewer
 
             def criteria = @data.fetch("criteria")
 
-            # The assumptions (state, fact, see, for), the decisions and
-            # the links, as their objects.
-            def assumptions = @data.fetch("assumptions")
+            # The decisions and the links, as their objects.
             def decision_rows = @data.fetch("decisions")
             def links = @data.fetch("links")
 
