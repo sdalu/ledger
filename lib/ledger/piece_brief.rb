@@ -6,12 +6,12 @@ require "ledger/text/pointer"
 module Ledger
     # What a brief for one piece is built from, read from the journal and
     # nothing written: the piece, the goals it serves, the constraints,
-    # the facts that bear on it (PieceFacts), the question it builds and
+    # the facts that bear on it (PieceFacts), the questions it builds and
     # the decisions by user that led to it.
     #
     #     Ledger::PieceBrief.new(db, ledger_id, piece_row).to_h
     #     # => {piece: {...}, goals: [...], constraints: [...], facts: [...],
-    #     #     builds: {...} or nil, answers: [...]}
+    #     #     builds: [{...}], answers: [...]}
     class PieceBrief
         def initialize(db, ledger_id, piece)
             @db = db
@@ -60,11 +60,14 @@ module Ledger
             end
         end
 
-        # The question the piece builds, the decision answering it and
-        # its words; both nil while the question is open.
+        # The questions the piece builds, each with the decision answering
+        # it and its words; both nil while the question is open.
         def builds
-            question = @db[:questions].where(id: @piece[:builds_id]).first or
-                return
+            @db[:questions].where(built_by_id: @piece[:id]).order(:n)
+                           .map { built(it) }
+        end
+
+        def built(question)
             decision = answer(question)
             { question: "O#{question[:n]}",
               decision: decision && "X#{decision[:n]}",

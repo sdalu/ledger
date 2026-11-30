@@ -88,7 +88,7 @@ module Ledger
             # question, set, changed or cleared; nothing else of it.
             def relink(path, ref)
                 result = write(path) do |change|
-                    AskBy.new(change, @opts).relink(ref)
+                    AskBy.new(change, journal.db, @opts).relink(ref)
                 end
                 emit(result, path, first: ref,
                                    lines: [Render::Markdown.line(result.after,
@@ -163,13 +163,13 @@ module Ledger
 
             # -> the new question's id.
             def call(detail, opts)
-                picture = AskPicture.new(@change, @db, @opts).row
-                children = [picture, sees, by]
+                children = [AskPicture.new(@change, @db, @opts).row, sees, by]
                 replacing = Replacing.new(@change, @db, @opts, @address)
                 old = replacing.question
                 n = @change.next_id("O")
                 @change.own = "O#{n}"
-                id = @change.insert(:questions, n:, detail:, **columns, **by_id)
+                id = @change.insert(:questions, n:, detail:, **columns,
+                                                **by_id(n))
                 rows(id, opts, children)
                 replacing.call(old, n) if old
                 @change.own
@@ -178,7 +178,12 @@ module Ledger
             private
 
             def refuse(message) = raise(Refused, message)
-            def by_id = { by_id: @by }
+
+            # The `by` column of question O<n>; its piece is not held on it.
+            def by_id(n)
+                Prepares.by!(@change, @db, @by, "O#{n}") if @by
+                { by_id: @by }
+            end
 
             def columns
                 risk = @opts["risk"]&.strip

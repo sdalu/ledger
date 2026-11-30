@@ -10,6 +10,7 @@ module Ledger
         # The statuses in which a piece named by a hold has settled.
         RELEASED = %w[verified kept dropped obsolete].freeze
         NAMED = /\bP([1-9]\d*)\b/
+        ASKED = /\bO([1-9]\d*)\b/
 
         # The reason still in force on PIECE, among PIECES (the ledger's
         # rows); nil when it has none, is not planned, or has been released.
@@ -20,6 +21,11 @@ module Ledger
             named = why.scan(NAMED).flatten.map(&:to_i)
             why unless released?(named, pieces)
         end
+
+        # The n of each question the reason WHY names (O<n>): the user's
+        # answers the piece waits on. A question settles by its answer,
+        # not by a piece, so no release clears one.
+        def self.asked(why) = why.to_s.scan(ASKED).flatten.map(&:to_i)
 
         def self.released?(named, pieces)
             return false if named.empty?

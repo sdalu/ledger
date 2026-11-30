@@ -74,8 +74,8 @@ class BriefTest < CommandCase
     end
 
     def test_the_question_built_and_its_answer
-        assert_equal({ question: "O1", decision: "X1",
-                       text: "O1: the small one" }, brief[:builds])
+        assert_equal([{ question: "O1", decision: "X1",
+                        text: "O1: the small one" }], brief[:builds])
     end
 
     def test_the_decisions_by_user_behind_it

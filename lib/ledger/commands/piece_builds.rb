@@ -2,11 +2,12 @@
 
 module Ledger
     module Commands
-        # The rows a piece names beside its own: `--builds O<n>`, the open
-        # question it builds (one piece at most per question, `none`
-        # clears it), and `--status obsolete --obsoleted-by P<n>`, the
-        # piece that replaces it. Resolved inside the write, so a refusal
-        # leaves nothing written; any other status clears obsoleted_by.
+        # The rows a piece names beside its own: `--builds O<n>[,O<m>...]`,
+        # the open questions it builds (one piece at most per question,
+        # `none` clears them; the link is the question's `built_by_id`),
+        # and `--status obsolete --obsoleted-by P<n>`, the piece that
+        # replaces it. Resolved inside the write, so a refusal leaves
+        # nothing written; any other status clears obsoleted_by.
         class PieceBuilds
             QUESTION = /\AO[1-9]\d*\z/
             PIECE = /\AP[1-9]\d*\z/
@@ -20,25 +21,48 @@ module Ledger
                 @opts = opts
             end
 
-            # The columns the flags given set: builds_id, obsoleted_by_id.
+            # The columns the flags given set: obsoleted_by_id.
             def columns
                 out = {}
-                out[:builds_id] = builds if @opts.key?("builds")
                 out[:obsoleted_by_id] = obsoleted_by if @opts.key?("status")
                 out
             end
 
+            # The questions PIECE (its row id) builds, once the flag names
+            # them: the ones it built before and no longer names are
+            # released.
+            def write(piece)
+                return unless @opts.key?("builds")
+
+                named = builds(piece)
+                ids = @db[:questions].where(built_by_id: piece).select_map(:id)
+                (ids - named).each { builder(it, nil) }
+                named.each { builder(it, piece) }
+            end
+
             private
 
-            def builds
-                value = @opts["builds"].strip
-                return if value == "none"
+            def builder(question, piece)
+                @change.update(:questions, question, built_by_id: piece)
+            end
 
-                fail!("--builds takes O<n> or none, not #{value}") unless
-                    QUESTION.match?(value)
-                question = open_question(value)
-                taken!(value, question)
-                question[:id]
+            # The row ids of the open questions the flag names.
+            def builds(piece)
+                value = @opts["builds"].strip
+                return [] if value == "none"
+
+                refs(value).map do |ref|
+                    question = open_question(ref)
+                    taken!(ref, question, piece)
+                    question[:id]
+                end
+            end
+
+            def refs(value)
+                refs = value.split(/[,\s]+/).reject(&:empty?).uniq
+                return refs if refs.any? && refs.all? { QUESTION.match?(it) }
+
+                fail!("--builds takes O<n>[,O<n>...] or none, not #{value}")
             end
 
             def open_question(value)
@@ -50,13 +74,13 @@ module Ledger
 
             # One piece builds a question: another one already doing so
             # is refused, not moved.
-            def taken!(value, question)
-                others = @db[:pieces].where(builds_id: question[:id])
-                others = others.exclude(id: @old[:id]) if @old
-                n = others.get(:n) or return
+            def taken!(value, question, piece)
+                other = question[:built_by_id]
+                return if other.nil? || other == piece
 
-                fail!("#{value} is built by P#{n}: one piece builds a " \
-                      "question")
+                fail!("#{value} is built by " \
+                      "P#{@db[:pieces].where(id: other).get(:n)}: one piece " \
+                      "builds a question")
             end
 
             def obsoleted_by

@@ -15,10 +15,20 @@ module Ledger
         # awaits the user's word (`held_by`), then the pieces its pending
         # pictures name.
         def preparers(question)
-            pending = rows(:question_pictures, :question_id, question)
-                      .filter_map { it[:pending_id] }
             by = question[:by_id] unless held_by(question)
-            [by, *pending].compact.map { piece(it) }
+            [by, *pending_pieces(question)].compact.map { piece(it) }
+        end
+
+        # Every piece that prepares QUESTION, whatever it awaits: its `by`
+        # piece, then the pieces its pending pictures name.
+        def preparing(question)
+            ids = [question[:by_id], *pending_pieces(question)]
+            ids.compact.map { piece(it) }
+        end
+
+        def pending_pieces(question)
+            rows(:question_pictures, :question_id, question)
+                .filter_map { it[:pending_id] }
         end
 
         # The `by` piece of QUESTION when it is not settled and awaits

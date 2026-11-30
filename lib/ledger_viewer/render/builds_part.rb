@@ -13,27 +13,41 @@ module LedgerViewer
             end
 
             # SPEC (a SayForm::Spec) with the piece building its question
-            # while no answer is sent; SPEC itself otherwise.
+            # while no answer is sent; SPEC itself otherwise. A piece
+            # building several open questions starts with the answer to
+            # the last of them: the others' cards only say so.
             def spec(spec)
                 piece = spec.replaces.empty? && @kit.reading.builder(spec.ref)
                 return spec unless piece
 
-                spec.with(starts: piece["id"], built: html(piece))
-            end
-
-            def html(piece)
-                id = piece["id"]
-                "<div class=\"builds-part\" id=\"builds-#{id}\">" \
-                    "#{head(id, piece["title"])}#{facets(piece)}" \
-                    "#{@kit.mockups.sides(piece)}</div>"
+                others = @kit.reading.open_built(piece) - [spec.ref]
+                spec.with(starts: others.empty? ? piece["id"] : "",
+                          built: html(piece, spec.ref, others))
             end
 
             private
 
-            def head(id, title)
+            def html(piece, ref, others)
+                id = piece["id"]
+                name = piece["builds"].one? ? id : "#{id}-#{ref}"
+                "<div class=\"builds-part\" id=\"builds-#{name}\">" \
+                    "#{head(id, piece["title"], others)}#{facets(piece)}" \
+                    "#{@kit.mockups.sides(piece)}</div>"
+            end
+
+            def head(id, title, others)
+                again = once(others)
                 "<p class=\"builds-head\">Then starts <a class=\"id-link\" " \
                     "href=\"#piece-#{id}\">#{@scope.chip(id)}</a> " \
-                    "#{@scope.inline(title)}</p>"
+                    "#{@scope.inline(title)}#{again}</p>"
+            end
+
+            # " once O2 is answered too", "" when nothing else is open.
+            def once(others)
+                return "" if others.empty?
+
+                " once #{others.join(", ")} #{others.one? ? "is" : "are"} " \
+                    "answered too"
             end
 
             def facets(piece)

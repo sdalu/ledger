@@ -11,11 +11,15 @@ module Ledger
             private
 
             def built!(piece, given)
-                return unless piece[:builds_id] && start?(given)
+                return unless start?(given)
 
-                n = journal.db[:questions].where(id: piece[:builds_id],
-                                                 closed_at: nil).get(:n)
-                refuse("P#{piece[:n]} builds O#{n}: answer O#{n} first") if n
+                open = journal.db[:questions]
+                              .where(built_by_id: piece[:id], closed_at: nil)
+                              .order(:n).select_map(:n)
+                return if open.empty?
+
+                refs = open.map { "O#{it}" }.join(", ")
+                refuse("P#{piece[:n]} builds #{refs}: answer #{refs} first")
             end
 
             def start?(given)

@@ -21,11 +21,23 @@ class BuildsCase < PieceCase
         add(*WAITS, "--builds", "O1", "--plan", "go left")
     end
 
+    # A second question, its options not the first's.
+    def ask_second
+        ok("ask", BETA, "Which side?", "--title", "Which side", "--problem",
+           "two sides", "--risk", "2/10 — a detour", "--choices",
+           "C = up; slow | D = down; slow", "--recommend", "C, shorter",
+           "--no-picture", "a choice of words")
+    end
+
     def json(id) = document["pieces"].find { it["id"] == id }
 
     def document = JSON.parse(ok("show", BETA, "--json"))
 
-    def question_id = db[:questions].where(ledger_id: @beta, n: 1).get(:id)
+    def built_by(n = 1)
+        db[:questions].where(ledger_id: @beta, n:).get(:built_by_id)
+    end
+
+    def names(list) = list.map { it["question"] }
 end
 
 # `piece --builds O<n>`: the question a piece builds, one piece a
@@ -33,16 +45,61 @@ end
 # decision that answered it.
 class BuildsTest < BuildsCase
     def test_builds_is_stored_and_shown_in_json
-        assert_equal question_id, row(2)[:builds_id]
-        assert_equal({ "question" => "O1", "decision" => nil, "text" => nil },
-                     json("P2")["builds"])
-        assert_nil json("P1")["builds"]
+        assert_equal row(2)[:id], built_by
+        assert_equal([{ "question" => "O1", "decision" => nil,
+                        "text" => nil }], json("P2")["builds"])
+        assert_empty json("P1")["builds"]
     end
 
     def test_none_clears_it
         ok("piece", BETA, "P2", "--builds", "none")
 
-        assert_nil row(2)[:builds_id]
+        assert_nil built_by
+        assert_empty json("P2")["builds"]
+    end
+
+    def test_a_piece_builds_several_questions
+        ask_second
+        ok("piece", BETA, "P2", "--builds", "O1,O2")
+
+        assert_equal [row(2)[:id]] * 2, [built_by(1), built_by(2)]
+        assert_equal %w[O1 O2], names(json("P2")["builds"])
+    end
+
+    def test_the_brief_lists_them
+        ask_second
+        ok("piece", BETA, "P2", "--builds", "O1,O2")
+
+        assert_equal %w[O1 O2],
+                     names(JSON.parse(ok("brief", BETA, "P2"))["builds"])
+    end
+
+    def test_a_list_replaces_what_the_piece_built
+        ask_second
+        ok("piece", BETA, "P2", "--builds", "O1,O2")
+        ok("piece", BETA, "P2", "--builds", "O2")
+
+        assert_nil built_by(1)
+        assert_equal row(2)[:id], built_by(2)
+    end
+
+    def test_a_list_names_no_question_twice_taken_or_misshapen
+        ask_second
+        refused("P1", "--builds", "O2,O1",
+                "O1 is built by P2: one piece builds a question")
+        assert_nil built_by(2)
+        refused("P1", "--builds", "O2,X1",
+                "--builds takes O<n>[,O<n>...] or none, not O2,X1")
+    end
+
+    def test_the_start_waits_for_every_question_it_builds
+        ask_second
+        ok("piece", BETA, "P2", "--builds", "O1,O2")
+        ok("answer", BETA, "O1", "--decision", "A, left")
+        assert_refused("word", BETA, "P2", "--word", "start",
+                       "P2 builds O2: answer O2 first")
+        ok("answer", BETA, "O2", "--decision", "B")
+        ok("word", BETA, "P2", "--word", "start")
     end
 
     def test_one_piece_builds_a_question
@@ -53,7 +110,8 @@ class BuildsTest < BuildsCase
 
     def test_an_answered_unknown_or_misshapen_question_is_refused
         refused("P1", "--builds", "O9", "no O9 under Open")
-        refused("P1", "--builds", "X1", "--builds takes O<n> or none, not X1")
+        refused("P1", "--builds", "X1",
+                "--builds takes O<n>[,O<n>...] or none, not X1")
         ok("answer", BETA, "O1", "--decision", "A")
         ok("ask", BETA, *QUESTION)
         ok("answer", BETA, "O2", "--decision", "B")
@@ -67,8 +125,8 @@ class BuildsTest < BuildsCase
         ok("answer", BETA, "O1", "--decision", "A, left")
         ok("word", BETA, "P2", "--word", "start")
 
-        assert_equal({ "question" => "O1", "decision" => "X1",
-                       "text" => "O1: A, left" }, json("P2")["builds"])
+        assert_equal([{ "question" => "O1", "decision" => "X1",
+                        "text" => "O1: A, left" }], json("P2")["builds"])
     end
 end
 

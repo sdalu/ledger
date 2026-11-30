@@ -107,8 +107,8 @@ end
 class ChecksRunnerTest < CheckCase
     ALWAYS = %w[goal-titled goal-revision criteria open-choices
                 open-described open-picker self-routed links question-loop
-                pieces-awaits pictures pictures-fresh pictures-options titles
-                details codes pieces-order
+                prepares-waits pieces-awaits pictures pictures-fresh
+                pictures-options titles details codes pieces-order
                 criteria-pieces case-rated verified-by].freeze
     FINAL = %w[final-pieces final-deferred final-awaits
                final-criteria final-commits].freeze
@@ -142,11 +142,11 @@ class ChecksRunnerTest < CheckCase
         criteria-pieces details final-awaits final-commits final-criteria
         final-deferred final-pieces goal-revision goal-titled links open-choices
         open-described open-picker pictures pictures-fresh pictures-options
-        pieces-awaits pieces-order question-loop self-routed titles
-        verified-by
+        pieces-awaits pieces-order prepares-waits question-loop self-routed
+        titles verified-by
     ].freeze
     HINT_DIGEST =
-        "1ecb15b9979bff9c9d8a6ec59fc2cb84a5926ebacee50cff2e7c58db206df999"
+        "ef7ca8eff3653f96c24e879ecd1ad22a9ba136aaaf75331372a06b405d70e1e9"
 
     def test_the_hints_cover_exactly_the_rules_runner_defines
         hints = Ledger::Checks::HINTS

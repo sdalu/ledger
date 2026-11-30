@@ -11,6 +11,7 @@ require "ledger/checks/loops"
 require "ledger/checks/open"
 require "ledger/checks/option_pictures"
 require "ledger/checks/pieces"
+require "ledger/checks/prepares_waits"
 require "ledger/checks/sides"
 
 module Ledger
@@ -80,6 +81,7 @@ module Ledger
             rule("self-routed", Pieces.method(:self_routed)),
             rule("links", Links.method(:problems)),
             rule("question-loop", Loops.method(:problems)),
+            rule("prepares-waits", PreparesWaits.method(:problems)),
             rule("pieces-awaits", Awaits.method(:problems)),
             rule("pictures", Sides.method(:problems),
                  prefix: "no before/after: "),

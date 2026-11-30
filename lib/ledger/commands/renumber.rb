@@ -13,6 +13,7 @@ module Ledger
             # condition on its row id].
             REFERENCES = {
                 "P" => [%i[piece_links after_id], %i[questions by_id],
+                        %i[questions built_by_id],
                         %i[facts until_piece_id], %i[noticed until_piece_id],
                         %i[question_sees piece_id],
                         %i[question_pictures pending_id]],

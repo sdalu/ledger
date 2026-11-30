@@ -35,8 +35,8 @@ module Ledger
         # redrawn (the next `mockup --piece` clears it, as does ''),
         # `--picture-holds WHY` that the picture still shows it after a
         # change, as of this write, `--no-commit WHY` that its work is
-        # deliberately left uncommitted ('' clears it); `--builds O<n>`
-        # that it builds an open question, `--status obsolete
+        # deliberately left uncommitted ('' clears it); `--builds
+        # O<n>[,O<n>...]` that it builds open questions, `--status obsolete
         # --obsoleted-by P<n>` that another piece replaces it
         # (PieceBuilds); `--commits SHA[,SHA...]` appends the commits
         # that landed it, `--uncommits SHA[,SHA...]` takes some off
@@ -92,7 +92,8 @@ module Ledger
                                      "'' clears it",
                 "picture-holds" => "why its picture still shows it after " \
                                    "a change; '' clears it",
-                "builds" => "O<n>, the open question it builds; none clears",
+                "builds" => "O<n>[,O<n>...], the open questions it " \
+                            "builds; none clears",
                 "obsoleted-by" => "P<n>, the piece that replaces it, with " \
                                   "--status obsolete",
                 "commits" => "SHA[,SHA...], 7-40 hex digits, appended to " \
@@ -243,8 +244,12 @@ module Ledger
                 columns = row.columns(at: @change.at)
                 builds = PieceBuilds.new(@change, @db, old, @opts)
                 columns.merge!(builds.columns)
-                return update(old, columns) if old
+                id = old ? update(old, columns) : insert(columns)
+                builds.write(id)
+                id
+            end
 
+            def insert(columns)
                 n = @change.next_id("P")
                 @change.own = "P#{n}"
                 @change.insert(:pieces, n:, **columns)
@@ -287,7 +292,7 @@ module Ledger
             # `--by`, the commits of `--commits` and `--uncommits`, the gate
             # of `--gate`, the report of `--report`; -> the commits added.
             def beside(id)
-                PieceHold.new(@change, @opts).check
+                PieceHold.new(@change, @db, @opts).check(id)
                 PieceBy.new(@change, @db, @opts).link(id)
                 commits = PieceCommits.new(@change, @db, @opts).write(id)
                 PieceGates.new(@change, @db, @opts).record(id)

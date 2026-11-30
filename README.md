@@ -205,8 +205,15 @@ answers too,
 `check`'s `open-picker`; `--replaces` closes O<n> in the same write, a
 Decision `by me`; `--dry-run` also prints the card's picker; `ask PATH
 O<n> --by P<n>|none` sets, changes or clears the `--by` link of an open
-question, and `check`'s `question-loop` fails a question asked by a piece
-that awaits the user's word, which the write refuses to create); `answer
+question (`--no-picture WHY` beside it, in the same call, says why it
+needs none and drops a picture a piece still owed it), `check`'s
+`question-loop` fails a question asked by a piece that awaits the user's
+word, which the write refuses to create, and `prepares-waits` one asked
+by a piece (or whose pending picture is drawn by one) held on that very
+question, a hold naming `O<n>`: both refused at the write, `ask --by`
+and `piece --hold` pointing to `piece PATH P<n> --builds O<n>` and `ask
+PATH O<n> --by none`, the piece building the question instead of
+preparing it); `answer
 PATH O<n> --decision TEXT [--date D] [--replaces X<n>] [--take N<n>…]` files the answer as a Decision
 `by user`, prefixed `O<n>:`, closes the question and takes the viewer
 entries, in one write; `word PATH P<n> --word W [--date D] [--take N<n>…]` files
@@ -353,20 +360,23 @@ any other status stays as it is, `P<n> is verified; the hand-back
 changes nothing`, exit 0, so the ledger shows back, never further,
 until the orchestrator verifies it; `--handback` with another status
 or another flag is refused, exit 2. A piece built from the answer to a
-question names it: `piece PATH P<n> --builds O<m>` (an open question,
-one piece a question, `--builds none` clears it); its start is refused
-while O<m> is open (`answer O<m> first`), and the viewer draws it on
+question names it: `piece PATH P<n> --builds O<m>[,O<k>...]` (open
+questions, one piece a question, the list replacing what the piece
+built, `--builds none` clears it); its start is refused
+while any of them is open (`answer O<m> first`), and the viewer draws it on
 the question's card, under the picker, its plan, risk and pictures
 there and one button, `Answer and start P<n>`, which sends the answer
 and, once it is accepted, the start (a start that fails then leaves the
 card saying `Answered; the start of P<n> was not sent: REASON` with a
 `Start P<n>` button that sends the start alone); the piece has no card
-of its own while the question is open. The piece it replaces goes `piece PATH
+of its own while a question it builds is open; one building several is
+drawn on each open one's card, the button `Answer and start P<n>` only on
+the last of them still open. The piece it replaces goes `piece PATH
 P<k> --status obsolete --obsoleted-by P<n>` (refused on a piece out,
 or when P<n> is obsolete or dropped): terminal like dropped, its line
 ending its head with `— obsoleted by P<n>`, out of the live counts and
 of `check --final`, in the viewer's record with its successor's chip in its head
-and on its ties line. `show --json` gives each piece `builds` (`{question, decision,
+and on its ties line. `show --json` gives each piece `builds` (a list of `{question, decision,
 text}`, the last two null while open) and `obsoleted_by`. `undo PATH` puts back the last event that changed the
 ledger's items, in an event of its own, one level, refused once a row
 changed since; the inbox's takes are never undone. `restore PATH --to

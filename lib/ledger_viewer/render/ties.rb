@@ -8,7 +8,7 @@ module LedgerViewer
         # it waits for (each with its state, the line opening with
         # 'ready —' on a planned piece whose waits are all settled), those
         # that wait on it, those it obsoletes, its successor and the
-        # question it builds, each part left out when empty and each item
+        # questions it builds, each part left out when empty and each item
         # an id chip linking to where the page draws it.
         class Ties
             def initialize(scope, reading)
@@ -22,9 +22,12 @@ module LedgerViewer
                          ["needed by", chips(naming(id, "after"))],
                          ["obsoletes", chips(naming(id, "obsoleted_by"))],
                          ["obsoleted by", successor(piece)],
-                         ["builds", builds(piece["builds"])]]
+                         ["builds", built(piece)]]
                 line(parts.reject { it.last.empty? }, ready?(piece))
             end
+
+            # The chips of the questions PIECE builds, "" when none.
+            def built(piece) = piece["builds"].map { builds(it) }.join(" ")
 
             # The chip of a piece's successor, "" when it has none.
             def successor(piece) = chips([piece["obsoleted_by"]].compact)
@@ -83,13 +86,13 @@ module LedgerViewer
                 end.join(" ")
             end
 
-            # Where the page draws PIECE: on its question's card while it
-            # builds an open question, on its word card while it is owed
-            # a word, in its own card or row otherwise.
+            # Where the page draws PIECE: on the card of the first open
+            # question it builds, on its word card while it is owed a
+            # word, in its own card or row otherwise.
             def href(piece)
                 id = piece["id"]
-                open = @reading.builder(piece.dig("builds", "question"))
-                return "#q-#{piece.dig("builds", "question")}" if open
+                open = @reading.open_built(piece).first
+                return "#q-#{open}" if open
                 return "#p-#{id}" if owed.include?(id)
 
                 "#piece-#{id}"
@@ -100,8 +103,6 @@ module LedgerViewer
             # The question's card while it is open; once answered, the
             # decision's row in the record, the decision's text on hover.
             def builds(builds)
-                return "" unless builds
-
                 id = builds["question"]
                 question = @reading.questions.find { it["id"] == id }
                 return answered(id, builds) unless question

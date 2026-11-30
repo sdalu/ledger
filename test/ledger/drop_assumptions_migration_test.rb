@@ -23,7 +23,7 @@ class DropAssumptionsMigrationTest < Minitest::Test
         @copy = File.join(@dir, "copy.db")
         FileUtils.cp(@original, @copy)
         @db = connect(@copy)
-        migrate(@db)
+        migrate(@db, 27)
     end
 
     def teardown

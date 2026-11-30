@@ -56,7 +56,7 @@ module Ledger
 
         def asked
             ids = @db[:questions].where(ledger_id: @ledger_id)
-                                 .where(Sequel.|({ id: @piece[:builds_id] },
+                                 .where(Sequel.|({ built_by_id: @piece[:id] },
                                                  { by_id: @piece[:id] }))
                                  .select(:id)
             @db[:question_sees].where(question_id: ids).exclude(fact_id: nil)

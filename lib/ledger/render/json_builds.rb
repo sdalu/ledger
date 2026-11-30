@@ -3,30 +3,40 @@
 module Ledger
     module Render
         class Json
-            # What a piece names beside itself: `builds`, the question it
-            # builds (piece --builds) with the decision that answered it
-            # and that decision's text, both null while it is open;
-            # `chosen_in`, the question whose answer led to the piece (the
-            # one it builds, else the one a decision with a led_to edge to
-            # it answered) with its title; and `obsoleted_by`, the piece
+            # What a piece names beside itself: `builds`, the questions it
+            # builds (piece --builds), by id, each with the decision that
+            # answered it and that decision's text, both null while it is
+            # open; `chosen_in`, the question whose answer led to the
+            # piece (the first one it builds that is answered, else the
+            # one a decision with a led_to edge to it answered) with its
+            # title; and `obsoleted_by`, the piece
             # that replaces it.
             class Builds
                 def initialize(snapshot)
-                    @questions = snapshot.questions.to_h { [it[:id], it] }
-                    @pieces = snapshot.pieces.to_h { [it[:id], it[:n]] }
-                    @decisions = snapshot.decisions.to_h { [it[:id], it] }
+                    @questions = by_id(snapshot.questions)
+                    @pieces = by_id(snapshot.pieces)
+                    @decisions = by_id(snapshot.decisions)
+                    @built = built_by(snapshot.questions)
                     @answers = edges(snapshot.links) { answer?(it) }
                     @led = edges(snapshot.links) { led?(it) }
                 end
 
                 def call(piece)
                     by = piece[:obsoleted_by_id]
-                    { builds: builds(piece[:builds_id]),
+                    { builds: built(piece).map { builds(it[:id]) },
                       chosen_in: chosen_in(piece),
-                      obsoleted_by: by && "P#{@pieces.fetch(by)}" }
+                      obsoleted_by: by && "P#{@pieces.fetch(by)[:n]}" }
                 end
 
                 private
+
+                def by_id(rows) = rows.to_h { [it[:id], it] }
+
+                # {piece row id => [the questions it builds, in order]}.
+                def built_by(questions)
+                    questions.select { it[:built_by_id] }.sort_by { it[:n] }
+                             .group_by { it[:built_by_id] }
+                end
 
                 # {to_row => from_row} of the LINKS the block selects.
                 def edges(links, &)
@@ -46,8 +56,8 @@ module Ledger
                 # whose answer led to PIECE; nil when none did (a question
                 # still open led nowhere).
                 def chosen_in(piece)
-                    built = piece[:builds_id]
-                    id = (built if @answers.key?(built)) ||
+                    built = built(piece).find { @answers.key?(it[:id]) }
+                    id = built&.fetch(:id) ||
                          @answers.key(@led[piece[:id]]) or return
 
                     question = @questions.fetch(id)
@@ -56,9 +66,10 @@ module Ledger
                       decision: "X#{decision[:n]}" }
                 end
 
-                def builds(id)
-                    return unless id
+                # The questions PIECE builds, in order.
+                def built(piece) = @built.fetch(piece[:id], [])
 
+                def builds(id)
                     decision = @decisions[@answers[id]]
                     { question: "O#{@questions.fetch(id)[:n]}",
                       decision: decision && "X#{decision[:n]}",

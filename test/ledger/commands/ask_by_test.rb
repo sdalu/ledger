@@ -55,9 +55,36 @@ class AskByTest < AskCase
         ask("--no-picture", "x")
         assert_refused("ask", BETA, "O1", "O1 is changed by --by")
         assert_refused("ask", BETA, "O1", "--by", "none", "--title", "T",
-                       "takes only --by")
+                       "takes only --by and --no-picture, not --title")
         assert_refused("ask", BETA, "O9", "--by", "none", "not this ledger's")
         assert_refused("ask", BETA, *QUESTION, "--no-picture", "x", "--by",
                        "none", "clears an existing question")
+    end
+end
+
+# `ask PATH O<n> --by none --no-picture WHY`: the link cleared and the
+# picture's why given in one call.
+class AskByNoPictureTest < AskCase
+    def setup
+        super
+        ok("piece", BETA, "new", "--title", "Draw the mockup", "--route",
+           "haiku, effort: low")
+        ask("--pending", "P1", "--by", "P1")
+    end
+
+    def test_by_none_and_no_picture_in_one_call
+        ok("ask", BETA, "O1", "--by", "none", "--no-picture", "words alone")
+
+        assert_nil question[:by_id]
+        assert_equal "words alone", question[:no_picture]
+        assert_equal 0, db[:question_pictures].count
+    end
+
+    def test_the_why_is_not_empty_and_no_other_flag_is_taken
+        assert_refused("ask", BETA, "O1", "--by", "none", "--no-picture", " ",
+                       "--no-picture says why")
+        assert_refused("ask", BETA, "O1", "--by", "none", "--title", "T",
+                       "takes only --by and --no-picture, not --title")
+        refute_nil question[:by_id]
     end
 end
