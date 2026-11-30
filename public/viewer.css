@@ -865,6 +865,10 @@
     & .diff-path { margin: var(--space-xs) 0 0; }
     & .diff-name { overflow-wrap: anywhere; }
     & details > summary { min-block-size: 1.5rem; cursor: pointer; }
+    & .diff-tools { margin: var(--space-xs) 0 0; }
+    & .diff-toggle { min-block-size: 1.5rem; }
+    /* an opened file stays inside the card: its own scroll, both ways */
+    & details.diff-file[open] .diff-text { max-block-size: 60vh; overflow: auto; }
     & .diff-text {
       margin: var(--space-xs) 0 0;
       padding: var(--space-xs) 0;

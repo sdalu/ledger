@@ -1196,10 +1196,18 @@ captured for it (`piece --diff`), drawn from the journal: the viewer
 never runs git. Up to 60 changed lines (added plus removed) it is drawn
 inline, one coloured row per line (added in the done colour, removed in
 the failure colour, monospace, never wrapped, scrolling sideways on its
-own); past that, a summary lists each file with its `+`/`-` counts and,
+own), the header lines of each file's diff (`diff --git`, `index`, `---`,
+`+++`, mode, similarity and rename lines) dropped and the `@@` hunk lines
+kept; past that, a summary lists each file with its `+`/`-` counts and,
 when the piece's scope text names the file's path, the part of it that
-does, each file a closed fold holding its diff. A binary file says
-`binary`. A cut diff says so. Its head names the checkout path and the
+does, each file a closed fold holding its diff, an opened fold at most 60vh
+tall with its own scroll, both ways, inside the card, and an "Open all"
+button at the head of the summary (it reads "Close all" once every fold is
+open) that opens or closes every file fold of that diff. A binary file says
+`binary`. When two or more pieces on the page hold the same tree (the
+diff's `tree`), the first card in page order draws the diff and each later
+one says "Same staged tree as P<n>", P<n> linking to that card, with its own
+gate-stamp line if any; the record is not changed. A cut diff says so. Its head names the checkout path and the
 branch the capture read (stored with it). A piece awaiting its commit
 word with no diff held draws the section anyway, saying why: nothing
 was captured, or no git working tree at the ledger's place (the viewer

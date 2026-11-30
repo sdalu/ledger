@@ -1,49 +1,12 @@
 # frozen_string_literal: true
 
-require "open3"
-
 require "test_helper"
-require_relative "support/ledger_fixture"
+require_relative "support/staged_card"
 
 # A piece awaiting its commit word draws the staged diff the journal holds
 # for it: a few lines inline, else a summary with one closed fold per file.
 class CommitDiffCardTest < ViewerTest
-    include LedgerFixture
-
-    PIECE = ["new", "--title", "Fix the reorder", "--route",
-             "sonnet, effort: low", "--status", "verified",
-             "--verified-by", "me", "--evidence", "suite green",
-             "--problem", "the fix is not committed",
-             "--risk", "2/10 — the fix waits", "--no-picture", "wording",
-             "--awaits", "commit", "--scope",
-             "commit = fix the order in a.txt; docs in b.txt"].freeze
-
-    def setup
-        super
-        @repo = File.join(@dir, "gamma")
-        FileUtils.mkdir_p(File.dirname(@ledger))
-        # made before the repository, so it starts with no diff: with one,
-        # an empty index would refuse the commit word
-        ledger("piece", *PIECE)
-        git("init", "-q")
-        git("config", "user.name", "t")
-        git("config", "user.email", "t@example.invalid")
-    end
-
-    def git(*) = Open3.capture2e("git", "-C", @repo, *)
-
-    def stage(name, text)
-        File.binwrite(File.join(@repo, name), text)
-        git("add", name)
-    end
-
-    def card
-        sign_in
-        https "/l/#{@lid}"
-        last_response.body[%r{<li[^>]* id="p-P1".*?</section>}m]
-    end
-
-    def awaiting = ledger("piece", "P1", "--diff")
+    include StagedCard
 
     def test_a_small_diff_is_drawn_inline_coloured_by_line
         stage("a.txt", "one\ntwo\n")

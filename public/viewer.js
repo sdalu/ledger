@@ -1989,6 +1989,25 @@
     const fold = e.key === 'Escape' && e.target.closest?.('.give-all-fold[open]');
     if (fold) { e.preventDefault(); closeGroup(fold); }
   });
+  // a summary diff's Open all / Close all: every file fold of that diff,
+  // the label saying what the next press does
+  const diffFolds = box => [...box.querySelectorAll('details.diff-file')];
+  const diffLabel = box => {
+    const b = box.querySelector('.diff-toggle');
+    if (b) b.textContent = diffFolds(box).every(d => d.open) ? 'Close all' : 'Open all';
+  };
+  document.addEventListener('click', e => {
+    const b = e.target.closest?.('.diff-toggle');
+    if (!b) return;
+    const box = b.closest('.commit-diff');
+    const open = !diffFolds(box).every(d => d.open);
+    for (const d of diffFolds(box)) d.open = open;
+    diffLabel(box);
+  });
+  document.addEventListener('toggle', e => {
+    const box = e.target.matches?.('details.diff-file') && e.target.closest('.commit-diff');
+    if (box) diffLabel(box);
+  }, true);
   const choose = () => { local.set(VIEW_KEY, JSON.stringify(view)); arrange(); };
   document.addEventListener('change', e => {
     const input = e.target.closest?.('.waiting-view input');

@@ -3,6 +3,7 @@
 require_relative "builds_fixture"
 require_relative "choices_fixture"
 require_relative "closed_fixture"
+require_relative "diff_fixture"
 require_relative "gates_fixture"
 require_relative "groups_fixture"
 require_relative "live_fixture"
@@ -37,6 +38,7 @@ module BrowserRun
                ["meters", MetersFixture, "meters.cjs"],
                ["gates", GatesFixture, "gates.cjs"],
                ["closed", ClosedFixture, "closed.cjs"],
+               ["diff", DiffFixture, "commit_diff.cjs"],
                ["queue", RiskFixture, "index_risk.cjs"],
                ["risk", RiskFixture, "risk.cjs"],
                ["pairs", PairsFixture, "pairs.cjs"],

@@ -3,8 +3,10 @@
 require_relative "diff_files"
 require_relative "diff_origin"
 require_relative "diff_rows"
+require_relative "diff_scope"
 require_relative "no_diff"
 require_relative "reading"
+require_relative "same_tree"
 require_relative "text"
 
 module LedgerViewer
@@ -18,8 +20,11 @@ module LedgerViewer
         # awaits it with no diff held draws the section anyway, saying
         # why none is. `committed` draws the same diff on the record row
         # of a piece whose commits landed, labelled with their ids.
+        # Pieces that hold the same tree draw it once: the first card
+        # drawn keeps the diff, each later one says which card has it.
         class CommitDiff
             include DiffRows
+            include DiffScope
 
             # The most lines (added + removed) drawn inline.
             THRESHOLD = 60
@@ -29,6 +34,7 @@ module LedgerViewer
             def initialize(scope, place = nil)
                 @scope = scope
                 @place = place
+                @drawn = {}
             end
 
             def html(piece)
@@ -36,7 +42,13 @@ module LedgerViewer
 
                 diff = piece["diff"] or return NoDiff.html(@place)
 
-                draw(piece, diff, "Staged diff:", "Staged diff", stale(diff))
+                first = @drawn[diff["tree"]]
+                stale = stale(diff)
+                return SameTree.html(first, stale) if first &&
+                                                      first != piece["id"]
+
+                @drawn[diff["tree"]] = piece["id"]
+                draw(piece, diff, "Staged diff:", "Staged diff", stale)
             end
 
             # The diff of a piece whose commits landed. The gate stamp
@@ -112,7 +124,7 @@ module LedgerViewer
 
             def summary(files, piece)
                 items = files.map { fold(it, piece) }.join
-                %(<ul class="diff-files">#{items}</ul>)
+                %(#{tools}<ul class="diff-files">#{items}</ul>)
             end
 
             def fold(file, piece)
@@ -133,25 +145,6 @@ module LedgerViewer
                 list = Array(file)
                 %(<span class="add">+#{list.sum(&:added)}</span> ) +
                     %(<span class="del">&minus;#{list.sum(&:removed)}</span>)
-            end
-
-            # The span saying what the piece's scope says of the file;
-            # "" when no part of it names the path.
-            def what(file, piece)
-                said = said(file, piece)
-                return "" if said.empty?
-
-                %(<span class="diff-what">#{Text.escape(said)}</span>)
-            end
-
-            # The part of the scope text that names the file's path.
-            def said(file, piece)
-                piece.fetch("scope", []).each do |row|
-                    part = row["text"].to_s.split(/[;\n]|\.\s/)
-                                      .find { it.include?(file.path) }
-                    return Text.strip(part) if part
-                end
-                ""
             end
         end
     end
