@@ -1058,6 +1058,18 @@
     & .tie-ready { font-weight: 600; color: var(--ok); }
     & .tag { margin: 0; }
   }
+  /* what opens a piece's card: its context in plain words, then what it
+     serves, one line per criterion, wrapping at any width */
+  :is(.context, .serves) {
+    margin-block: var(--space-xs) 0;
+    font-size: var(--text-s);
+    overflow-wrap: anywhere;
+    max-inline-size: 70ch;
+    & .lead-label { font-weight: 600; color: var(--muted); }
+    & .serve { display: block; margin-block: 0.125rem 0; }
+    & a.id-link { text-decoration: none; }
+  }
+  .serves { display: grid; grid-template-columns: auto 1fr; gap: 0 var(--space-xs); }
   .succ { display: inline-flex; align-items: baseline; gap: var(--space-xs); color: var(--muted); }
   .succ .tag { margin: 0; }
   .raid-state {

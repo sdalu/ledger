@@ -358,6 +358,7 @@ module Ledger
                     { status: piece[:status], kept_reason: piece[:kept_reason],
                       until: piece[:until], **Route.call(piece),
                       title: piece[:title], detail: piece[:detail],
+                      context: piece[:context],
                       done_when: piece[:done_when], evidence: piece[:evidence],
                       commits: @derive.commits(piece) }
                 end

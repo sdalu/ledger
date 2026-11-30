@@ -8,8 +8,9 @@ module Ledger
     module Render
         # A piece as its line in the Markdown: `- P7 [status] route —
         # title: detail`, an obsolete one's `— obsoleted by P<n>`, then
-        # the fields in the order `piece` writes them (a bare `—
-        # irreversible` after its awaits), then those of PieceTail.
+        # the fields in the order `piece` writes them, `— context: TEXT`
+        # first (a bare `— irreversible` after its awaits), then those of
+        # PieceTail.
         class PieceLine
             def initialize(snapshot, refs)
                 @refs = refs
@@ -68,7 +69,7 @@ module Ledger
 
             # A true value is a bare name: `— irreversible`.
             def first_fields(piece)
-                [["until", piece[:until]],
+                [["context", piece[:context]], ["until", piece[:until]],
                  ["problem", piece[:problem]], ["risk", piece[:risk]],
                  ["plan", piece[:plan]], ["scope", scope(piece)],
                  ["done when", piece[:done_when]], *links(piece),

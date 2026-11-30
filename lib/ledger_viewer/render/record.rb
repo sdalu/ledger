@@ -26,8 +26,7 @@ module LedgerViewer
                 @scope = kit.scope
                 @reading = kit.reading
                 @lid = kit.lid
-                @raid = kit.raid
-                @ties = kit.ties
+                @kit = kit
                 @mockups = kit.mockups
                 @raid_fold = RaidFold.new(kit)
                 @entry = Entry.new(@scope)
@@ -130,14 +129,15 @@ module LedgerViewer
                             anchor: "piece-#{piece["id"]}",
                             why: Running.html(piece) +
                                  Why.icon(@lid, piece["id"]),
-                            by: @ties.successor(piece),
-                            fold: fold_of(piece), **Links.fields(piece))
+                            by: @kit.ties.successor(piece),
+                            fold: fold_of(piece), lead: @kit.lead.piece(piece),
+                            **Links.fields(piece))
             end
 
             # What a settled row folds: its ties, RAID line, mockups and
             # the diff its commits landed.
             def fold_of(piece)
-                @ties.piece(piece) + @raid.piece(piece) +
+                @kit.ties.piece(piece) + @kit.raid.piece(piece) +
                     @mockups.settled(piece) + @diff.committed(piece)
             end
         end

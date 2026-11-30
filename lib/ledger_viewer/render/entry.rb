@@ -12,17 +12,19 @@ module LedgerViewer
         # `run` the icon of a piece being worked on (Running), after a
         # card's status, and `why` the icon to the links page, after the
         # id tag, and `by` the chip of an obsolete piece's successor,
-        # before it.
+        # before it, and `lead` what opens a piece's card (Lead): under
+        # a card's head, before its facets.
         class Entry
             Spec = Data.define(
                 :cls, :tag, :text, :meta, :evidence, :done, :card, :anchor,
                 :extra, :tag_tip, :detail, :state, :kase, :fold, :why, :by,
-                :run
+                :run, :lead
             )
             BLANK = Spec.new(
                 cls: "", tag: "", text: "", meta: "", evidence: "", done: "",
                 card: false, anchor: "", extra: "", tag_tip: "", detail: "",
-                state: "", kase: "", fold: "", why: "", by: "", run: ""
+                state: "", kase: "", fold: "", why: "", by: "", run: "",
+                lead: ""
             )
 
             def initialize(scope) = @scope = scope
@@ -33,8 +35,8 @@ module LedgerViewer
                     "ledger/entry",
                     { cls: spec.cls, card: spec.card, text: spec.text,
                       anchor: anchor(spec), tags: heads(spec),
-                      extra: spec.extra, kase: spec.kase,
-                      detail: detail(spec), rest: rest(spec) }
+                      extra: spec.extra, kase: under(spec),
+                      detail: detail(spec), rest: rest(spec, plain: true) }
                 )
             end
 
@@ -43,10 +45,13 @@ module LedgerViewer
             # that opens into its card).
             def body(**fields)
                 spec = BLANK.with(**fields)
-                "#{spec.kase}#{detail(spec)}#{rest(spec)}"
+                "#{under(spec)}#{detail(spec)}#{rest(spec)}"
             end
 
             private
+
+            # The lead, then the facets.
+            def under(spec) = "#{spec.lead}#{spec.kase}"
 
             def anchor(spec)
                 spec.anchor.empty? ? "" : %( id="#{spec.anchor}")
@@ -105,15 +110,17 @@ module LedgerViewer
                 return "" if spec.detail.empty?
 
                 para = %(<p class="detail">#{@scope.inline(spec.detail)}</p>)
-                return para if spec.kase.empty?
+                return para if under(spec).empty?
 
-                "<details class=\"covers\"><summary>What it covers</summary>" \
+                "<details class=\"covers\"><summary>Technical scope</summary>" \
                     "#{para}</details>"
             end
 
-            # The meta, the fold, then what is done when and the evidence.
-            def rest(spec)
-                [div("meta", "", spec.meta), spec.fold,
+            # The meta, the fold, then what is done when and the evidence;
+            # a plain row, which has no facets, opens with the lead.
+            def rest(spec, plain: false)
+                [(spec.lead if plain && !spec.card), div("meta", "", spec.meta),
+                 spec.fold,
                  div("evidence", "done when: ", spec.done),
                  div("evidence", "evidence: ", spec.evidence)].join
             end

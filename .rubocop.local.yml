@@ -21,3 +21,12 @@ Metrics/BlockLength:
 Metrics/ModuleLength:
   Exclude:
     - "rakelib/*.rake"
+    - "lib/ledger/commands/piece.rb"
+
+# The piece command's class and its flag module are tables too: one help
+# row and one PROSE entry per flag, so each new piece field grows them by
+# a line or two. Splitting them by count would scatter one command's
+# flags across files.
+Metrics/ClassLength:
+  Exclude:
+    - "lib/ledger/commands/piece.rb"

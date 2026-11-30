@@ -19,8 +19,9 @@ require "ledger/text/title"
 
 module Ledger
     module Commands
-        # `piece PATH new|P<n> [--status --route --title --what --done-when
-        # --evidence --after --for --problem --risk --plan --scope --awaits
+        # `piece PATH new|P<n> [--status --route --title --what --context
+        # --done-when --evidence --after --for --problem --risk --plan
+        # --scope --awaits
         # --verified-by --session --by --cause --until --no-picture
         # --picture-pending --picture-holds --no-commit --builds
         # --obsoleted-by --commits --uncommits --[no-]irreversible --gate
@@ -69,6 +70,7 @@ module Ledger
                            "or peer: SESSION",
                 "title" => "a short name, at most 60 characters",
                 "what" => "the detail: what it covers",
+                "context" => "where it sits, what is seen, why; '' clears it",
                 "done-when" => "how its finish is checked",
                 "evidence" => "what showed it verified",
                 "after" => "P<n>,... it waits for",
@@ -440,9 +442,10 @@ module Ledger
             PEER = /\Apeer: ([\p{Word}.-]+)\z/
             NO_ROUTE = { model: nil, effort: nil, skills: nil,
                          peer: nil }.freeze
-            PROSE = { "done-when" => :done_when, "evidence" => :evidence,
-                      "problem" => :problem, "risk" => :risk,
-                      "plan" => :plan, "verified-by" => :verified_by,
+            PROSE = { "context" => :context, "done-when" => :done_when,
+                      "evidence" => :evidence, "problem" => :problem,
+                      "risk" => :risk, "plan" => :plan,
+                      "verified-by" => :verified_by,
                       "picture-pending" => :picture_pending,
                       "picture-holds" => :picture_holds,
                       "no-commit" => :no_commit, "hold" => :hold }.freeze

@@ -40,9 +40,10 @@ module LedgerViewer
 
             private
 
-            # A deferred piece's meta opens with what it waits on.
+            # A piece's lead and meta; a deferred piece's meta opens with
+            # what it waits on.
             def fields(piece)
-                found = Links.fields(piece)
+                found = Links.fields(piece).merge(lead: @kit.lead.piece(piece))
                 condition = piece["until"] or return found
 
                 meta = ["until #{condition}", found[:meta]].reject(&:empty?)
@@ -105,7 +106,7 @@ module LedgerViewer
 
             # A blocked piece's case: what blocks it is the first thing to
             # read, so its detail leads the case, under the title, instead
-            # of folding under What it covers.
+            # of folding under Technical scope.
             def cause(piece)
                 detail = piece["detail"].to_s
                 return kase(piece) if detail.empty?

@@ -47,10 +47,17 @@ const [url, which, address] = process.argv.slice(2);
     JSON.stringify(after));
   // a group's chip: its tooltip on hover tells the piece, a click goes to its card
   const chip = p.locator('form.give-all').nth(1).locator('.give-all-refs a.id-link').first();
-  await chip.hover();
-  // the tip shows on hover after the engine's own delay, longer in Firefox at times: wait for it, bounded
-  await p.waitForFunction(() => document.querySelectorAll('form.give-all')[1]
-    .querySelector('.give-all-refs a.id-link')?.nextElementSibling?.checkVisibility(), null, {timeout: 3000}).catch(() => {});
+  // the tip shows on hover after the engine's own delay, longer in Firefox at times: wait for it, bounded;
+  // the word sent above redraws the group forms, and a redraw landing after the hover replaces the
+  // hovered chip with one the pointer never entered, so the hover is made again, three times at most
+  for (let i = 0; i < 3; i++) {
+    if (i) await p.mouse.move(0, 0);
+    await chip.hover();
+    const shown = await p.waitForFunction(() => document.querySelectorAll('form.give-all')[1]
+      .querySelector('.give-all-refs a.id-link')?.nextElementSibling?.checkVisibility(), null, {timeout: 3000})
+      .then(() => true, () => false);
+    if (shown) break;
+  }
   const tipShown = await p.evaluate(() => {
     const a = document.querySelectorAll('form.give-all')[1].querySelector('.give-all-refs a.id-link');
     const tip = a.nextElementSibling;

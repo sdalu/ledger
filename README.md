@@ -184,7 +184,10 @@ user's words.
 
 Every item has a writer, and no ledger is edited by hand. `piece
 PATH new|P<n>` adds a piece with the next free id or changes one
-(`--title`, `--what` for the detail, `--status`, `--route`,
+(`--title`, `--what` for the detail, `--context TEXT` (plain words on
+where the piece sits, what is seen today and why, shown first on its
+card and right after the title on its line as `— context: TEXT`; `''`
+clears it; a piece written before it has none), `--status`, `--route`,
 `--done-when`, `--evidence`, `--after`, `--for`, `--by`, `--verified-by`,
 `--cause`, `--awaits WORDS` (the user's words it cannot move without, comma-joined: start, commit, deploy, push, merge or `other (what)`, any other refused), `--problem`, `--risk "N/10 — what is at stake"` and `--plan` (a piece that awaits a word is refused without a problem and a risk rated 0 to 10), `--scope "WORD = what it authorises | …"` (refused for a word the piece does not await), `--no-picture WHY`, `--picture-pending WHY`, `--picture-holds WHY`, `--no-commit WHY`, `--hold WHY`, `--doing STEP` (the step the session itself is working a piece at, on one that is out, back, or verified and not yet committed; shown as `— doing: STEP` and `doing: P3 (STEP)` in the status line; `''` clears it, any change of status does, and so does a commit landing on a verified piece; a piece in any other state refuses it), `--announce FILE`, `--status back --handback`, `--builds O<n>`,
 `--status obsolete --obsoleted-by P<n>`, `--uncommits SHA[,SHA...]` (takes commits it holds off it again, refused for one it does not hold, undoable; a piece left with none has its commit word unspent again), `--commits SHA[,SHA...]` (appends the commits that landed it, then prints `now ready: P63` after the status line when that frees started pieces), `--[no-]irreversible` (its step cannot be taken back: 3 more on the step risk of each word it awaits, `— irreversible` on its line), `--gate "NAME: STATE (DETAIL)"` (a gate's state, queued, running, passed or failed, one per name, a later state replacing it: `— gates: unit failed (2 failures)`), `--report FILE` (a helper's report, its status line and up to 12 lines, alone or with `--status back --handback`, which then stores it even on a piece not out, the status untouched: `— report: DONE_WITH_CONCERNS`); an empty value clears a link); a piece not done that
@@ -693,6 +696,15 @@ hover; the line opens with `ready —` on a planned piece whose waits are
 all settled), `needed by`, `obsoletes`, `obsoleted by` and `builds` (the
 question it builds); each chip links to where the page draws the item,
 and an obsolete row carries its successor's chip beside its status.
+What opens every piece card (in flight, waiting on a word, on record)
+under its head, before the ties and the fold: its *Context:* paragraph
+when it has one (`piece --context`), then a *Serves* line spelling out,
+one line each, the criteria it serves (`--for`: the id chip and the
+criterion's text, without its evidence or check) and, when a question's
+answer led to it (the question it builds, or a decision with a led_to
+edge to it), `chosen in O3: the question's title`; then the fold, titled
+*Technical scope* (the detail, `--what`). A card with none of these
+keeps its look, the fold's title apart.
 The record opens with a fold titled *Risks, assumptions, open questions,
 issues, dependencies (n)*, five lists: Risks (every rated
 one, highest first), Assumptions (open first, then confirmed and
@@ -881,7 +893,7 @@ What the page takes, all as inbox entries, of the four kinds
   words are start, commit, deploy, push, merge; an `other` word has a
   *Done* button, its *what* shown above as *Needed:*): its card under Waiting
   on you reads problem first (head, problem and plan, its RAID line,
-  then *What it covers* folded) and has
+  then *Technical scope* folded) and has
   a button per word, the one for all of them filled and first (no click
   is the wait); while the piece awaits a commit, merge, push and deploy
   have no button of their own, the combined one and *Commit* give
