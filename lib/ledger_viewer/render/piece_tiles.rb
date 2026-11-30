@@ -17,9 +17,19 @@ module LedgerViewer
                     gone.any?
                 return sides(before, after, label) if before && after
 
-                name = before || after
-                button = side_button(label, name, before ? "Before" : "After")
-                tile(name, button, "")
+                one(label, before || after, before ? "Before" : "After")
+            end
+
+            private
+
+            # A piece's one picture, under WORD (Before or After): its
+            # thumbnail, and for a text one its full copy for the pane.
+            def one(label, name, word)
+                text = "#{label} (#{word.downcase})"
+                kind = kind(name)
+                thumb, full = side_picture(name, kind, text)
+                inner = thumb + %(<span class="side-name">#{word}</span>)
+                tile(name, button(name, kind, inner, text), full)
             end
         end
     end
