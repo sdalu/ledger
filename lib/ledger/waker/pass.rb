@@ -57,11 +57,7 @@ module Ledger
                 @db[:ledgers].where(waker: true, closed_at: nil,
                                     id: pending)
                              .order(:id).all
-                             .to_h { [it[:id], address(it)] }
-            end
-
-            def address(row)
-                Address.new(place: row[:place], name: row[:name]).to_s
+                             .to_h { [it[:id], Address.of(it).to_s] }
             end
 
             def wake(session_id, ledger_ids, waiting, listed, now)

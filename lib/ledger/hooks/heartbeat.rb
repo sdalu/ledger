@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "ledger/hooks/tool_input"
 require "ledger/outcomes"
 
 module Ledger
@@ -27,7 +28,8 @@ module Ledger
 
             def call(payload)
                 return Answer.pass unless payload["tool_name"] == "Bash"
-                return Answer.pass unless LEDGER.match?(command(payload))
+                command = ToolInput.text(payload, "command")
+                return Answer.pass unless LEDGER.match?(command)
 
                 line = output(payload["tool_response"]).scan(STATUS).last
                 return Answer.pass unless line
@@ -46,11 +48,6 @@ module Ledger
                                 places: Places.of(payload), live: true,
                                 session: Outcomes.session(payload),
                                 changed: true, err: nil, detail: title)
-            end
-
-            def command(payload)
-                input = payload["tool_input"]
-                input.is_a?(Hash) ? input["command"].to_s : ""
             end
 
             # The tool's printed output, whatever shape the response takes.

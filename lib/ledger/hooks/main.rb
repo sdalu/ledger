@@ -41,6 +41,16 @@ module Ledger
             end
 
             def self.refuse(text) = new(out: nil, err: text, status: 2)
+
+            # A PreToolUse refusal: the tool call is not made, REASON
+            # shown to the session.
+            def self.deny(reason)
+                json(hookSpecificOutput: {
+                         hookEventName: "PreToolUse",
+                         permissionDecision: "deny",
+                         permissionDecisionReason: reason
+                     })
+            end
         end
 
         module_function

@@ -4,6 +4,7 @@ require "ledger/hooks/journal_name"
 require "ledger/hooks/launchers"
 require "ledger/hooks/program_rules"
 require "ledger/hooks/substitutions"
+require "ledger/hooks/tool_input"
 require "ledger/hooks/words"
 
 module Ledger
@@ -32,17 +33,9 @@ module Ledger
 
             def self.call(payload)
                 return Answer.pass unless payload["tool_name"] == "Bash"
-                input = payload["tool_input"]
-                command = input.is_a?(Hash) ? input["command"].to_s : ""
+                command = ToolInput.text(payload, "command")
                 hit = new(JournalName.current).refusal(command)
-                hit ? Answer.json(deny(hit)) : Answer.pass
-            end
-
-            def self.deny(hit)
-                { hookSpecificOutput: {
-                    hookEventName: "PreToolUse", permissionDecision: "deny",
-                    permissionDecisionReason: reason(hit)
-                } }
+                hit ? Answer.deny(reason(hit)) : Answer.pass
             end
 
             def self.reason(hit)

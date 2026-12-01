@@ -62,7 +62,7 @@ module Ledger
 
             def routed_in(row, name)
                 snapshot = Snapshot.read(journal.db, row[:id])
-                address = Address.new(place: row[:place], name: row[:name])
+                address = Address.of(row)
                 snapshot.pieces.select { it[:peer] == name }.map do |piece|
                     ref = "P#{piece[:n]}"
                     { ledger: address.to_s, id: ref,

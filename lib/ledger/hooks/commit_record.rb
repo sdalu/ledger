@@ -9,6 +9,7 @@ require "ledger/commit_word"
 require "ledger/hooks/edit_record"
 require "ledger/hooks/head_record"
 require "ledger/hooks/ledgers"
+require "ledger/hooks/tool_input"
 
 module Ledger
     module Hooks
@@ -33,17 +34,13 @@ module Ledger
 
             def call(payload)
                 id = payload["session_id"].to_s
+                command = ToolInput.text(payload, "command")
                 return Answer.pass unless payload["tool_name"] == "Bash" &&
                                           EditRecord::BARE.match?(id) &&
-                                          GIT.match?(command(payload))
+                                          GIT.match?(command)
 
                 moved = HeadRecord.moved(id, payload["cwd"].to_s)
                 moved.empty? ? Answer.pass : file(payload, id, moved)
-            end
-
-            def command(payload)
-                input = payload["tool_input"]
-                input.is_a?(Hash) ? input["command"].to_s : ""
             end
 
             # The answer for the COMMITS landed: attached to the piece

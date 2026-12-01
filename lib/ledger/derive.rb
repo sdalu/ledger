@@ -295,7 +295,7 @@ module Ledger
                 return title if title
 
                 ledger = @derive.snapshot.ledger
-                Address.new(place: ledger[:place], name: ledger[:name]).to_s
+                Address.of(ledger).to_s
             end
 
             def criteria

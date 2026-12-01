@@ -6,6 +6,7 @@ require "ledger/commit_word"
 require "ledger/hooks/git_commands"
 require "ledger/hooks/ledgers"
 require "ledger/hooks/push_word"
+require "ledger/hooks/tool_input"
 
 module Ledger
     module Hooks
@@ -31,14 +32,14 @@ module Ledger
             module_function
 
             def call(payload)
-                command = command(payload)
+                command = ToolInput.text(payload, "command")
                 return Answer.pass unless payload["tool_name"] == "Bash" &&
                                           payload["agent_id"].to_s.empty? &&
                                           GIT.match?(command)
 
                 pushes = []
                 reason = first_refusal(payload, command, pushes)
-                return Answer.json(deny(reason)) if reason
+                return Answer.deny("Refused: #{reason}.") if reason
 
                 PushWord.record(pushes)
                 Answer.pass
@@ -50,11 +51,6 @@ module Ledger
                 GitCommands.in(command).filter_map do |call|
                     refusal(payload, call, pushes)
                 end.first
-            end
-
-            def command(payload)
-                input = payload["tool_input"]
-                input.is_a?(Hash) ? input["command"].to_s : ""
             end
 
             # -> why CALL may not go, nil when it may. A push it allows is
@@ -143,13 +139,6 @@ module Ledger
 
                 out, _, status = Open3.capture3("git", "-C", dir, *)
                 status.success? ? out.lines(chomp: true) : []
-            end
-
-            def deny(reason)
-                { hookSpecificOutput: { hookEventName: "PreToolUse",
-                                        permissionDecision: "deny",
-                                        permissionDecisionReason:
-                                            "Refused: #{reason}." } }
             end
         end
     end

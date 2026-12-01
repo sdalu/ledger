@@ -160,8 +160,7 @@ module LedgerViewer
         # SEEN (Observed.read) moves the version of a ledger a delegate
         # was seen working.
         def entry(row, seen = {})
-            address = Ledger::Address.new(place: row[:place],
-                                          name: row[:name]).to_s
+            address = Ledger::Address.of(row).to_s
             Entry.new(id: self.class.url_id(address), path: address,
                       project: row[:project], ledger_id: row[:id],
                       version: Observed.version(row[:version] || 0, address,

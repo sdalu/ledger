@@ -21,6 +21,9 @@ module Ledger
             new(place: File.dirname(full), name: match[:name] || "")
         end
 
+        # The address of a ledgers ROW (its place and name columns).
+        def self.of(row) = new(place: row[:place], name: row[:name])
+
         def file = name.empty? ? "LEDGER.md" : "LEDGER-#{name}.md"
         def to_s = File.join(place, file)
     end
@@ -81,7 +84,7 @@ module Ledger
             db[:ledgers].where(closed_at: nil)
                         .where(Sequel.|({ place: dir }, under))
                         .order(:place, :name)
-                        .map { Address.new(place: it[:place], name: it[:name]) }
+                        .map { Address.of(it) }
         end
 
         # A ledger row by its id (`L<id>`), live or closed.

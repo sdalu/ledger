@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "ledger/hooks/ledgers"
+require "ledger/hooks/tool_input"
 require "ledger/text/fold"
 require "ledger/text/paths"
 
@@ -18,11 +19,10 @@ module Ledger
 
             def call(payload)
                 return Answer.pass unless TOOLS.include?(payload["tool_name"])
-                input = payload["tool_input"]
-                brief = input.is_a?(Hash) ? input["prompt"].to_s : ""
+                brief = ToolInput.text(payload, "prompt")
                 missing = Ledgers.read(payload, derive: false)
                                  .flat_map { missing(it.snapshot, brief) }
-                missing.empty? ? Answer.pass : Answer.json(deny(missing))
+                missing.empty? ? Answer.pass : Answer.deny(reason(missing))
             end
 
             # -> [[C<n>, quote, the first path the brief touches]].
@@ -43,13 +43,6 @@ module Ledger
             def paths(text) = Text::Paths.scan(text)
 
             def fold(text) = Text::Fold.fold(text)
-
-            def deny(missing)
-                { hookSpecificOutput: { hookEventName: "PreToolUse",
-                                        permissionDecision: "deny",
-                                        permissionDecisionReason:
-                                            reason(missing) } }
-            end
 
             def reason(missing)
                 lines = missing.map do |id, quote, path|

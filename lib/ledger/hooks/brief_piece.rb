@@ -2,6 +2,7 @@
 
 require "ledger/hooks/dispatch_writers"
 require "ledger/hooks/ledgers"
+require "ledger/hooks/tool_input"
 
 module Ledger
     module Hooks
@@ -32,12 +33,12 @@ module Ledger
                 return Answer.pass unless TOOLS.include?(payload["tool_name"])
 
                 input = payload["tool_input"]
-                prompt = input.is_a?(Hash) ? input["prompt"].to_s : ""
+                prompt = ToolInput.text(payload, "prompt")
                 found = Ledgers.read(payload)
                 return Answer.pass if found.empty?
 
                 reason = reason(payload, input, prompt, found)
-                reason ? Answer.json(deny(reason)) : Answer.pass
+                reason ? Answer.deny(reason) : Answer.pass
             end
 
             # Why the dispatch may not go, nil when it may.
@@ -104,12 +105,6 @@ module Ledger
 
             def brief(problem)
                 "Dispatch refused: the brief #{problem}; #{ADD}."
-            end
-
-            def deny(reason)
-                { hookSpecificOutput: { hookEventName: "PreToolUse",
-                                        permissionDecision: "deny",
-                                        permissionDecisionReason: reason } }
             end
         end
     end

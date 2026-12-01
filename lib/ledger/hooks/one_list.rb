@@ -21,16 +21,10 @@ module Ledger
                 return Answer.pass unless payload["agent_id"].to_s.empty?
                 return Answer.pass if live_ledgers(payload).empty?
 
-                Answer.json(deny)
+                Answer.deny(REASON)
             end
 
             def live_ledgers(payload) = Ledgers.read(payload, derive: false)
-
-            def deny
-                { hookSpecificOutput: { hookEventName: "PreToolUse",
-                                        permissionDecision: "deny",
-                                        permissionDecisionReason: REASON } }
-            end
         end
     end
 end

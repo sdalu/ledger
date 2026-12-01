@@ -5,6 +5,7 @@ require "fileutils"
 require "ledger/hooks/edit_record"
 require "ledger/hooks/ledger_commands"
 require "ledger/hooks/ledgers"
+require "ledger/hooks/tool_input"
 
 module Ledger
     module Hooks
@@ -36,15 +37,11 @@ module Ledger
                 return Answer.pass unless payload["tool_name"] == "Bash" &&
                                           payload["agent_id"].to_s.empty?
 
-                return Answer.pass if writers(command(payload)).empty? ||
+                command = ToolInput.text(payload, "command")
+                return Answer.pass if writers(command).empty? ||
                                       live(payload).empty? || invoked?(payload)
 
-                Answer.json(deny)
-            end
-
-            def command(payload)
-                input = payload["tool_input"]
-                input.is_a?(Hash) ? input["command"].to_s : ""
+                Answer.deny(REASON)
             end
 
             def live(payload) = Ledgers.read(payload, derive: false)
@@ -102,12 +99,6 @@ module Ledger
             def file(id)
                 File.join(File.dirname(EditRecord.record(id), 2),
                           "skill_calls", id)
-            end
-
-            def deny
-                { hookSpecificOutput: { hookEventName: "PreToolUse",
-                                        permissionDecision: "deny",
-                                        permissionDecisionReason: REASON } }
             end
         end
     end

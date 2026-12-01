@@ -82,7 +82,7 @@ module Ledger
 
             def header
                 row = @snapshot.ledger
-                address = Address.new(place: row[:place], name: row[:name])
+                address = Address.of(row)
                 { id: row[:id], address: address.to_s,
                   **row.slice(:place, :name, :project),
                   url_id: Digest::SHA1.hexdigest(address.to_s)[0, 10],
@@ -242,16 +242,12 @@ module Ledger
                 def entry(part)
                     snapshot = part.snapshot
                     row = snapshot.ledger
-                    { id: row[:id], address: address(row),
+                    { id: row[:id], address: Address.of(row).to_s,
                       project: row[:project], **goal(snapshot),
                       created_at: Json.time(row[:created_at]),
                       updated_at: Json.time(part.updated_at),
                       closed_at: Json.time(row[:closed_at]),
                       **derived(part.derive) }
-                end
-
-                def address(row)
-                    Address.new(place: row[:place], name: row[:name]).to_s
                 end
 
                 # The title and the short form of the last goal.

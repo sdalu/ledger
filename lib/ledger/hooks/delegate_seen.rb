@@ -4,6 +4,7 @@ require "json"
 
 require "ledger/delegates"
 require "ledger/hooks/dispatch_writers"
+require "ledger/hooks/tool_input"
 
 module Ledger
     module Hooks
@@ -112,8 +113,7 @@ module Ledger
             def gate(session, agent, payload)
                 return "" unless payload["tool_name"] == "Bash"
 
-                input = payload["tool_input"]
-                command = (input.is_a?(Hash) ? input["command"] : "").to_s
+                command = ToolInput.text(payload, "command")
                 command = command.gsub(/\s+/, " ")
                 named(session, agent).find { command.include?(it) }.to_s
             end

@@ -2,6 +2,7 @@
 
 require "ledger/hooks/launchers"
 require "ledger/hooks/substitutions"
+require "ledger/hooks/tool_input"
 require "ledger/hooks/words"
 
 module Ledger
@@ -32,18 +33,10 @@ module Ledger
             def call(payload)
                 return Answer.pass unless payload["tool_name"] == "Bash"
 
-                input = payload["tool_input"]
-                command = input.is_a?(Hash) ? input["command"].to_s : ""
+                command = ToolInput.text(payload, "command")
                 return Answer.pass unless starts_or_stops?(command, 0)
 
-                Answer.json(deny)
-            end
-
-            def deny
-                { hookSpecificOutput: {
-                    hookEventName: "PreToolUse", permissionDecision: "deny",
-                    permissionDecisionReason: REASON
-                } }
+                Answer.deny(REASON)
             end
 
             def starts_or_stops?(text, depth)

@@ -154,11 +154,7 @@ module Ledger
                 @live ||= @db[:ledgers].where(closed_at: nil,
                                               place: places)
                                        .order(:place, :name)
-                                       .map { address(it) }
-            end
-
-            def address(row)
-                Address.new(place: row[:place], name: row[:name]).to_s
+                                       .map { Address.of(it).to_s }
             end
 
             def places

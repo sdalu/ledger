@@ -44,7 +44,7 @@ module Ledger
             # the events).
             def found(db, row, now)
                 snapshot = Snapshot.read(db, row[:id])
-                address = Address.new(place: row[:place], name: row[:name])
+                address = Address.of(row)
                 Found.new(address: address.to_s, snapshot:,
                           derive: now && Derive.read(db, snapshot, now:))
             end
