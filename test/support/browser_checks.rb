@@ -12,6 +12,7 @@ require_relative "long_fixture"
 require_relative "loop_fixture"
 require_relative "meters_fixture"
 require_relative "pairs_fixture"
+require_relative "recommend_fixture"
 require_relative "risk_fixture"
 require_relative "ties_fixture"
 
@@ -44,6 +45,7 @@ module BrowserRun
                ["queue", RiskFixture, "index_risk.cjs"],
                ["risk", RiskFixture, "risk.cjs"],
                ["pairs", PairsFixture, "pairs.cjs"],
+               ["recommend", RecommendFixture, "recommend.cjs"],
                ["builds", BuildsFixture, "builds.cjs"],
                ["live", LiveFixture, "live.cjs"]].freeze
     end

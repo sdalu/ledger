@@ -993,6 +993,14 @@
     }
   }
 
+  /* a recommendation that moved: one muted line, the pick it replaced and why */
+  .rec-moved {
+    margin-block: var(--space-xs) 0;
+    font-size: var(--text-s);
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+
   /* problem, plan: facets side by side on a wide card, stacked on a
      narrow one; each a coloured rule, an icon and a label over its text */
   .facets {

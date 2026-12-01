@@ -40,9 +40,8 @@ module LedgerViewer
                 fields = Case.fields(question)
                 rows = options(question, fields) + recommended(question, fields)
                 lead = facets(question)
-                return lead if rows.empty?
-
-                lead + @scope.partial("ledger/case", rows:)
+                lead += @scope.partial("ledger/case", rows:) unless rows.empty?
+                lead + moved(question)
             end
 
             # 'A = keep as is' as the code in bold, its meaning, a
@@ -67,6 +66,20 @@ module LedgerViewer
             end
 
             private
+
+            # A recommendation that moved, a muted line under the case:
+            # the pick it replaced and why; "" while it never moved.
+            def moved(question)
+                change = question["recommend_change"] or return ""
+                from = change["from"]
+                said = "set"
+                if from
+                    said = "moved from <strong>#{Text.escape(from)}</strong>"
+                end
+                tag = %(<span class="tag">changed</span>)
+                %(<p class="rec-moved">#{tag} Recommendation #{said}: ) +
+                    "#{Text.escape(change["reason"])}</p>"
+            end
 
             def facet(case_of, key, label, icon)
                 text = Text.strip(case_of[key].to_s)

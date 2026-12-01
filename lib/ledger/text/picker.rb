@@ -205,6 +205,14 @@ module Ledger
                 label ? { label => rec[(label.length + 1)..].to_s.strip } : {}
             end
 
+            # The pick of the recommend REC without its why: the label, or
+            # from two ITEMS on, every item's pair.
+            def pick_of(rec, items)
+                return rec.strip if items.size >= 2
+
+                rec.split(",", 2).first.to_s.strip
+            end
+
             def folded(opts)
                 opts.map { Options.fold(Options.parts(it).first) }
             end

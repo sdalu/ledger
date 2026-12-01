@@ -9,6 +9,7 @@ require "ledger/render/json_gates"
 require "ledger/render/json_route"
 require "ledger/render/json_risks"
 require "ledger/render/markdown"
+require "ledger/text/picker"
 require "ledger/text/pointer"
 
 module Ledger
@@ -495,7 +496,20 @@ module Ledger
                       problem: question[:problem],
                       risk: risk && { rating: question[:risk_rating],
                                       text: risk },
-                      recommend: question[:recommend] }
+                      recommend: question[:recommend],
+                      recommend_change: recommend_change(question) }
+                end
+
+                # The recommendation that moved: the pick it replaced (nil
+                # when it was set, not changed) and why; nil while it never
+                # moved.
+                def recommend_change(question)
+                    reason = question[:recommend_reason] or return
+                    was = question[:recommend_was].to_s
+                    items = @derive.items(question)
+                    from = (Text::Recommend.pick_of(was, items) unless
+                        was.empty?)
+                    { from:, reason: }
                 end
 
                 def lists(question)

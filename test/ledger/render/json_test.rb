@@ -138,8 +138,8 @@ class JsonTest < JsonCase
                stalled touched_at settled brief criteria returns assessments
                gates report diff pictures no_picture picture_pending builds
                chosen_in obsoleted_by line].freeze
-    QUESTION = %i[id title detail problem risk recommend choices items by see
-                  pictures preparing preparing_status
+    QUESTION = %i[id title detail problem risk recommend recommend_change
+                  choices items by see pictures preparing preparing_status
                   held_by asked_since line].freeze
 
     EMPTY = {

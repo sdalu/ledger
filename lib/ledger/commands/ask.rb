@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "ledger/commands/ask_by"
+require "ledger/commands/ask_recommend"
 require "ledger/text/options"
 require "ledger/text/picker"
 require "ledger/text/risk"
@@ -23,6 +24,37 @@ module Ledger
             end
         end
 
+        # What `ask PATH O<n>` does to an open question: its
+        # recommendation when --recommend or --reason is given, else its
+        # `--by` link (`relink`, in the command).
+        module Existing
+            # The flag only an open question takes, as the help says it.
+            FLAGS = { "reason" => "why O<n>'s recommendation changed" }.freeze
+
+            private
+
+            def existing(path, question)
+                ref = question.strip
+                return relink(path, ref) unless @opts.key?("recommend") ||
+                                                @opts.key?("reason")
+
+                recommend(path, ref)
+            end
+
+            # `ask PATH O<n> --recommend "LABEL, why" --reason TEXT`: the
+            # recommendation of an open question changed; nothing else of
+            # it.
+            def recommend(path, ref)
+                result = write(path) do |change|
+                    AskRecommend.new(change, journal.db, @opts).call(ref)
+                end
+                emit(result, path, first: ref,
+                                   lines: [Render::Markdown.line(result.after,
+                                                                 ref)])
+                0
+            end
+        end
+
         # `ask PATH QUESTION --title [--choices --by --items --see --problem
         # --risk --recommend] (--mockup NAME | --pending P<n> | --no-picture
         # WHY) [--replaces O<n>]`: a question under Open; `--replaces`
@@ -30,6 +62,7 @@ module Ledger
         # writes the O->O replaces edge.
         class Ask < CLI::Command
             include Card
+            include Existing
 
             USAGE = "PATH QUESTION"
             SYNOPSIS = "PATH QUESTION --title T --problem P --risk N/10 " \
@@ -47,11 +80,11 @@ module Ledger
                 "see" => "F<n>,C<n>,... the items it points to",
                 "problem" => "what is wrong and where",
                 "risk" => "N/10 — what is lost if it misfires",
-                "recommend" => "'label, why'",
+                "recommend" => "'label, why'; with --reason it changes O<n>'s",
                 "mockup" => "NAME, a picture already in the journal",
                 "pending" => "P<n>, the piece drawing its picture",
                 "replaces" => "O<n>, an open question it closes"
-            }.freeze
+            }.merge(Existing::FLAGS).freeze
             PICTURE = "say what picture the question has, one of --mockup " \
                       "NAME (a picture already in the journal), --pending " \
                       "P<n> (a piece draws it), --no-picture 'why' (it " \
@@ -73,7 +106,7 @@ module Ledger
             end
 
             def run(path, question)
-                return relink(path, question.strip) if AskBy.question?(question)
+                return existing(path, question) if AskBy.question?(question)
 
                 opts = check(question)
                 result = write(path) do |change|

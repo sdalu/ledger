@@ -27,7 +27,7 @@ class OutcomesPracticeMigrationTest < Minitest::Test
 
     def test_the_schema_moves_up_one_version
         assert_equal 28, @db[Ledger::Journal::SCHEMA_TABLE].get(:version)
-        migrate
+        migrate(29)
 
         assert_equal 29, @db[Ledger::Journal::SCHEMA_TABLE].get(:version)
     end
@@ -35,7 +35,7 @@ class OutcomesPracticeMigrationTest < Minitest::Test
     def test_a_row_is_kept_and_a_practice_row_is_accepted
         row = { at: 5, kind: "hook", rule: "finish", ref: "P1", detail: "d" }
         @db[:outcomes].insert(row)
-        migrate
+        migrate(29)
         @db[:outcomes].insert(row.merge(kind: "practice", ref: nil))
 
         assert_equal [row.merge(id: 1, ledger_id: nil, session: nil)],
@@ -44,7 +44,7 @@ class OutcomesPracticeMigrationTest < Minitest::Test
     end
 
     def test_both_checks_still_refuse
-        migrate
+        migrate(29)
 
         assert_raises(Sequel::CheckConstraintViolation) do
             @db[:outcomes].insert(at: 1, kind: "other", rule: "r")

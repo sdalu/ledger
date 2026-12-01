@@ -214,7 +214,16 @@ by a piece (or whose pending picture is drawn by one) held on that very
 question, a hold naming `O<n>`: both refused at the write, `ask --by`
 and `piece --hold` pointing to `piece PATH P<n> --builds O<n>` and `ask
 PATH O<n> --by none`, the piece building the question instead of
-preparing it); `answer
+preparing it); `ask PATH O<n> --recommend "LABEL, why" --reason TEXT`
+changes an open question's recommendation, the label validated as at
+filing (one of its choices, `check`'s `open-picker`) and the reason
+required: one event keeps the recommendation it replaced and why on
+the question, `show` printing `— recommendation changed from LABEL:
+REASON` on its line (JSON: `recommend_change: {from, reason}`) and
+the viewer's card a muted *changed* line under the case; it takes no
+other flag (`--by` goes in its own call), refuses an answered or
+closed question, and files no decision, the recommendation being
+advice and not the user's word; `answer
 PATH O<n> --decision TEXT [--date D] [--replaces X<n>] [--take N<n>…]` files the answer as a Decision
 `by user`, prefixed `O<n>:`, closes the question and takes the viewer
 entries, in one write; `word PATH P<n> --word W [--date D] [--take N<n>…]` files

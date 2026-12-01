@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "ledger/render/refs"
+require "ledger/text/picker"
 
 module Ledger
     module Render
@@ -33,9 +34,25 @@ module Ledger
             def fields(question)
                 [["problem", question[:problem]], ["risk", question[:risk]],
                  ["items", items(question)], ["choices", choices(question)],
-                 ["recommend", question[:recommend]], ["by", by(question)],
+                 ["recommend", question[:recommend]], moved(question),
+                 ["by", by(question)],
                  ["see", sees(question)]]
                     .reject { |_, value| value.nil? || value.empty? }
+            end
+
+            # The recommendation that moved: [name, reason], the name
+            # saying the pick it replaced; [] while it never moved.
+            def moved(question)
+                reason = question[:recommend_reason] or return []
+                was = question[:recommend_was].to_s
+                return ["recommendation set", reason] if was.empty?
+
+                pick = Text::Recommend.pick_of(was, items_of(question))
+                ["recommendation changed from #{pick}", reason]
+            end
+
+            def items_of(question)
+                @items.fetch(question[:id], []).map { it[:text] }
             end
 
             def by(question)
