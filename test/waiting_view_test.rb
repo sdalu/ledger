@@ -2,6 +2,7 @@
 
 require "test_helper"
 require_relative "support/ledger_fixture"
+require_relative "support/past_clock"
 
 # What the script needs to sort and filter Waiting on you by risk: each
 # card and each row of the side list carries its rating (none when the
@@ -9,8 +10,8 @@ require_relative "support/ledger_fixture"
 # is in the head, hidden until the script shows it.
 class WaitingViewTest < ViewerTest
     include LedgerFixture
+    include PastClock
 
-    HOUR = 3_600_000
     TITLES = ["The tool name", "The tool timing"].freeze
 
     # O1 (risk 8) asked two hours ago, O2 (risk 3) one: O1 leads.
@@ -66,12 +67,6 @@ class WaitingViewTest < ViewerTest
         html.scan(/name="#{name}" value="(\w+)"/).flatten
     end
 
-    def page
-        sign_in
-        https "/l/#{@lid}"
-        last_response.body
-    end
-
     def head = page[%r{<header class="ledger-head".*?</header>}m]
     def section = page[%r{<section class="waiting".*?</section>}m]
     def nav = page[%r{<nav class="question-nav".*?</nav>}m]
@@ -88,16 +83,6 @@ class WaitingViewTest < ViewerTest
     def unrate(title)
         @journal.db[:questions].where(title:)
                 .update(risk: "not rated", risk_rating: nil)
-    end
-
-    # The journal's clock HOURS before now while the block writes.
-    def at(hours, &)
-        moment = Ledger::Write.now - (hours * HOUR)
-        clock = Ledger::Write.method(:now)
-        Ledger::Write.define_singleton_method(:now) { moment }
-        yield
-    ensure
-        Ledger::Write.define_singleton_method(:now, clock)
     end
 end
 

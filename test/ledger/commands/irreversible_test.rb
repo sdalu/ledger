@@ -8,6 +8,8 @@ require_relative "helper"
 # after its awaits, cleared by --no-irreversible; show --json gives the
 # step risk it raises and the work risk beside it.
 class IrreversibleTest < CommandCase
+    include BetaPiece
+
     ANNOUNCE = "ANNOUNCE\nWHAT: w\nWHY: y\nWHICH: sonnet, effort: low\n" \
                "RISK: 6/10 — a caller missed\nMODE: attended\n"
 
@@ -19,8 +21,6 @@ class IrreversibleTest < CommandCase
            "--risk", "3/10 — the sort waits", "--no-picture", "wording",
            "--awaits", "commit, push")
     end
-
-    def piece(*) = ok("piece", BETA, "P1", *)
 
     def json
         JSON.parse(ok("show", BETA, "--json"))["pieces"].first

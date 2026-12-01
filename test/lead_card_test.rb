@@ -2,6 +2,7 @@
 
 require "test_helper"
 require_relative "support/ledger_fixture"
+require_relative "support/card_page"
 
 # What opens a piece's card under its head: its Context paragraph, a
 # Serves line spelling out each criterion it serves and the question
@@ -10,6 +11,7 @@ require_relative "support/ledger_fixture"
 # of these keeps its look.
 class LeadCardTest < ViewerTest
     include LedgerFixture
+    include MemoPage
 
     ROUTE = ["--route", "sonnet, effort: low"].freeze
     CONTEXT = ["--context", "the page loses its place on reload"].freeze
@@ -35,14 +37,6 @@ class LeadCardTest < ViewerTest
                "--verified-by", "me", "--evidence", "it reads")
         ledger("piece", "new", *ROUTE, "--title", "Plain one", "--what",
                "nothing tied", "--status", "out", "--session", "s1")
-    end
-
-    def page
-        @page ||= begin
-            sign_in
-            https "/l/#{@lid}"
-            last_response.body
-        end
     end
 
     def card(anchor)

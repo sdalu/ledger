@@ -32,6 +32,13 @@ module LedgerFixture
     # `ledger WORD @ledger ARGS...` on the viewer's journal.
     def ledger(word, *) = LedgerCommands.run(@journal, word, @ledger, *)
 
+    # The ledger's page, signed in.
+    def page
+        sign_in
+        https "/l/#{@lid}"
+        last_response.body
+    end
+
     # FILES ({name => body}) written under a directory of the test, then
     # placed on O1 by `mockup`, one name per call, in their order.
     def place(files)

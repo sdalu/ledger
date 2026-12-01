@@ -5,7 +5,6 @@ require_relative "helper"
 # What the `restore` tests share: three facts, the first one the mark.
 class RestoreCase < CommandCase
     def fact(text) = ok("fact", BETA, text).lines.first.chomp
-    def last_event = db[:events].order(:id).last
 
     def three_facts
         fact("a — one")

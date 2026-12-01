@@ -9,12 +9,13 @@ require_relative "piece_test"
 # status line and up to 12 lines, one report a piece, alone or in the
 # hand-back's call. Both on the piece line, in show and in its JSON.
 class GatesTest < PieceCase
+    include BetaPiece
+
     def setup
         super
         add
     end
 
-    def piece(*) = ok("piece", BETA, "P1", *)
     def gates = db[:piece_gates].order(:id).select_map(%i[name state detail])
     def report = db[:piece_reports].select_map(%i[status body])
 

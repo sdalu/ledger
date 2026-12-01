@@ -7,11 +7,14 @@ require "tmpdir"
 $LOAD_PATH.unshift File.expand_path("../../lib", __dir__)
 
 require "ledger"
+require_relative "../support/migration_run"
 
 # Migration 029 on a journal written before it, a copy of one at schema
 # 28: the outcomes kept as they were, `practice` now a kind, both checks
 # still held.
 class OutcomesPracticeMigrationTest < Minitest::Test
+    include MigrationRun
+
     def setup
         @dir = Dir.mktmpdir("ledger-migration-test")
         @db = Sequel.sqlite(File.join(@dir, "journal.db"),
@@ -52,12 +55,5 @@ class OutcomesPracticeMigrationTest < Minitest::Test
         assert_raises(Sequel::CheckConstraintViolation) do
             @db[:outcomes].insert(at: 1, kind: "hook", rule: "r", ref: "x")
         end
-    end
-
-    private
-
-    def migrate(target = nil)
-        Sequel::Migrator.run(@db, Ledger::Journal::MIGRATIONS,
-                             table: Ledger::Journal::SCHEMA_TABLE, target:)
     end
 end

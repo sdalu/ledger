@@ -86,12 +86,6 @@ class AgeForgeryTest < ViewerTest
                "a choice of words")
     end
 
-    def page
-        sign_in
-        https "/l/#{@lid}"
-        last_response.body
-    end
-
     def balanced?(html) = html.scan("<span").size == html.scan("</span>").size
 
     def test_a_title_a_detail_and_a_comment_with_the_brackets_draw_no_tag

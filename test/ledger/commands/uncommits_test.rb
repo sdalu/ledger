@@ -5,6 +5,8 @@ require_relative "helper"
 # `piece P<n> --uncommits SHA[,SHA...]`: commits taken off a piece again,
 # each as held, refused when not held, undone by `undo`.
 class UncommitsTest < CommandCase
+    include BetaPiece
+
     FIRST = "a1b2c3d"
     SECOND = "e4f5a6b"
 
@@ -17,7 +19,6 @@ class UncommitsTest < CommandCase
            "the sort is not committed", "--risk", "2/10 — a small change")
     end
 
-    def piece(*) = ok("piece", BETA, "P1", *)
     def held = db[:piece_commits].order(:position).select_map(:sha)
     def final = cli("check", "--final", BETA)[1]
 

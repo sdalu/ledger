@@ -111,8 +111,6 @@ class PurgeCase < CommandCase
 
     def counts(id) = Ledger::Purge.new(db, id).counts
 
-    def totals = db.tables.to_h { [it, db[it].count] }
-
     # The totals a refusal leaves alone: all but the outcome it records.
     def kept = totals.except(:outcomes)
 

@@ -2,6 +2,7 @@
 
 require "test_helper"
 require_relative "support/ledger_fixture"
+require_relative "support/past_clock"
 
 # What waits on the user is in one order on the ledger page, the index
 # queue's: the oldest wait first. Gamma's P1 awaits its start since two
@@ -10,8 +11,7 @@ require_relative "support/ledger_fixture"
 # when the waits tie.
 class WaitingOrderTest < ViewerTest
     include LedgerFixture
-
-    HOUR = 3_600_000
+    include PastClock
 
     def build_fixture
         at(3) { ledger("new", *GOAL) }
@@ -51,15 +51,5 @@ class WaitingOrderTest < ViewerTest
         sign_in
         https "/l/#{@lid}"
         last_response.body
-    end
-
-    # The journal's clock HOURS before now while the block writes.
-    def at(hours, &)
-        moment = Ledger::Write.now - (hours * HOUR)
-        clock = Ledger::Write.method(:now)
-        Ledger::Write.define_singleton_method(:now) { moment }
-        yield
-    ensure
-        Ledger::Write.define_singleton_method(:now, clock)
     end
 end

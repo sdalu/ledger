@@ -7,11 +7,14 @@ require "tmpdir"
 $LOAD_PATH.unshift File.expand_path("../../lib", __dir__)
 
 require "ledger"
+require_relative "../support/migration_run"
 
 # Migration 030 on a copy of a journal at schema 28 whose question holds
 # a recommendation: the question is kept as it was, with no change
 # recorded, and a later change is stored on it.
 class RecommendChangedMigrationTest < Minitest::Test
+    include MigrationRun
+
     def setup
         @dir = Dir.mktmpdir("ledger-migration-test")
         @original = File.join(@dir, "journal.db")
@@ -20,7 +23,7 @@ class RecommendChangedMigrationTest < Minitest::Test
         @copy = File.join(@dir, "copy.db")
         FileUtils.cp(@original, @copy)
         @db = Sequel.sqlite(@copy, foreign_keys: true)
-        migrate(@db)
+        migrate_db(@db)
     end
 
     def teardown
@@ -50,14 +53,9 @@ class RecommendChangedMigrationTest < Minitest::Test
 
     private
 
-    def migrate(db, target = nil)
-        Sequel::Migrator.run(db, Ledger::Journal::MIGRATIONS,
-                             table: Ledger::Journal::SCHEMA_TABLE, target:)
-    end
-
     def build(path)
         db = Sequel.sqlite(path, foreign_keys: true)
-        migrate(db, 28)
+        migrate_db(db, 28)
         ledger = db[:ledgers].insert(place: "/work/one", name: "",
                                      project: "one", created_at: 0)
         db[:questions].insert(ledger_id: ledger, n: 1, title: "t",

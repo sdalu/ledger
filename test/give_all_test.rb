@@ -31,12 +31,6 @@ class GiveAllTest < ViewerTest
 
     def sets = []
 
-    def page
-        sign_in
-        https "/l/#{@lid}"
-        last_response.body
-    end
-
     def forms(body) = body.scan(%r{<form class="give-all".*?</form>}m)
 
     def refs(form) = form[/name="refs" value="([^"]*)"/, 1]

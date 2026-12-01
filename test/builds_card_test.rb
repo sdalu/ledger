@@ -26,12 +26,6 @@ class BuildsCardTest < ViewerTest
         ledger("piece", "P1", "--status", "obsolete", "--obsoleted-by", "P2")
     end
 
-    def page
-        sign_in
-        https "/l/#{@lid}"
-        last_response.body
-    end
-
     def waiting = page[%r{<section class="waiting".*?</section>}m]
 
     def test_one_card_holds_the_picker_the_piece_and_one_button

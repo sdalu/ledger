@@ -5,13 +5,13 @@ require_relative "helper"
 # `piece P<n> --no-commit WHY`: stored on the piece, shown on its line,
 # cleared by ''.
 class NoCommitTest < CommandCase
+    include BetaPiece
+
     def setup
         super
         ok("piece", BETA, "new", "--title", "Try the sort", "--route",
            "sonnet, effort: low")
     end
-
-    def piece(*) = ok("piece", BETA, "P1", *)
 
     def test_the_reason_is_stored_and_shown_on_the_line
         out = piece("--no-commit", "an experiment")

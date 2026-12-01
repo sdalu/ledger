@@ -1,13 +1,13 @@
 # frozen_string_literal: true
 
-require "open3"
-
 require "test_helper"
+require_relative "support/git_repo"
 require_relative "support/ledger_fixture"
 
 # A piece whose commits landed keeps its stored diff on its record row,
 # labelled with the commit ids; a piece awaiting its word is unchanged.
 class CommitDiffRecordTest < ViewerTest
+    include GitRepo
     include LedgerFixture
 
     PIECE = ["new", "--title", "Fix the reorder", "--route",
@@ -27,17 +27,9 @@ class CommitDiffRecordTest < ViewerTest
         git("config", "user.email", "t@example.invalid")
     end
 
-    def git(*) = Open3.capture2e("git", "-C", @repo, *)
-
     def stage(name, text)
         File.binwrite(File.join(@repo, name), text)
         git("add", name)
-    end
-
-    def page
-        sign_in
-        https "/l/#{@lid}"
-        last_response.body
     end
 
     def record(html) = html[%r{<li[^>]* id="piece-P1".*?</li>}m].to_s

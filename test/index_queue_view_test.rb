@@ -2,6 +2,7 @@
 
 require "test_helper"
 require_relative "support/ledger_fixture"
+require_relative "support/past_clock"
 
 # The index queue's order and filter, which are the ledger page's: each
 # row carries its rating and its place in the oldest-first order, draws
@@ -9,8 +10,8 @@ require_relative "support/ledger_fixture"
 # ledgers' table.
 class IndexQueueViewTest < ViewerTest
     include LedgerFixture
+    include PastClock
 
-    HOUR = 3_600_000
     TITLES = ["The tool name", "The tool timing"].freeze
     # A row's band and its meter, up to the end of "risk N/10".
     METER = %r{<span class="risk-band (is-\w+)">(.*?)/10</span></span>}m
@@ -96,15 +97,6 @@ class IndexQueueViewTest < ViewerTest
     def unrate(title)
         @journal.db[:questions].where(title:)
                 .update(risk: "not rated", risk_rating: nil)
-    end
-
-    def at(hours, &)
-        moment = Ledger::Write.now - (hours * HOUR)
-        clock = Ledger::Write.method(:now)
-        Ledger::Write.define_singleton_method(:now) { moment }
-        yield
-    ensure
-        Ledger::Write.define_singleton_method(:now, clock)
     end
 end
 

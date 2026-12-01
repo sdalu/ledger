@@ -7,12 +7,15 @@ require "tmpdir"
 $LOAD_PATH.unshift File.expand_path("../../lib", __dir__)
 
 require "ledger"
+require_relative "../support/migration_run"
 
 # Migration 027 on a copy of a journal at schema 26 that holds
 # assumptions: the three tables gone, their event rows and each A counter
 # deleted, every other row kept, the journal sound, and the original
 # file untouched.
 class DropAssumptionsMigrationTest < Minitest::Test
+    include MigrationRun
+
     TABLES = %i[assumptions assumption_sees assumption_links].freeze
 
     def setup
@@ -23,7 +26,7 @@ class DropAssumptionsMigrationTest < Minitest::Test
         @copy = File.join(@dir, "copy.db")
         FileUtils.cp(@original, @copy)
         @db = connect(@copy)
-        migrate(@db, 27)
+        migrate_db(@db, 27)
     end
 
     def teardown
@@ -80,17 +83,10 @@ class DropAssumptionsMigrationTest < Minitest::Test
 
     private
 
-    def connect(path) = Sequel.sqlite(path, foreign_keys: true)
-
-    def migrate(db, target = nil)
-        Sequel::Migrator.run(db, Ledger::Journal::MIGRATIONS,
-                             table: Ledger::Journal::SCHEMA_TABLE, target:)
-    end
-
     # A journal at schema 26 with one ledger and its rows.
     def build(path)
         db = connect(path)
-        migrate(db, 26)
+        migrate_db(db, 26)
         @ledger = ledger(db)
         assume(db, *rows(db))
     ensure

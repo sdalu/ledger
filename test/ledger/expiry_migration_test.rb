@@ -7,10 +7,13 @@ require "tmpdir"
 $LOAD_PATH.unshift File.expand_path("../../lib", __dir__)
 
 require "ledger"
+require_relative "../support/migration_run"
 
 # Migration 023 on a journal written before it: the facts and noticed
 # lines kept as they were and live, the expiry columns empty.
 class ExpiryMigrationTest < Minitest::Test
+    include MigrationRun
+
     COLUMNS = %i[until_piece_id until_kind done_event_id retired_event_id
                  retired_why].freeze
 
@@ -48,10 +51,5 @@ class ExpiryMigrationTest < Minitest::Test
     def ledger_id
         @ledger_id ||= @db[:ledgers].insert(place: "/work/one", name: "",
                                             project: "one", created_at: 0)
-    end
-
-    def migrate(target = nil)
-        Sequel::Migrator.run(@db, Ledger::Journal::MIGRATIONS,
-                             table: Ledger::Journal::SCHEMA_TABLE, target:)
     end
 end

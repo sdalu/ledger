@@ -19,8 +19,6 @@ class VacuumTest < CommandCase
 
     def backups = Dir.glob("#{@journal.path}.before-vacuum-*")
 
-    def totals = db.tables.to_h { [it, db[it].count] }
-
     def test_a_dry_run_prints_the_sizes_and_writes_nothing
         bytes = File.binread(@journal.path)
         code, out, = cli("vacuum", "--dry-run")

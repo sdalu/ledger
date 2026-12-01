@@ -8,11 +8,14 @@ require "tmpdir"
 
 $LOAD_PATH.unshift File.expand_path("../../lib", __dir__)
 require "ledger/cli"
+require_relative "git_repo"
 
 # A scratch git repository with one staged file and a journal path of
 # its own, for the gate stamp and the pre-commit hook; nothing here
 # installs a hook anywhere else.
 class HookRepoCase < Minitest::Test
+    include GitRepo
+
     def setup
         @dir = Dir.mktmpdir("hook-repo")
         @repo = File.join(@dir, "repo")
@@ -48,9 +51,6 @@ class HookRepoCase < Minitest::Test
         File.write(File.join(@repo, name), text)
         git("add", name)
     end
-
-    # [output, status] of git in the scratch repository, stderr joined.
-    def git(*) = Open3.capture2e("git", "-C", @repo, *)
 
     # An executable hook file at PATH running BODY.
     def hook_file(path, body)

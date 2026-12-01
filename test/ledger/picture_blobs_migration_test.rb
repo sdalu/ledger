@@ -8,12 +8,15 @@ require "tmpdir"
 $LOAD_PATH.unshift File.expand_path("../../lib", __dir__)
 
 require "ledger"
+require_relative "../support/migration_run"
 
 # Migration 019 on a journal written before it: the pictures' bytes
 # moved into picture_blobs, one blob per distinct content, each row
 # pointing to its own, the bytes column gone and the rows otherwise as
 # they were.
 class PictureBlobsMigrationTest < Minitest::Test
+    include MigrationRun
+
     PNG = "\x89PNG\r\n\x00\xFF".b
     SVG = "<svg/>".b
 
@@ -81,11 +84,6 @@ class PictureBlobsMigrationTest < Minitest::Test
     def rows(set)
         set.order(Sequel[:pictures][:id]).all
            .map { it.merge(bytes: it[:bytes].to_s.b) }
-    end
-
-    def migrate(target = nil)
-        Sequel::Migrator.run(@db, Ledger::Journal::MIGRATIONS,
-                             table: Ledger::Journal::SCHEMA_TABLE, target:)
     end
 
     def ledger(name)

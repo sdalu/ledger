@@ -1,13 +1,13 @@
 # frozen_string_literal: true
 
-require "open3"
-
+require_relative "git_repo"
 require_relative "ledger_fixture"
 
 # The ledger of a piece awaiting its commit word over a repository of the
 # test's own, and the card the page draws for it: what the commit-diff
 # tests share.
 module StagedCard
+    include GitRepo
     include LedgerFixture
 
     PIECE = ["new", "--title", "Fix the reorder", "--route",
@@ -30,8 +30,6 @@ module StagedCard
         git("config", "user.email", "t@example.invalid")
     end
 
-    def git(*) = Open3.capture2e("git", "-C", @repo, *)
-
     def stage(name, text)
         File.binwrite(File.join(@repo, name), text)
         git("add", name)
@@ -47,11 +45,5 @@ module StagedCard
 
     def second
         ledger("piece", *PIECE.map { it == "Fix the reorder" ? "Second" : it })
-    end
-
-    def page
-        sign_in
-        https "/l/#{@lid}"
-        last_response.body
     end
 end

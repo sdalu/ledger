@@ -7,6 +7,8 @@ require_relative "mockup_test"
 # redraw announced and shown, cleared by the next picture or by '', and
 # a piece awaiting commit refused while stale.
 class PicturePendingTest < MockupCase
+    include BetaPiece
+
     CASE = ["--problem", "the order is lost", "--risk",
             "2/10 — a reload"].freeze
 
@@ -26,8 +28,6 @@ class PicturePendingTest < MockupCase
     # Every event so far a minute earlier: what the next command writes
     # comes after the pictures, whatever the clock's resolution.
     def earlier = db[:events].update(at: Sequel[:at] - 60_000)
-
-    def piece(*) = ok("piece", BETA, "P1", *)
 
     def fresh(*flags)
         _, out, = cli("check", "--peek", *flags, BETA)

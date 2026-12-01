@@ -1,24 +1,20 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require_relative "support/card_page"
 require_relative "support/ledger_fixture"
 
 # A piece awaiting the user's word, under Waiting on you: its before and
 # after drawn side by side, before left, or its reason for none.
 class PiecePicturesTest < ViewerTest
     include LedgerFixture
+    include FirstPieceCard
 
     PIECE = ["new", "--title", "Fix the reorder", "--route",
              "sonnet, effort: low", "--status", "verified",
              "--verified-by", "me", "--evidence", "suite green",
              "--problem", "the fix is not committed",
              "--risk", "2/10 — the fix waits"].freeze
-
-    def card
-        sign_in
-        https "/l/#{@lid}"
-        last_response.body[%r{<li[^>]* id="p-P1".*?</li>}m]
-    end
 
     def side(role, ext = "svg", body = "<svg/>")
         file = File.join(@dir, "#{role}.#{ext}")

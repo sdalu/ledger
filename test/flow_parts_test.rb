@@ -2,12 +2,14 @@
 
 require "test_helper"
 require_relative "support/ledger_fixture"
+require_relative "support/card_page"
 
 # The parts of a ledger page that carry a flow: the evidence a word rests
 # on, above its buttons, and the planned pieces as a list to reorder
 # beside the comma field.
 class FlowPartsTest < ViewerTest
     include LedgerFixture
+    include CardPage
 
     ROUTE = ["--route", "sonnet, effort: low"].freeze
 
@@ -44,21 +46,5 @@ class FlowPartsTest < ViewerTest
         assert_includes list, "write the &lt;parser&gt;"
         assert_includes list, 'aria-label="Move P1 down"'
         assert_includes fold, 'name="order" value="P1, P2"'
-    end
-
-    private
-
-    def page
-        @page ||= begin
-            sign_in
-            https "/l/#{@lid}"
-            last_response.body
-        end
-    end
-
-    # The card whose id is ANCHOR, to its closing tag's start.
-    def card(anchor)
-        from = page.index(%(id="#{anchor}")) or flunk("no #{anchor}")
-        page[from...page.index("</li>", from)]
     end
 end

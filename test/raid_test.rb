@@ -2,12 +2,14 @@
 
 require "test_helper"
 require_relative "support/ledger_fixture"
+require_relative "support/card_page"
 
 # The RAID fixture over gamma (O1 open): D2, P1 serving it, P2 after P1
 # rated 7/10, P3 verified, a fact F1, a decision by me resting on F1, a
 # noticed line; and the page's parts the tests read.
 module RaidFixture
     include LedgerFixture
+    include CardPage
 
     ROUTE = ["--route", "sonnet, effort: low"].freeze
 
@@ -54,20 +56,6 @@ module RaidFixture
                                    model: "sonnet", effort: "low", dash: false,
                                    title: "draw the charts")
         end
-    end
-
-    def page
-        @page ||= begin
-            sign_in
-            https "/l/#{@lid}"
-            last_response.body
-        end
-    end
-
-    # The card or row whose id is ANCHOR, to its closing tag's start.
-    def card(anchor)
-        from = page.index(%(id="#{anchor}")) or flunk("no #{anchor}")
-        page[from...page.index("</li>", from)]
     end
 
     def raid(html) = html[%r{<p class="raid">.*?</p>}m].to_s

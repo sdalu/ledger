@@ -9,6 +9,8 @@ require_relative "helper"
 # line, carried by the JSON, cleared by ''. A question's answer that led
 # to the piece rides in the JSON as `chosen_in`.
 class ContextTest < CommandCase
+    include BetaPiece
+
     ROUTE = ["--route", "sonnet, effort: low"].freeze
     WORDS = "the page loses its place on reload"
     QUESTION = ["which?", "--title", "Which one", "--problem", "two",
@@ -20,8 +22,6 @@ class ContextTest < CommandCase
         super
         ok("piece", BETA, "new", "--title", "Keep the place", *ROUTE)
     end
-
-    def piece(*) = ok("piece", BETA, "P1", *)
 
     def stored = db[:pieces].where(n: 1).get(:context)
 

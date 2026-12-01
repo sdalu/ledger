@@ -1,12 +1,14 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require_relative "support/card_page"
 require_relative "support/ledger_fixture"
 
 # A piece that holds commits: its card says them in one muted line, the
 # ids in monospace; a piece with none says nothing.
 class PieceCommitsCardTest < ViewerTest
     include LedgerFixture
+    include FirstPieceCard
 
     PIECE = ["new", "--title", "Fix the reorder", "--route",
              "sonnet, effort: low", "--status", "verified",
@@ -14,12 +16,6 @@ class PieceCommitsCardTest < ViewerTest
              "--problem", "the fix is not pushed",
              "--risk", "2/10 — the fix waits", "--no-picture", "wording",
              "--awaits", "push"].freeze
-
-    def card
-        sign_in
-        https "/l/#{@lid}"
-        last_response.body[%r{<li[^>]* id="p-P1".*?</li>}m]
-    end
 
     def test_the_commits_are_one_muted_line_of_monospace_ids
         ledger("piece", *PIECE)

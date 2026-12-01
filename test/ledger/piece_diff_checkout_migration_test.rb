@@ -7,10 +7,13 @@ require "tmpdir"
 $LOAD_PATH.unshift File.expand_path("../../lib", __dir__)
 
 require "ledger"
+require_relative "../support/migration_run"
 
 # Migration 025 on a journal written before it: a captured diff kept as
 # it was, the checkout and branch columns empty.
 class PieceDiffCheckoutMigrationTest < Minitest::Test
+    include MigrationRun
+
     def setup
         @dir = Dir.mktmpdir("ledger-migration-test")
         @db = Sequel.sqlite(File.join(@dir, "journal.db"),
@@ -53,10 +56,5 @@ class PieceDiffCheckoutMigrationTest < Minitest::Test
         @db[:piece_diffs].insert(piece_id: piece, event_id: event,
                                  tree: "a" * 40, repo: "r", diff: "+x\n",
                                  size: 3)
-    end
-
-    def migrate(target = nil)
-        Sequel::Migrator.run(@db, Ledger::Journal::MIGRATIONS,
-                             table: Ledger::Journal::SCHEMA_TABLE, target:)
     end
 end

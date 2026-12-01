@@ -7,7 +7,6 @@ class UndoCase < CommandCase
     PNG = "\x89PNG\x00\xFF".b
 
     def fact(text = "a — b") = ok("fact", BETA, text).lines.first.chomp
-    def last_event = db[:events].order(:id).last
 
     def ask(*argv)
         ok("ask", BETA, "Which?", "--title", "Palette choice", "--problem",

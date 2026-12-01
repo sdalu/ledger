@@ -21,12 +21,6 @@ class BuildsSeveralTest < ViewerTest
                "--title", "write the lexer", "--builds", "O1,O2")
     end
 
-    def page
-        sign_in
-        https "/l/#{@lid}"
-        last_response.body
-    end
-
     def card(ref) = page[%r{<li[^>]* id="q-#{ref}".*?</li>}m]
 
     def test_each_open_question_draws_the_piece

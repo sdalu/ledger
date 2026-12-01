@@ -7,11 +7,14 @@ require "tmpdir"
 $LOAD_PATH.unshift File.expand_path("../../lib", __dir__)
 
 require "ledger"
+require_relative "../support/migration_run"
 
 # Migration 006 on a journal written before it: each Goal block given
 # its G<n> in id order, ledger by ledger, the G counter at the number of
 # blocks, and the done mark empty.
 class GoalMigrationTest < Minitest::Test
+    include MigrationRun
+
     def setup
         @dir = Dir.mktmpdir("ledger-migration-test")
         @db = Sequel.sqlite(File.join(@dir, "journal.db"),
@@ -84,11 +87,6 @@ class GoalMigrationTest < Minitest::Test
         id = goal(ledger("one"))
         migrate
         @db[:goals].where(id:)
-    end
-
-    def migrate(target = nil)
-        Sequel::Migrator.run(@db, Ledger::Journal::MIGRATIONS,
-                             table: Ledger::Journal::SCHEMA_TABLE, target:)
     end
 
     def ledger(name)

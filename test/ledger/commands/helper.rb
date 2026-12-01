@@ -49,6 +49,11 @@ class CommandCase < JournalTest
         assert_equal before, state, "a refusal wrote"
     end
 
+    def last_event = db[:events].order(:id).last
+
+    # The row count of every table.
+    def totals = db.tables.to_h { [it, db[it].count] }
+
     def snapshot = Ledger::Snapshot.read(db, @beta)
 
     def markdown = Ledger::Render::Markdown.render(snapshot)
@@ -62,4 +67,9 @@ class CommandCase < JournalTest
                                         criterion_id: criterion)
         end
     end
+end
+
+# `piece ARGS...` on P1 of BETA: the command the piece tests repeat.
+module BetaPiece
+    def piece(*) = ok("piece", CommandCase::BETA, "P1", *)
 end

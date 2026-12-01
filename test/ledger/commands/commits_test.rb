@@ -8,6 +8,8 @@ require_relative "helper"
 # appended, deduplicated, validated, shown, in the JSON and undone; and
 # `check --final` warning of a piece given its commit word with none.
 class CommitsTest < CommandCase
+    include BetaPiece
+
     FIRST = "a1b2c3d"
     SECOND = "e4f5a6b"
 
@@ -20,7 +22,6 @@ class CommitsTest < CommandCase
            "the sort is not committed", "--risk", "2/10 — a small change")
     end
 
-    def piece(*) = ok("piece", BETA, "P1", *)
     def held = db[:piece_commits].order(:position).select_map(:sha)
 
     def test_ids_are_appended_and_shown_on_the_line

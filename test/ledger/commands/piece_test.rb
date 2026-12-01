@@ -277,7 +277,6 @@ class PieceReturnTest < PieceCase
     end
 
     def returns = db[:piece_returns].order(:id).all
-    def last_event = db[:events].order(:id).last
 
     def test_a_return_from_out_or_back_records_its_cause
         back("depth")

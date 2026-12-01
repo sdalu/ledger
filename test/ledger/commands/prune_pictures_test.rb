@@ -57,8 +57,6 @@ class PruneCase < CommandCase
     def names = db[:pictures].order(:name).select_map(:name)
 
     def backups = Dir.glob("#{@journal.path}.before-prune-*")
-
-    def totals = db.tables.to_h { [it, db[it].count] }
 end
 
 # `prune-pictures` without --confirmed: a listing, nothing written.

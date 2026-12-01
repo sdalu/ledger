@@ -2,6 +2,7 @@
 
 require "test_helper"
 require_relative "support/ledger_fixture"
+require_relative "support/card_page"
 
 # What a ledger page puts first: the head keeps the name, the goal's
 # line, the next step and the tiles, the settings folded under Details;
@@ -10,6 +11,7 @@ require_relative "support/ledger_fixture"
 # one row opening into its card.
 class FirstScreenTest < ViewerTest
     include LedgerFixture
+    include CardPage
 
     ROUTE = ["--route", "sonnet, effort: low"].freeze
 
@@ -91,21 +93,5 @@ class FirstScreenTest < ViewerTest
         assert_includes card, "card-head"
         refute_includes card, "piece-row"
         assert_includes card, "returned 1: depth"
-    end
-
-    private
-
-    def page
-        @page ||= begin
-            sign_in
-            https "/l/#{@lid}"
-            last_response.body
-        end
-    end
-
-    # The card or row whose id is ANCHOR, to its closing tag's start.
-    def card(anchor)
-        from = page.index(%(id="#{anchor}")) or flunk("no #{anchor}")
-        page[from...page.index("</li>", from)]
     end
 end

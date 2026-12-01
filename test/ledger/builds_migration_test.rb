@@ -8,6 +8,7 @@ require "tmpdir"
 $LOAD_PATH.unshift File.expand_path("../../lib", __dir__)
 
 require "ledger"
+require_relative "../support/migration_run"
 
 # Migration 028 on a copy of a journal at schema 27 whose piece builds a
 # question: the link moves to the question's `built_by_id`, `pieces`
@@ -15,6 +16,8 @@ require "ledger"
 # written before are rewritten to the new shape, the journal is sound,
 # and the original file is untouched.
 class BuildsMigrationTest < Minitest::Test
+    include MigrationRun
+
     def setup
         @dir = Dir.mktmpdir("ledger-migration-test")
         @original = File.join(@dir, "journal.db")
@@ -24,7 +27,7 @@ class BuildsMigrationTest < Minitest::Test
         FileUtils.cp(@original, @copy)
         @db = connect(@copy)
         # pinned: later migrations must not move what this test measures
-        migrate(@db, 28)
+        migrate_db(@db, 28)
     end
 
     def teardown
@@ -95,18 +98,11 @@ class BuildsMigrationTest < Minitest::Test
 
     private
 
-    def connect(path) = Sequel.sqlite(path, foreign_keys: true)
-
-    def migrate(db, target = nil)
-        Sequel::Migrator.run(db, Ledger::Journal::MIGRATIONS,
-                             table: Ledger::Journal::SCHEMA_TABLE, target:)
-    end
-
     # A journal at schema 27: P1 builds O1, P2 is held, O2 is built by
     # none.
     def build(path)
         db = connect(path)
-        migrate(db, 27)
+        migrate_db(db, 27)
         @ledger = db[:ledgers].insert(place: "/work/one", name: "",
                                       project: "one", created_at: 0)
         @builder = piece(db, 1, "builder")

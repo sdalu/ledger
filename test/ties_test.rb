@@ -2,12 +2,14 @@
 
 require "test_helper"
 require_relative "support/ledger_fixture"
+require_relative "support/card_page"
 
 # A piece's ties, one line under its head: P2 after P1, P3 obsoleted by
 # P4. Each part is labelled in words, holds id chips that link to their
 # cards and carry a tooltip, and is left out when empty.
 class TiesTest < ViewerTest
     include LedgerFixture
+    include CardPage
 
     ROUTE = ["--route", "sonnet, effort: low"].freeze
 
@@ -19,19 +21,6 @@ class TiesTest < ViewerTest
         ledger("piece", "new", *ROUTE, "--title", "write the old tables")
         ledger("piece", "new", *ROUTE, "--title", "write the tables")
         ledger("piece", "P3", "--status", "obsolete", "--obsoleted-by", "P4")
-    end
-
-    def page
-        @page ||= begin
-            sign_in
-            https "/l/#{@lid}"
-            last_response.body
-        end
-    end
-
-    def card(anchor)
-        from = page.index(%(id="#{anchor}")) or flunk("no #{anchor}")
-        page[from...page.index("</li>", from)]
     end
 
     def ties(anchor) = card(anchor)[%r{<p class="ties">.*?</p>}m].to_s

@@ -7,10 +7,13 @@ require "tmpdir"
 $LOAD_PATH.unshift File.expand_path("../../lib", __dir__)
 
 require "ledger"
+require_relative "../support/migration_run"
 
 # Migration 026 on a journal written before it, a copy of one at schema
 # 25: the pieces kept as they were, the context column empty.
 class PieceContextMigrationTest < Minitest::Test
+    include MigrationRun
+
     def setup
         @dir = Dir.mktmpdir("ledger-migration-test")
         @db = Sequel.sqlite(File.join(@dir, "journal.db"),
@@ -55,10 +58,5 @@ class PieceContextMigrationTest < Minitest::Test
         @db[:pieces].insert(ledger_id: ledger, n: 1, status: "planned",
                             model: "sonnet", effort: "low", dash: false,
                             title: "t")
-    end
-
-    def migrate(target = nil)
-        Sequel::Migrator.run(@db, Ledger::Journal::MIGRATIONS,
-                             table: Ledger::Journal::SCHEMA_TABLE, target:)
     end
 end

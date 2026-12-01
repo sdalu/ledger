@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require_relative "support/card_page"
 require_relative "support/ledger_fixture"
 
 # A word card's two risks: each word button carries its step meter
@@ -9,6 +10,7 @@ require_relative "support/ledger_fixture"
 # dispatch once the piece was dispatched, else from its own --risk.
 class RiskMetersCardTest < ViewerTest
     include LedgerFixture
+    include FirstPieceCard
 
     PIECE = ["new", "--title", "Ship the sort", "--route",
              "sonnet, effort: low", "--status", "verified",
@@ -17,12 +19,6 @@ class RiskMetersCardTest < ViewerTest
              "--no-picture", "wording", "--awaits", "commit, push"].freeze
     ANNOUNCE = "ANNOUNCE\nWHAT: w\nWHY: y\nWHICH: sonnet, effort: low\n" \
                "RISK: 6/10 — a caller missed\nMODE: attended\n"
-
-    def card
-        sign_in
-        https "/l/#{@lid}"
-        last_response.body[%r{<li[^>]* id="p-P1".*?</li>}m]
-    end
 
     # The step band and label of each word button, by its value; the
     # drop is no word.

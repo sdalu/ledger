@@ -2,6 +2,7 @@
 
 require "test_helper"
 require_relative "support/ledger_fixture"
+require_relative "support/past_clock"
 require_relative "support/sends"
 
 # After an answer the page moves on to the first card still waiting
@@ -10,9 +11,8 @@ require_relative "support/sends"
 # (what the page script follows) and in the no-script redirect.
 class NextWaitingTest < ViewerTest
     include LedgerFixture
+    include PastClock
     include Sends
-
-    HOUR = 3_600_000
 
     # O1 asked three hours ago, O2 two, O3 one: the page's order.
     def build_fixture
@@ -86,15 +86,5 @@ class NextWaitingTest < ViewerTest
         https "/l/#{@lid}"
         card = last_response.body[%r{<li[^>]* id="#{anchor}".*?</li>}m]
         card[/<a class="next-waiting" href="#([^"]+)"/, 1]
-    end
-
-    # The journal's clock HOURS before now while the block writes.
-    def at(hours, &)
-        moment = Ledger::Write.now - (hours * HOUR)
-        clock = Ledger::Write.method(:now)
-        Ledger::Write.define_singleton_method(:now) { moment }
-        yield
-    ensure
-        Ledger::Write.define_singleton_method(:now, clock)
     end
 end

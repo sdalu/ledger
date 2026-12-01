@@ -7,11 +7,14 @@ require "tmpdir"
 $LOAD_PATH.unshift File.expand_path("../../lib", __dir__)
 
 require "ledger"
+require_relative "../support/migration_run"
 
 # Migration 017: event_rows indexed by event_id, so that the join every
 # reader makes from one ledger's events to the rows they changed is a
 # search per event rather than a scan of the whole table per event.
 class EventRowsIndexMigrationTest < Minitest::Test
+    include MigrationRun
+
     INDEX = "event_rows_event_id_index"
 
     def setup
@@ -59,10 +62,5 @@ class EventRowsIndexMigrationTest < Minitest::Test
                         .where(ledger_id: 1)
                         .order(Sequel[:events][:id])
                         .select(:at, :tbl, :row_id, :before, :after)
-    end
-
-    def migrate(target = nil)
-        Sequel::Migrator.run(@db, Ledger::Journal::MIGRATIONS,
-                             table: Ledger::Journal::SCHEMA_TABLE, target:)
     end
 end
