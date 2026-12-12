@@ -59,6 +59,31 @@ class ConfigTest < Minitest::Test
         assert_raises(LedgerViewer::ConfigError) { config(tls: "yes") }
     end
 
+    def test_the_prefix_is_a_path_without_a_trailing_slash
+        assert_equal "", config.prefix
+        assert_equal "", config(prefix: "/").prefix
+        assert_equal "/ledger", config(prefix: "ledger/").prefix
+        assert_equal "/a/b", config(prefix: "/a/b").prefix
+        ["/a b", "/a?b", "//x"].each do |bad|
+            assert_raises(LedgerViewer::ConfigError, bad) { config(prefix: bad) }
+        end
+    end
+
+    def test_the_origin_is_a_scheme_and_a_host_or_nil
+        assert_nil config.origin
+        assert_equal "https://home.example",
+                     config(origin: "https://home.example").origin
+        ["home.example", "https://home.example/", "https://h/x"].each do |bad|
+            assert_raises(LedgerViewer::ConfigError, bad) { config(origin: bad) }
+        end
+    end
+
+    def test_proxies_are_networks_and_one_that_does_not_parse_is_refused
+        assert_empty config.proxies
+        assert_equal 1, config(proxies: ["192.0.2.5"]).proxies.size
+        assert_raises(LedgerViewer::ConfigError) { config(proxies: ["nope"]) }
+    end
+
     def test_a_setting_nothing_reads_is_refused
         assert_raises(LedgerViewer::ConfigError) { config(typo: 1) }
     end

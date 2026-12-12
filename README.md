@@ -1317,14 +1317,15 @@ a 422 has its own page, a journal still locked after 2 s a 503 page, any
 other failure a 500 page.
 
 The settings are two Ruby files each ending in a Hash, read once at
-boot: `config/app.rb` (`bind`, `lan`, `tls_dir`, `session_days`, 30 by
-default) and `~/.config/ledger-viewer/app.local.rb` (or the file
+boot: `config/app.rb` (`bind`, `lan`, `prefix`, `proxies`, `origin`,
+`tls_dir`, `session_days`, 30 by default) and `~/.config/ledger-viewer/app.local.rb` (or the file
 `$LEDGER_VIEWER_LOCAL` names), outside the checkout, read second and
 winning on any key; `config/app.local.rb.example` is its model. The
 local file holds `session_secret` (32 characters at least, required, so
 a restart does not sign everyone out) and `tls`. A key outside
-`bind`, `session_days`, `session_secret`, `tls`, `tls_dir` and `lan` is
-refused at boot, as is a `lan` network that does not parse. `bind` is
+`bind`, `session_days`, `session_secret`, `tls`, `tls_dir`, `lan`,
+`prefix`, `proxies` and `origin` is refused at boot, as is a `lan` or
+`proxies` network that does not parse. `bind` is
 `host:port` or `tcp://host:port`, one or a list, and the Host header may
 carry those hosts and `localhost`. An address this host cannot bind at
 start (the host on another network, an interface gone) is left out with
@@ -1341,6 +1342,23 @@ check:certificates` says whether the certificate will be accepted, and a
 new certificate is served after `rake server:restart`. Sign-in takes a
 password only for now. One puma process serves with 16 threads and its
 pid in a pid file under its own tmp directory.
+
+Behind a reverse proxy, three settings work together. `prefix`
+(`/ledger`) mounts the viewer under that path, for a proxy that passes
+the path through: routes answer below it, a redirect and the session's
+cookie carry it, and every root-relative URL a page of the viewer
+writes in an attribute gets it on the way out (`lib/ledger_viewer/mount.rb`;
+the script reads it from the page's `data-root`); a picture's own files
+are never rewritten. `proxies` names the proxies trusted to say whom
+they forward in their `Forwarded` header: a request from one is judged
+by the caller it names, so a caller from outside is not taken for the
+`lan`. A proxy that is NOT named is the caller itself, and one inside
+`lan` would let everyone it forwards in without signing in: name it in
+`proxies` before pointing it at the viewer. `origin` (`https://HOST`)
+is what the browser's bar says there, the one origin besides the
+viewer's own a form may be posted from, and its host one the Host check
+permits: Rack takes the request's host from the `host=` of a
+`Forwarded` header, which names the public name.
 
 `rake server:start` (`DEBUG=1` for the real exception page and request
 logging, `PRODUCTION=1` for `RACK_ENV=production`, the two together
@@ -1540,6 +1558,9 @@ names), which wins on any key. A key outside this table is refused
 | ---------------- | ----------------------------- | --------------------- |
 | `bind`           | `tcp://127.0.0.1:4590`        | puma's addresses      |
 | `lan`            | `[]`                          | no-sign-in networks   |
+| `prefix`         | `""`: the root                | the path served under |
+| `proxies`        | `[]`                          | trusted proxies       |
+| `origin`         | `nil`                         | the proxy's origin    |
 | `tls_dir`        | `~/.config/ledger-viewer/tls` | certificate directory |
 | `session_days`   | `30`                          | sign-in lifetime      |
 | `session_secret` | none: 32 characters at least  | signs the sessions    |

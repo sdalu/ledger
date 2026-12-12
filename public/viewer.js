@@ -1,5 +1,9 @@
 
 (() => {
+  // the path the viewer is served under, "" at the root: the server
+  // writes data-root="/" and gives it the prefix, as every root-relative
+  // URL of the page (LedgerViewer::Mount)
+  const ROOT = (document.body.dataset.root || '/').replace(/\/$/, '');
   let here = document.body.dataset.stamp;
   // the page as the server sent it, before anything below opens a fold or
   // wakes a button: what a change made elsewhere is compared with
@@ -610,7 +614,7 @@
     stream: ['Live updates paused \u2014 reconnecting'],
     paused: ['Live updates paused \u2014 the page could not be read; trying again'],
     closed: ['This ledger is closed or no longer served; this page stays as it was. ', '/', 'All ledgers'],
-    signin: ['Signed out: live updates stopped. ', '/sign-in', 'Sign in'],
+    signin: ['Signed out: live updates stopped. ', ROOT + '/sign-in', 'Sign in'],
   };
   let streamDown = false, fetchState = '', liveSaid = null;
   const sayLive = () => {
@@ -1023,7 +1027,7 @@
     try {
       r = await fetch(location.pathname, {cache: 'no-store', credentials: 'same-origin'});
     } catch (e) { return {fail: 'paused'}; }
-    if (r.status === 401 || new URL(r.url).pathname === '/sign-in') return {fail: 'signin'};
+    if (r.status === 401 || new URL(r.url).pathname === ROOT + '/sign-in') return {fail: 'signin'};
     if (r.status === 404 && lid) return {fail: 'closed'};
     if (r.status !== 200) return {fail: 'paused'};
     try {
@@ -1711,7 +1715,7 @@
     drawBar();
     let r = null, doc = null, refused = null;
     try {
-      r = await fetch('/l/' + lid + '/say-batch', {
+      r = await fetch(ROOT + '/l/' + lid + '/say-batch', {
         method: 'POST',
         credentials: 'same-origin',
         headers: {'Content-Type': 'application/x-www-form-urlencoded'},
@@ -2044,7 +2048,7 @@
   const watched = ledgerPage ? 'lid=' + encodeURIComponent(lid) : '';
   const poll = async () => {
     try {
-      const r = await fetch('/stamp' + (watched ? '?' + watched : ''), {cache: 'no-store'});
+      const r = await fetch(ROOT + '/stamp' + (watched ? '?' + watched : ''), {cache: 'no-store'});
       // the session ended: said in place; signed in again, the page follows
       if (r.status === 401) fetched('signin');
       else if (r.ok) {
@@ -2062,7 +2066,7 @@
     let es = null, lost = 0, retry = 0, delay = 2000;
     const open = () => {
       retry = 0;
-      es = new EventSource('/events?since=' + encodeURIComponent(here) + (watched ? '&' + watched : ''));
+      es = new EventSource(ROOT + '/events?since=' + encodeURIComponent(here) + (watched ? '&' + watched : ''));
       es.addEventListener('open', () => {
         live = true; delay = 2000; clearTimeout(lost); lost = 0; clearTimeout(retry); retry = 0;
         if (streamDown) { streamDown = false; sayLive(); }

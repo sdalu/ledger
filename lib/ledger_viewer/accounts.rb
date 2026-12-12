@@ -23,11 +23,14 @@ module LedgerViewer
 
         # What sesam is told. Passwords only for now (passkeys come with
         # HTTPS); `lan` is the networks whose callers are admitted without
-        # signing in, none unless the configuration names them.
+        # signing in, none unless the configuration names them; `proxies`
+        # the proxies whose Forwarded header names the caller; the
+        # session's cookie is scoped to the prefix the viewer is under.
         def self.settings(config, store)
             Sesam::Settings.new(
                 store:, accept: %w[password],
-                lan: config.lan, app: APP,
+                lan: config.lan, proxies: config.proxies,
+                mount: config.prefix, app: APP,
                 session: Sesam::Session.new(
                     config.session_secret,
                     lifetime: config.session_days * 86_400

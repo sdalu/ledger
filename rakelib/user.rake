@@ -35,7 +35,7 @@ namespace :user do
         token = LedgerViewer::Accounts.invite(store, name)
         scheme = config.tls ? "https" : "http"
         puts "Open once, within 7 days:"
-        puts "#{scheme}://#{config.bind.first}/invite##{token}"
+        puts "#{scheme}://#{config.bind.first}#{config.prefix}/invite##{token}"
     end
 
     desc "List the users: password, passkeys, open invitation"

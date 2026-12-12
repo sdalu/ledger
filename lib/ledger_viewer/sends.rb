@@ -82,16 +82,22 @@ module LedgerViewer
 
             # A form posted by a page of this viewer: its Origin is the
             # scheme (rack.url_scheme, which Puma sets to https under TLS)
-            # and host the request itself came to. No Origin is refused
-            # too: a browser always sends one with a form.
+            # and host the request itself came to, or the configured
+            # origin the proxy in front is reached at (Config#origin). No
+            # Origin is refused too: a browser always sends one with a
+            # form.
             def own_origin!
-                host = request.env["HTTP_HOST"].to_s
-                return if !host.empty? &&
-                          request.env["HTTP_ORIGIN"] ==
-                          "#{request.scheme}://#{host}"
+                origin = request.env["HTTP_ORIGIN"]
+                return if !origin.nil? && origin_served?(origin)
 
                 raise Refusal.new(403, "The form did not come from this " \
                                        "viewer's own page.")
+            end
+
+            def origin_served?(origin)
+                host = request.env["HTTP_HOST"].to_s
+                (!host.empty? && origin == "#{request.scheme}://#{host}") ||
+                    origin == settings.config.origin
             end
 
             def lan_caller? = caller_now.verdict == :lan

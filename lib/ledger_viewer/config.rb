@@ -17,7 +17,8 @@ module LedgerViewer
 
         # A key given that nothing reads is refused: a typo is not
         # silent.
-        KEYS = %i[bind session_days session_secret tls tls_dir lan].freeze
+        KEYS = %i[bind session_days session_secret tls tls_dir lan prefix
+                  proxies origin].freeze
 
         # host:port, the host a name, an IPv4 address or [IPv6].
         ADDRESS = %r{\A(?:[^\s:/\[\]]+|\[[0-9a-f:]+\]):\d+\z}i
@@ -61,9 +62,14 @@ module LedgerViewer
             raise ConfigError, "#{file}: does not end in a Hash"
         end
 
-        # bind: host:port, as written or as tcp://host:port.
+        # bind: host:port, as written or as tcp://host:port. prefix: the
+        # path the viewer is served under, "" or /path (Mount). proxies:
+        # the proxies trusted to say whom they forward, in their Forwarded
+        # header (sesam). origin: what the browser's address bar says
+        # when the viewer is reached through a proxy (https://HOST), the
+        # one origin besides its own a form may come from; nil, none.
         attr_reader :bind, :session_secret, :session_days, :tls, :tls_dir,
-                    :lan
+                    :lan, :prefix, :proxies, :origin
 
         def initialize(root: ROOT, **settings)
             unknown = settings.keys - KEYS
@@ -72,7 +78,7 @@ module LedgerViewer
 
             @bind = binds(settings.fetch(:bind))
             @session_secret = secret(settings[:session_secret])
-            @lan = Lan.networks(settings[:lan])
+            network(settings)
             limits(settings, root)
             freeze
         end
@@ -95,9 +101,13 @@ module LedgerViewer
             @bind.map { "ssl://#{it}?cert=#{tls_cert}&key=#{tls_key}" }
         end
 
-        # The names the Host header may carry: those bound, and localhost.
+        # The names the Host header may carry: those bound, localhost, and
+        # the host of `origin`, which a proxy in front names in its
+        # Forwarded header (Rack reads the request's host from it).
         def permitted_hosts
-            (@bind.map { host_of(it) } + %w[localhost .localhost]).uniq
+            proxied = @origin && URI(@origin).host
+            (@bind.map { host_of(it) } + %w[localhost .localhost] +
+             [proxied].compact).uniq
         end
 
         private
@@ -108,6 +118,23 @@ module LedgerViewer
             @tls = tls_of(settings[:tls])
             @tls_dir = File.expand_path(settings.fetch(:tls_dir), root)
             @session_days = positive(:session_days, settings)
+        end
+
+        # Who may call, and how the viewer is reached: lan, proxies, the
+        # prefix and the origin of a proxy in front.
+        def network(settings)
+            @lan = Lan.networks(settings[:lan])
+            @proxies = Lan.networks(settings[:proxies], "proxies")
+            @prefix = Mount.prefix(settings[:prefix])
+            @origin = origin_of(settings[:origin])
+        end
+
+        # nil, or scheme://host[:port] and nothing after it.
+        def origin_of(given)
+            return if given.nil?
+            return given.to_s if given.to_s.match?(%r{\Ahttps?://[^\s/?#]+\z})
+
+            raise ConfigError, "origin: https://HOST, not #{given}"
         end
 
         def host_of(address)
