@@ -83,23 +83,17 @@ end
 # and that it writes nothing.
 class StatsTest < StatsCase
     SONNET = "sonnet, effort: low"
-    TABLE = [["route", "pieces", "first-pass", "blocked", "unsent",
-              "out, median", "returns"],
-             ["opus, effort: high", "3", "1/2 50%", "1 33%", "0", "10.0 min",
-              "depth 1"],
-             ["peer: web", "1", "-", "0 0%", "1", "20.0 min", "unrecorded 1"],
-             ["kept", "1", "-", "0 0%", "0", "-", "-"]].freeze
+    TABLE = [["route", "pieces", "unsent", "returns"],
+             ["opus, effort: high", "3", "0", "depth 1"],
+             ["peer: web", "1", "1", "unrecorded 1"],
+             ["kept", "1", "0", "-"]].freeze
 
     def test_each_group_and_its_columns_as_json
-        assert_equal({ pieces: 3, first_pass_verified: 0.5,
-                       blocked_share: 1.fdiv(3), median_out_minutes: 10.0,
-                       returns: { depth: 1 } }, columns["opus, effort: high"])
-        assert_equal({ pieces: 1, first_pass_verified: nil,
-                       blocked_share: 0.0, median_out_minutes: 20.0,
-                       returns: { unrecorded: 1 } }, columns["peer: web"])
-        assert_equal({ pieces: 1, first_pass_verified: nil,
-                       blocked_share: 0.0, median_out_minutes: nil,
-                       returns: {} }, columns["kept"])
+        assert_equal({ pieces: 3, returns: { depth: 1 } },
+                     columns["opus, effort: high"])
+        assert_equal({ pieces: 1, returns: { unrecorded: 1 } },
+                     columns["peer: web"])
+        assert_equal({ pieces: 1, returns: {} }, columns["kept"])
     end
 
     # P4, planned again at minute 120, has been ready for ages; P3,
@@ -124,14 +118,12 @@ class StatsTest < StatsCase
         assert_equal(TABLE, lines.map { it.split(/ {2,}/) })
         assert_equal(["pieces", "     3", "     1", "     1"],
                      lines.map { it[20, 6] })
-        assert_equal(["blocked", "1 33%", "0 0%", "0 0%"],
-                     lines.map { it[40, 7].rstrip })
     end
 
-    def test_a_piece_still_out_counts_no_span
-        at(200, "P3", *OUT)
-        assert_in_delta 10.0,
-                        groups(BETA)["opus, effort: high"][:median_out_minutes]
+    def test_no_first_pass_blocked_nor_median_column
+        refute_match(/first-pass|blocked|median/, ok("stats", BETA))
+        assert_equal %i[pieces returns unsent],
+                     groups(BETA).values.first.keys.sort
     end
 
     def test_every_ledger_or_one
@@ -172,6 +164,7 @@ class StatsTest < StatsCase
         ok("stats")
         ok("stats", BETA, "--json")
         assert_equal before, everything
+        assert_empty db[:outcomes].all
     end
 end
 
@@ -191,10 +184,9 @@ class StatsUndoTest < StatsCase
         ok("piece", BETA, "P3", "--status", "planned", "--cause", "env")
     end
 
-    def test_a_claim_undone_leaves_no_return_and_no_span
+    def test_a_claim_undone_leaves_no_return
         ok("undo", BETA)
         assert_equal({ depth: 1 }, opus[:returns])
-        assert_in_delta 10.0, opus[:median_out_minutes]
     end
 
     def test_a_return_with_a_cause_undone_leaves_no_return

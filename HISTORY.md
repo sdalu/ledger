@@ -155,3 +155,18 @@ component since deleted, has none, and this is not a changelog.
   less bundler's own variables (`rakelib/server.rake:112-123`).
 - **Evidence**: commit c713d66; `test/detached_env_test.rb` pins both
   halves and failed on the old task for that reason.
+
+### Three per-route columns of `stats` and its `stats-read` row
+
+- **Tried**: `stats` printed, per route, the share of pieces verified
+  at the first pass, the share ever blocked and the median time out,
+  and each run recorded a `practice` outcome `stats-read`.
+- **Dropped** (2026-12-23): a judgment found none of it used (the user's
+  O22, narrowed by O23 after a review: the `close` after-action block
+  stays). The three columns, their JSON keys and the `stats-read` rule
+  are gone, with no alias; `stats` writes nothing. The route, pieces,
+  unsent and returns columns stay, as do the section `by assessment`
+  and the outcomes. Past `stats-read` rows stay in `outcomes`; no
+  migration.
+- **Evidence**: the user's decisions O22 and O23 of the ledger of this
+  work; no commit yet.

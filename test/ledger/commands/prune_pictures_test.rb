@@ -181,7 +181,9 @@ class PrunePicturesConfirmedTest < PruneCase
     end
 
     def test_an_existing_backup_name_is_refused
-        now = Time.new(2026, 11, 22, 10, 0, 0)
+        # the clock frozen at the real now: the pictures, placed 30 days
+        # before it, stay old enough to prune whatever day the suite runs
+        now = Time.now.floor
         name = Ledger::Backup.prune_path(@journal.path, at: now)
         File.write(name, "mine")
         # the refusal itself is recorded in outcomes, the rest stays

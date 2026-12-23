@@ -205,9 +205,9 @@ class ObsoleteTest < BuildsCase
            "--awaits", "")
         ok("piece", BETA, "P1", "--status", "obsolete", "--obsoleted-by", "P2")
         group, = Ledger::Stats.read(db, [@beta])
+        track, = Ledger::Stats.new(db, [@beta]).tracks
 
-        assert_equal [0, 0, {}],
-                     [group.blocked, group.verified, group.returns]
+        assert_equal [{}, false], [group.returns, track.blocked?]
     end
 
     def test_a_purge_takes_a_piece_building_a_question

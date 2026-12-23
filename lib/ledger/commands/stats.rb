@@ -5,30 +5,25 @@ require "json"
 require "ledger/abandon"
 require "ledger/commands/stats_assessed"
 require "ledger/commands/stats_outcomes"
-require "ledger/outcomes"
 require "ledger/stats"
 
 module Ledger
     module Commands
-        # `stats [PATH] [--json]`: a track record per route, one row per
-        # group, over every ledger, live and closed, or one ledger: a live
+        # `stats [PATH] [--json]`: the pieces and returns per route, one row
+        # per group, over every ledger, live and closed, or one ledger: a live
         # one by its address, any one by L<id>; over every ledger, a last
         # line counts the closed ones, finished and abandoned (Abandon).
         # The dispatches announced get a section of their own, `by
         # assessment` (StatsAssessed), the outcomes recorded a section
         # `outcomes` (StatsOutcomes).
-        # Reads only: no event, no beat; each run records a `practice`
-        # outcome `stats-read` (Outcomes), after printing, with what it
-        # covered, its ledger the one PATH names.
+        # Reads only: no event, no beat, no outcome.
         class Stats < CLI::Command
             USAGE = "[PATH]"
-            SUMMARY = "a track record per route over every ledger or one: " \
-                      "pieces, first-pass verified, blocked, ready and " \
-                      "unsent, median time out, returns by cause; and by " \
+            SUMMARY = "the pieces per route over every ledger or one: " \
+                      "pieces, ready and unsent, returns by cause; and by " \
                       "assessment, the dispatches by highest axis and model"
             LEDGER = /\AL([1-9]\d*)\z/
-            HEAD = ["route", "pieces", "first-pass", "blocked", "unsent",
-                    "out, median", "returns"].freeze
+            HEAD = %w[route pieces unsent returns].freeze
 
             private
 
@@ -43,22 +38,12 @@ module Ledger
                 @outcomes = StatsOutcomes.new(journal.db, ids, all: path.nil?)
                 closed = path ? nil : closed_counts
                 print(stats.groups, assessed, closed)
-                    .tap { record_read(path, ids, stats.groups) }
             end
 
             def print(groups, assessed, closed)
                 return json(groups, assessed, closed) if @opts[:json]
 
                 text(groups, assessed, closed)
-            end
-
-            # The run as an outcome: the ledger PATH names (none over every
-            # ledger), the counts of IDS and GROUPS it covered.
-            def record_read(path, ids, groups)
-                Outcomes.record(kind: "practice", rule: "stats-read",
-                                ledger_id: (ids.first if path), err: @err,
-                                detail: "#{ids.size} ledgers, " \
-                                        "#{groups.size} routes")
             end
 
             def assessed(stats, ids)
@@ -112,10 +97,7 @@ module Ledger
 
             def group(group)
                 { route: group.route, pieces: group.pieces,
-                  first_pass_verified: group.first_pass_share,
-                  blocked_share: group.blocked_share, unsent: group.unsent,
-                  median_out_minutes: group.median_out_minutes,
-                  returns: group.returns }
+                  unsent: group.unsent, returns: group.returns }
             end
 
             # The groups as a table (StatsTable).
@@ -124,22 +106,9 @@ module Ledger
             end
 
             def cells(group)
-                [group.route, group.pieces.to_s, first_pass(group),
-                 "#{group.blocked} #{percent(group.blocked_share)}",
-                 group.unsent.to_s,
-                 out(group.median_out_minutes),
+                [group.route, group.pieces.to_s, group.unsent.to_s,
                  StatsTable.returns(group.returns)]
             end
-
-            def out(minutes) = minutes ? format("%.1f min", minutes) : "-"
-
-            def first_pass(group)
-                share = group.first_pass_share or return "-"
-
-                "#{group.first_pass}/#{group.verified} #{percent(share)}"
-            end
-
-            def percent(share) = "#{(share * 100).round}%"
         end
     end
 end

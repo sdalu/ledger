@@ -148,18 +148,16 @@ writing nothing, what a brief for the piece is built from: the piece
 constraint with its quote and where, the facts whose pointer names a
 path the piece names or that are linked to it, the question it builds
 with its answer, and the decisions by user that led to it; an unknown
-piece exits 2. `stats [PATH]` prints a track
-record per route (model and effort, each peer, kept) over every ledger,
+piece exits 2. `stats [PATH]` prints the
+pieces per route (model and effort, each peer, kept) over every ledger,
 live and closed, or one (`L<id>` reaches a closed one): pieces, the
-share verified without a return, the share ever blocked, the pieces
-ready and unsent now, the median
-time out, the returns by cause; then, once a dispatch was announced, a
+pieces ready and unsent now, the returns by cause; then, once a dispatch was announced, a
 section `by assessment`, one table by highest axis and one by model:
 the dispatches, the pieces first dispatched there, those of them
 verified with no return, and each return by cause, laid on the piece's
 last dispatch before it; then the outcomes recorded (refusals by
 writer words and hooks, flags on and off, Stop hooks' verdicts, and the
-`practice` rows `close-summary`, `stats-read` and `status-label`) counted
+`practice` rows `close-summary` and `status-label`) counted
 by kind and rule, overall and per ledger; and over every ledger a last
 line `closed ledgers: N finished, M abandoned`; it writes nothing. `--json` on `check`,
 `status`, `show`, `survey` and `stats` prints JSON v1: one object whose first key
@@ -1476,7 +1474,7 @@ Written:
   passkeys), the waker's tables (`sessions`, `session_ledgers`,
   `session_stops`, `wakes`), and `outcomes`, the countable rows of what
   the practice did (a refusal, a flag on or off, a Stop hook's verdict, a
-  close summary, a stats read, a status label).
+  close summary, a status label).
   Nothing of a ledger is written outside it: no file beside a
   ledger's address,
   nothing under a project's `.claude/`, so nothing of a ledger is

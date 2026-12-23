@@ -21,22 +21,9 @@ module Ledger
         # The cause of a return with no piece_returns row.
         UNRECORDED = "unrecorded"
 
-        # One group: its route, its pieces, those verified and those
-        # verified without a return, those ever blocked, those ready and
-        # unsent now (Derive#unsent), the median span out in ms (nil
-        # without one) and the returns {cause => count}.
-        Group = Data.define(:route, :pieces, :verified, :first_pass,
-                            :blocked, :unsent, :median_out_ms,
-                            :returns) do
-            # Of the pieces verified, the share never returned; nil when
-            # none is verified.
-            def first_pass_share
-                first_pass.fdiv(verified) unless verified.zero?
-            end
-
-            def blocked_share = blocked.fdiv(pieces)
-            def median_out_minutes = median_out_ms&.fdiv(60_000)
-        end
+        # One group: its route, its pieces, those ready and unsent now
+        # (Derive#unsent) and the returns {cause => count}.
+        Group = Data.define(:route, :pieces, :unsent, :returns)
 
         # A change of a piece's status by one event; FROM is nil for an
         # insert, TO nil for a delete.
@@ -95,13 +82,8 @@ module Ledger
 
         def group(label, pieces)
             tracks = pieces.map { track(it) }
-            verified = tracks.select(&:verified?)
             Group.new(route: label, pieces: tracks.size,
-                      verified: verified.size,
-                      first_pass: verified.count(&:first_pass?),
-                      blocked: tracks.count(&:blocked?),
                       unsent: pieces.count { unsent.include?(it[:id]) },
-                      median_out_ms: median(tracks.flat_map(&:spans)),
                       returns: Stats.tally(tracks.flat_map(&:causes)))
         end
 
@@ -119,16 +101,6 @@ module Ledger
                 derive = Derive.read(@db, Snapshot.read(@db, id), now: @now)
                 derive.unsent.map { it.first[:id] }
             end
-        end
-
-        def median(values)
-            return if values.empty?
-
-            sorted = values.sort
-            middle = sorted.size / 2
-            return sorted[middle] if sorted.size.odd?
-
-            (sorted[middle - 1] + sorted[middle]).fdiv(2)
         end
 
         # The status changes of the pieces, oldest first: event_rows on
