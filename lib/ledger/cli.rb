@@ -62,20 +62,28 @@ module Ledger
         private
 
         def dispatch(word, words)
-            Commands.named(word).new(words, out: @out, err: @err).call
-        rescue Worse => e
-            e.message.lines(chomp: true).each { @err.puts refused(word, it) }
-            outcome(word, words, e)
-        rescue Refused, OptionParser::ParseError => e
-            outcome(word, words, e, refuse(word, e.message))
-        rescue Sequel::ConstraintViolation => e
-            outcome(word, words, e, refuse(word, "refused, #{e.message}"))
+            command = Commands.named(word).new(words, out: @out, err: @err)
+            attempt(word, words, command)
         end
 
-        # A writer word's refusal recorded in outcomes; -> STATUS.
-        def outcome(word, words, error, status = 2)
+        def attempt(word, words, command)
+            command.call
+        rescue Worse => e
+            e.message.lines(chomp: true).each { @err.puts refused(word, it) }
+            outcome(word, words, command, e)
+        rescue Refused, OptionParser::ParseError => e
+            outcome(word, words, command, e, refuse(word, e.message))
+        rescue Sequel::ConstraintViolation => e
+            outcome(word, words, command, e,
+                    refuse(word, "refused, #{e.message}"))
+        end
+
+        # A writer word's refusal recorded in outcomes, in the journal of
+        # COMMAND; -> STATUS.
+        def outcome(word, words, command, error, status = 2)
             if WRITERS.include?(word)
-                Commands::RefusalOutcomes.new(words, err: @err).record(error)
+                Commands::RefusalOutcomes.new(words, path: command.journal_path,
+                                                     err: @err).record(error)
             end
             status
         end
@@ -187,6 +195,10 @@ module Ledger
             end
 
             def self.synopsis = self::SYNOPSIS || self::USAGE
+
+            # The file the command writes: its open journal's, else the one
+            # it would open.
+            def journal_path = (@journal || Journal).path
 
             def initialize(words, out:, err:)
                 @words = words

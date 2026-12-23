@@ -63,7 +63,8 @@ module Ledger
             def unfinished(path, error)
                 error.lines.each { @out.puts it }
                 @err.puts "#{path}: #{error.message}"
-                RefusalOutcomes.new(@words, err: @err).final(error.lines)
+                RefusalOutcomes.new(@words, path: journal.path, err: @err)
+                               .final(error.lines)
                 1
             end
 
@@ -83,6 +84,7 @@ module Ledger
 
                 Outcomes.record(kind: "practice", rule: "close-summary",
                                 ledger_id: result.value.first,
+                                path: journal.path,
                                 detail: "#{lines.size - 1} lines",
                                 err: @err)
             end

@@ -11,17 +11,19 @@ module Ledger
     # the last such row; none yet is off. A piece whose picture is being
     # redrawn is not stale, as a plain check says.
     #
-    #     Ledger::FlagOutcomes.new(db, derive).record(err: $stderr)
+    #     Ledger::FlagOutcomes.new(db, derive, path:).record(err: $stderr)
     class FlagOutcomes
         KINDS = %w[flag_on flag_off].freeze
         FRESH = "pictures-fresh"
 
-        def initialize(db, derive)
+        # PATH is the journal file DB is open on: the rows go there.
+        def initialize(db, derive, path:)
             @db = db
             @derive = derive
+            @path = path
         end
 
-        def record(err:) = Outcomes.write(rows, err:)
+        def record(err:) = Outcomes.write(rows, path: @path, err:)
 
         # The rows of the flags that moved since the last recorded.
         def rows

@@ -44,8 +44,8 @@ class OutcomesTest < CommandCase
 
     def test_a_worse_write_records_each_rule_it_fails
         worse = Ledger::Worse.new("FAIL a-rule -- x\nFAIL b-rule")
-        rows = Ledger::Commands::RefusalOutcomes.new([BETA], err: $stderr)
-                                                .rows(worse)
+        rows = Ledger::Commands::RefusalOutcomes
+               .new([BETA], path: @journal.path, err: $stderr).rows(worse)
 
         assert_equal([%w[a-rule x], ["b-rule", nil]],
                      rows.map { it.values_at(:rule, :detail) })

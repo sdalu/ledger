@@ -302,8 +302,13 @@ module BrowserRun
         # the fixtures file words as the user would; a transcript of the
         # session running the suite would refuse them as unsaid
         ENV["CLAUDE_CONFIG_DIR"] = File.join(dir, "claude")
+        kept = ENV.fetch("LEDGER_JOURNAL", nil)
+        # a backstop: nothing this process runs reaches another journal
+        ENV["LEDGER_JOURNAL"] = File.join(dir, "journal.db")
         sandbox = Sandbox.new(dir)
         Server.new(sandbox).run { |cookie| checks.call(sandbox, cookie) }
+    ensure
+        ENV["LEDGER_JOURNAL"] = kept
     end
 
     def self.browsers

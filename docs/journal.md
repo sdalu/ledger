@@ -1015,7 +1015,10 @@ title differs from the last one recorded for the session and ledger
 (`changed`, as a let-through), so a quiet session writes none per
 turn; a line with no title is not shown, so not recorded. The rows are
 written by `Ledger::Outcomes` (`lib/ledger/outcomes.rb`) in their own
-short transaction, after a refused write rolled back; the recorder
+short transaction, after a refused write rolled back, to the journal the
+writing command holds (its `path:`, never one re-derived from
+`LEDGER_JOURNAL`; a hook, holding none, takes the one its environment
+names); the recorder
 never raises: a failure is one line on stderr for a command, nothing
 for a hook (whose answer must not change), and no journal file means
 nothing written. Under the bundle it writes through Sequel; a fast-path

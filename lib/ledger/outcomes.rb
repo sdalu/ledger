@@ -33,11 +33,14 @@ module Ledger
 
         module_function
 
-        def record(err: $stderr, **row) = write([row], err:)
+        def record(err: $stderr, path: current, **row)
+            write([row], err:, path:)
+        end
 
-        # ROWS written in one transaction; -> true when they were.
-        def write(rows, err: $stderr)
-            path = Hooks::JournalName.current.path
+        # ROWS written in one transaction to the journal at PATH; -> true
+        # when they were. A command passes its own journal's path; a
+        # hook, having none, takes the one its environment names.
+        def write(rows, path: current, err: $stderr)
             return false if rows.empty? || !File.file?(path)
 
             run(path, rows.map { insert(it) })
@@ -52,6 +55,8 @@ module Ledger
         # when a live ledger sits at its places; a let-through only when
         # it differs from the hook's last row for the session and ledger,
         # so a quiet session writes nothing per turn.
+        def current = Hooks::JournalName.current.path
+
         def hook(name, payload, verdict, why)
             record(kind: "hook", rule: name, places: Hooks::Places.of(payload),
                    session: session(payload), live: true,

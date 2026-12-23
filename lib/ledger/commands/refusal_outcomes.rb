@@ -16,17 +16,22 @@ module Ledger
             REF = /\A[PO][1-9]\d*\z/
             FAIL = /\AFAIL (?<rule>\S+)(?: -- (?<detail>.*))?\z/
 
-            def initialize(words, err:)
+            # PATH is the journal of the command refused: the rows go there.
+            def initialize(words, path:, err:)
                 @words = words
+                @path = path
                 @err = err
             end
 
-            def record(error) = Outcomes.write(rows(error), err: @err)
+            def record(error)
+                Outcomes.write(rows(error), path: @path, err: @err)
+            end
 
             # A close the finish gate refused: one row `final` per FAIL
             # line LINES give, the line its detail.
             def final(lines)
-                Outcomes.write(lines.map { row("final", it) }, err: @err)
+                Outcomes.write(lines.map { row("final", it) },
+                               path: @path, err: @err)
             end
 
             def rows(error)

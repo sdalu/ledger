@@ -93,7 +93,8 @@ module Ledger
                 return if @opts[:peek]
 
                 derive = Derive.read(journal.db, snapshot)
-                FlagOutcomes.new(journal.db, derive).record(err: @err)
+                FlagOutcomes.new(journal.db, derive, path: journal.path)
+                            .record(err: @err)
             end
 
             def store(ledger, line, count, session)
