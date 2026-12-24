@@ -10,6 +10,7 @@ require_relative "ledger_page"
 require_relative "page"
 require_relative "reading"
 require_relative "stamp"
+require_relative "threads_page"
 require_relative "views"
 require_relative "why"
 
@@ -30,7 +31,7 @@ module LedgerViewer
                 @ledgers = ledgers
                 @views = views
                 @scope = scope
-                @links_css = File.read(links_css(config), encoding: "UTF-8")
+                @dir = File.dirname(config.stylesheet)
             end
 
             # The page of the ledger `entry` (Ledgers::Entry), for the
@@ -39,6 +40,15 @@ module LedgerViewer
             def ledger(entry, token)
                 @ledger.html(entry, @ledgers.read(entry), Stamp.of([entry]),
                              token)
+            end
+
+            # The threads page of the ledger `entry`, for the form token
+            # `token` its use is recorded with; its stamp is that
+            # ledger's alone, as the ledger page's.
+            def threads(entry, token)
+                reading = Reading.new(@ledgers.read(entry))
+                threads_page.html(entry, reading, @ledgers.threads_facts(entry),
+                                  Stamp.of([entry]), token)
             end
 
             # The index page: every live ledger's document.
@@ -77,7 +87,7 @@ module LedgerViewer
                        else { links: true, stamp: Stamp.of(@ledgers.all) }
                        end
                 @page.html(title: "Why #{id} — #{name}", body:,
-                           styles: [@links_css], **look)
+                           styles: [links_css], **look)
             end
 
             # The page that says a send was refused, or was not taken
@@ -108,9 +118,14 @@ module LedgerViewer
                   card: Why.card(lid, id, Reading.new(data).decision_ids) }
             end
 
+            def threads_page
+                @threads_page ||= ThreadsPage.new(@views, @scope, @page, @dir)
+            end
+
             # public/links.css, beside the viewer's stylesheet.
-            def links_css(config)
-                File.join(File.dirname(config.stylesheet), "links.css")
+            def links_css
+                @links_css ||= File.read(File.join(@dir, "links.css"),
+                                         encoding: "UTF-8")
             end
         end
     end

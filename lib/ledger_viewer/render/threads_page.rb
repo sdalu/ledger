@@ -1,0 +1,112 @@
+# frozen_string_literal: true
+
+require "json"
+
+require_relative "clock"
+require_relative "helpers"
+require_relative "reading"
+require_relative "threads_tree"
+require_relative "written"
+
+module LedgerViewer
+    module Render
+        # A ledger's threads page: the ledger as a tree (ThreadsTree) in
+        # five views behind one tab bar, the selection shared by all of
+        # them and kept in the URL's fragment (`#focus/P3`). The server
+        # draws the header, the tabs and the data, a JSON document of the
+        # nodes; the script (public/threads.js) draws the views from it
+        # and draws them again when the data changes. A page that writes
+        # nothing but the outcome rows of its own use.
+        class ThreadsPage
+            # name: what the fragment and the tab say; key: the keyboard's;
+            # why: what the view is for; coming: it is not drawn yet.
+            Tab = Data.define(:name, :label, :key, :why, :coming)
+
+            # [name, label, whether it is not drawn yet], in tab order; the
+            # key is the place in the list, from 1.
+            VIEWS = [["outline", "Outline", false], ["map", "Map", true],
+                     ["focus", "Focus", false], ["board", "Board", true],
+                     ["answers", "Answers", true]].freeze
+            WHY = {
+                "outline" => "The whole tree, indented: the path to the " \
+                             "selected thread is underlined, the thread " \
+                             "you are in carries a pin.",
+                "map" => "The tree drawn left to right, one node per thread.",
+                "focus" => "Only where you are looking: the path from the " \
+                           "root, the thread, what is inside it and what " \
+                           "waits.",
+                "board" => "Threads by state rather than by parent.",
+                "answers" => "What you asked, with the answers, for " \
+                             "reading back."
+            }.freeze
+            TABS = VIEWS.each_with_index.map do |(name, label, coming), at|
+                Tab.new(name, label, at + 1, WHY.fetch(name), coming)
+            end.freeze
+
+            # The states, as the legend says them, in the order drawn.
+            STATE_WORDS = ThreadsTree::STATES.to_h { [it, it.to_s] }.freeze
+
+            # `dir` holds threads.css and threads.js.
+            def initialize(views, scope, page, dir)
+                @views = views
+                @scope = scope
+                @page = page
+                @dir = dir
+            end
+
+            # The page of the ledger `entry`: its Reading and the Facts of
+            # its journal, the `stamp` it is drawn with and the form
+            # token its use is noted with.
+            def html(entry, reading, facts, stamp, token)
+                tree = ThreadsTree.new(reading, facts)
+                name = Helpers.project_name(entry.project, entry.path)
+                body = @views.render("ledger/threads", @scope,
+                                     locals(entry, tree, name, token, reading),
+                                     verbatim: true)
+                @page.html(title: "Threads #{name}", body:, stamp:,
+                           threads: true, styles: [file("css")],
+                           scripts: [file("js")])
+            end
+
+            # The tree as the document the script reads: `nodes` in the
+            # outline's order, `here` and `first` the ids the views centre
+            # on. Nothing in it changes with the clock: a request that finds
+            # the ledger as it was draws the same data.
+            def self.document(tree)
+                { nodes: tree.nodes.map { node(it) }, here: tree.here&.id,
+                  first: tree.default&.id }
+            end
+
+            def self.node(node)
+                { id: node.id, kind: node.kind, title: node.title,
+                  state: node.state, parent: node.parent,
+                  children: node.children, next: node.next_step,
+                  reason: node.reason, opened: ms(node.opened),
+                  touched: ms(node.touched) }
+            end
+
+            def self.ms(time) = time && (time.to_f * 1000).round
+
+            # JSON for a script element: no `<` in it, so no `</script>`.
+            def self.script_json(document)
+                JSON.generate(document).gsub("<", "\\u003c")
+            end
+
+            private
+
+            def locals(entry, tree, name, token, reading)
+                { lid: entry.id, name:, place: Clock.short(entry.path),
+                  written: Written.html(reading.updated, reading.stale_since),
+                  token:, tabs: TABS, states: STATE_WORDS,
+                  json: self.class.script_json(self.class.document(tree)) }
+            end
+
+            # public/threads.EXT, read once.
+            def file(ext)
+                (@files ||= {})[ext] ||=
+                    File.read(File.join(@dir, "threads.#{ext}"),
+                              encoding: "UTF-8")
+            end
+        end
+    end
+end

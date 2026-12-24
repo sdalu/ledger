@@ -1,0 +1,27 @@
+<div id="threads" class="threads" data-lid="<%= lid %>" data-token="<%= token %>" data-record="/l/<%= lid %>/threads/seen">
+<header class="thr-head">
+<p class="crumbs"><a href="/">All ledgers</a> / <a href="/l/<%= lid %>"><%= name %></a> / Threads</p>
+<h1>Threads <span class="thr-name"><%= name %></span></h1>
+<p class="thr-where"><span class="thr-label">Place</span> <code><%= place %></code></p>
+<p class="thr-stamp" data-stamp-slot><%== written %></p>
+<nav class="thr-tabs" aria-label="Views">
+<% tabs.each do |tab| %><a href="#<%= tab.name %>" data-view="<%= tab.name %>"<% if tab.coming %> class="is-coming" aria-disabled="true" tabindex="-1" title="<%= tab.label %>: coming"<% end %>><%= tab.label %> <kbd><%= tab.key %></kbd></a>
+<% end %></nav>
+<p class="thr-selbar" data-selbar aria-live="polite"></p>
+<ul class="thr-legend" aria-label="States">
+<% states.each do |state, word| %><li><span class="thr-chip is-<%= state %>"><%= word %></span></li>
+<% end %><li><span class="thr-pin">&#x25C9; you are here</span></li>
+</ul>
+</header>
+<div class="thr-stage">
+<% tabs.each do |tab| %><section class="thr-view" data-view="<%= tab.name %>" aria-labelledby="thr-h-<%= tab.name %>">
+<h2 id="thr-h-<%= tab.name %>" tabindex="-1"><%= tab.label %></h2>
+<p class="thr-why"><%= tab.why %></p>
+<% if tab.coming %><p class="thr-coming">Coming: this view is not drawn yet.</p>
+<% end %><div class="thr-body" data-body></div>
+</section>
+<% end %></div>
+<script type="application/json" data-threads-data><%== json %></script>
+</div>
+<div id="thr-tip" popover="manual" role="tooltip"></div>
+<div id="thr-card" popover="auto" role="dialog" aria-label="Thread details"></div>

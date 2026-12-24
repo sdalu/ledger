@@ -596,6 +596,7 @@
   // a changed ledger is pushed over /events; the poll stays as the fallback,
   // every 3 s while the stream is not open and every 30 s while it is
   const ledgerPage = document.body.dataset.page === 'ledger';
+  const threadsPage = document.body.dataset.page === 'threads';
   const indexPage = document.body.dataset.page === 'index';
   // a closed ledger's page, and the list of them, are read-only and never change:
   // no stamp is polled, no stream opened, no page fetched again
@@ -652,6 +653,8 @@
              ['[data-key]', e => e.dataset.key], ['details.done-fold[id]', e => e.id], ['li[id]', e => e.id]],
     index: [['p.queue-summary', () => 'summary'], ['[data-key]', e => e.dataset.key]],
     links: [['header.links-head', () => 'head'], ['section.links-back', () => 'back'], ['section.links-forward', () => 'forward']],
+    // the threads page draws its views from this data, in its own script: a part of its own, so a change swaps the data and nothing else
+    threads: [['script[data-threads-data]', () => 'threads-data']],
   }[document.body.dataset.page] || [];
   const PART_SEL = PARTS.map(([sel]) => sel).join(', ');
   const isPart = el => !!PART_SEL && el.matches(PART_SEL);
@@ -2045,7 +2048,7 @@
   let live = false;
   // a ledger page watches its own ledger's stamp, which a write to another
   // ledger leaves alone; the index watches every ledger's
-  const watched = ledgerPage ? 'lid=' + encodeURIComponent(lid) : '';
+  const watched = ledgerPage || threadsPage ? 'lid=' + encodeURIComponent(lid) : '';
   const poll = async () => {
     try {
       const r = await fetch(ROOT + '/stamp' + (watched ? '?' + watched : ''), {cache: 'no-store'});

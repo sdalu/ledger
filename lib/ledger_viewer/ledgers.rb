@@ -11,6 +11,7 @@ require "ledger/waker"
 require_relative "observed"
 require_relative "render/age"
 require_relative "stale_mark"
+require_relative "threads_facts"
 
 module LedgerViewer
     # The live ledgers of the journal, read afresh each time, and what a
@@ -79,6 +80,12 @@ module LedgerViewer
             document = stamped(Ledger::Read.parse(document))
             Observed.document(StaleMark.mark(document, @journal, entry),
                               @journal.path, entry.path)
+        end
+
+        # What the threads page reads of the ledger beyond its document
+        # (ThreadsFacts).
+        def threads_facts(entry)
+            ThreadsFacts.read(@journal.db, entry.ledger_id)
         end
 
         # The document with each piece's captured diff told the last tree

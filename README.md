@@ -799,6 +799,42 @@ the pictures of a closed ledger are served under the same signed keys as a
 live one's, `/m/k/TOKEN/L<n>/NAME`. Nothing is posted to a closed ledger:
 there is no route for it.
 
+**Threads page.** The ledger page's crumbs link to `/l/ID/threads`, the
+ledger as a tree of threads in five views (`public/threads.js`,
+`public/threads.css`, both inline in the page): *Outline* and *Focus*
+drawn, *Map*, *Board* and *Answers* present and saying they are coming.
+The tree is derived from the same document the ledger page reads and
+never stored (`Render::ThreadsTree`): goals are the roots; a piece and a
+question hang under the goal their criteria serve, else under the first
+goal (no field names a criterion's goal yet, so every item is under the
+first), a noticed line under the first goal. Each thread's state is
+derived from its own status and shown as a word, a colour and, for
+parked, a dashed edge: a piece is *dropped* (dropped, obsolete),
+*parked* (deferred), *waiting* (awaiting a word, or blocked), *done*
+(verified), *unopened* (planned) or *live* (out, back); a kept piece is
+*waiting* when it awaits a word, *done* with evidence, else *live*; an
+open question is *waiting*, an answered one *done*; a goal is *live*
+until marked done; a noticed line is *unopened*. Its next step is the
+piece's doing line, else its plan. Keys 1 to 5 (and the tabs) switch
+view, one selection is shared by all and kept in the URL's fragment
+(`#focus/P3`, so it survives a reload), any title opens Focus on its
+thread, and *h* goes back to the pin, *you are here*: the item the
+session (not the viewer) wrote last, from the journal's events, drawn
+apart from the selection. Hovering or focusing a code gives a hint (title,
+state, next step, age; Escape dismisses it), clicking it a card (path,
+state, next step, times, what is inside) with focus on its close button
+and back on the code when it closes; both are popovers placed by CSS
+anchor positioning. The views are drawn by the script from a JSON
+document in the page (`script[data-threads-data]`), which the page's live
+update swaps alone, the views drawn again from it with focus kept on the
+same code. The header's slot (`[data-stamp-slot]`) says when the ledger
+was last written, and `stale since` when it stands stale, as the ledger
+page's head does (`Render::Written`). The page writes no ledger item: it posts the note of a
+view or a card opened to `/l/ID/threads/seen`, which files an outcome row
+`page.view-opened` (detail: the view) or `page.card-opened` (ref: the
+thread; detail: its kind) through `Ledger::ThreadsEvents`, the same
+origin and token checks as a send, and `threads-report` counts them.
+
 A ledger page reads, top to bottom and in the tab order: crumbs, the
 title, the goal's short line, the next step (the id, then `Your word:
 TITLE`, the words as icons and in text), *Details* folded, the tiles
@@ -1316,18 +1352,19 @@ user. On the network, sign-in is the authentication: name a `lan`
 network only where every device on it is the user's.
 
 The routes. Open to anyone: `GET /health` (answers `ok`), `/sign-in`,
-`/invite` and the files of `public/` (`/viewer.css`, `/viewer.js`), with
+`/invite` and the files of `public/` (`/viewer.css`, `/viewer.js`,
+`/threads.css`, `/threads.js`), with
 sesam's JSON routes. Behind the
 sign-in: `/` (the index), `/l/ID` (a ledger's page; ID is ten hex
 digits), `/l/ID/why/P<n>` or `/l/ID/why/X<n>` (the links page of a piece
 or a decision: what led to it, what it led to; an id the ledger does not
-hold is a 404), `/closed` (the closed ledgers, below), `/closed/L<n>` and
+hold is a 404), `/l/ID/threads` (the threads page), `/closed` (the closed ledgers, below), `/closed/L<n>` and
 `/closed/L<n>/why/P<n>` or `/closed/L<n>/why/X<n>` (a closed ledger's page
 and its links page; `L<n>` is its row id, and a live ledger's or one the
 journal lacks is a 404), `/m/ID/NAME[/PATH]` and
 `/m/k/TOKEN/ID/NAME[/PATH]` (the pictures; ID is a live ledger's or a
 closed one's `L<n>`), `/stamp` and `/events`, and the POSTs `/l/ID/say`,
-`/l/ID/say-all`, `/l/ID/say-batch` and `/l/ID/waker`. A browser
+`/l/ID/say-all`, `/l/ID/say-batch`, `/l/ID/waker` and `/l/ID/threads/seen`. A browser
 navigating (a GET accepting HTML) without a session is sent to
 `/sign-in`; a program is refused. A request outside these is a 404 page,
 a 422 has its own page, a journal still locked after 2 s a 503 page, any
@@ -1749,7 +1786,7 @@ test/
 │                        paused-stream status, the tray of batch mode
 ├── browser/*.cjs        the other page checks, one script per area
 │                        (builds, choices, gates, groups, keys, long, loop,
-│                        meters, pane, risk, sign_in, ties, ...), each on a
+│                        meters, pane, risk, sign_in, threads, ties, ...), each on a
 │                        ledger of its fixture in test/support
 ├── support/             the fixtures and helpers the tests share
 ├── browser_pages.cjs, browser_session.cjs

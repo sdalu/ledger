@@ -34,7 +34,8 @@ module LedgerViewer
         # A closed ledger's page is a ClosedPage, which leaves out every
         # part that writes.
         class LedgerPage
-            CRUMBS = '<p class="crumbs"><a href="/">All ledgers</a></p>'
+            CRUMBS = '<p class="crumbs"><a href="/">All ledgers</a> / ' \
+                     '<a href="/l/%<lid>s/threads">Threads</a></p>'
             NOTE = "A note to the session working on this ledger"
             REST = "</div></div>"
 
@@ -75,7 +76,7 @@ module LedgerViewer
             end
 
             # What opens the page, above its head.
-            def top(_entry) = CRUMBS
+            def top(entry) = format(CRUMBS, lid: entry.id)
 
             # The waker's part of the head: [its switch, its keywords].
             def waker(kit, entry, token)
