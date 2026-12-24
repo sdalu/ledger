@@ -18,7 +18,7 @@ module Ledger
         # awaiting no word, not held) in the session's ledgers: the stop
         # is sent back naming it, until it goes out or is held with a
         # reason, so that a piece whose wait just settled is not left
-        # unsent.
+        # unsent. On the retry (stop_hook_active) the stop goes through.
         module StatusStop
             LIVE = %w[out back].freeze
 
@@ -27,6 +27,8 @@ module Ledger
             def call(payload)
                 id = payload["session_id"].to_s
                 return Answer.pass unless EditRecord::BARE.match?(id)
+
+                return through(payload, "retry") if payload["stop_hook_active"]
 
                 found = Ledgers.read(payload)
                 ready = unsent(found)

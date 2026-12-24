@@ -24,9 +24,12 @@ module Ledger
         # unreadable transcript, and any other command pass.
         module SkillGate
             READ_ONLY = %w[show status stats survey brief help inbox].freeze
+            # The skills whose invocation lifts the gate.
+            ACCEPTED = %w[orchestration].freeze
+            ONE_OF = ACCEPTED.join("|")
             SKILL = /"name"\s*:\s*"Skill"/
-            NAMED = /"skill"\s*:\s*"(?:[^"]*:)?orchestration"/
-            SLASH = %r{<command-name>/?(?:[^<]*:)?orchestration</command-name>}
+            NAMED = /"skill"\s*:\s*"(?:[^"]*:)?(?:#{ONE_OF})"/
+            SLASH = %r{<command-name>/?(?:[^<]*:)?(?:#{ONE_OF})</command-name>}
             REASON = "Refused: the orchestration skill must be invoked " \
                      "with the Skill tool before a ledger write; invoke " \
                      "it, then retry the command."
@@ -82,7 +85,7 @@ module Ledger
             end
 
             def named?(line)
-                line.include?("orchestration") &&
+                ACCEPTED.any? { line.include?(it) } &&
                     ((SKILL.match?(line) && NAMED.match?(line)) ||
                      SLASH.match?(line))
             end

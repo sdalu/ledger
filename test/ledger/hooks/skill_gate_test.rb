@@ -61,6 +61,20 @@ class SkillGateTest < HookTest
         assert_nil gate("bin/ledger piece x", lines: [slash])
     end
 
+    def test_a_typed_slash_command_record_passes
+        record = '{"type":"user","message":{"content":' \
+                 '"<command-name>/orchestration</command-name>"}}'
+
+        assert_nil gate("bin/ledger piece x", lines: [record])
+    end
+
+    def test_a_resumed_session_without_the_call_is_refused
+        resumed = '{"type":"user","message":{"content":"continue"}}'
+
+        assert gate("bin/ledger piece x", lines: [resumed])
+        refute_path_exists kept
+    end
+
     def test_another_skill_does_not_count
         other = SKILL_CALL.sub("orchestration", "ruby")
         talk = '{"text":"the orchestration skill"}'

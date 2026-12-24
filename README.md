@@ -543,7 +543,7 @@ also what the waker needs, registered by the user (The waker, below).
   gives. It blocks only for a started piece (planned, awaiting no word,
   not held) that is ready: exit 2 naming it, until it goes out or is
   held with `piece --hold`; otherwise exit 0, nothing when unchanged or
-  without a ledger.
+  without a ledger. The retry (`stop_hook_active`) goes through.
 - **one-list** (PreToolUse, TaskCreate|TodoWrite): while the session has
   a live ledger, a task list is refused, the reason pointing to
   `bin/ledger piece PATH new ...`. A call whose payload carries `agent_id`
@@ -590,7 +590,9 @@ also what the waker needs, registered by the user (The waker, below).
   Skill tool (or its slash command), also through nice, timeout,
   low-priority, env, `sh -c` and `sh bin/ledger`. The transcript is
   scanned for the call, stopping at the first hit, and a hit is kept in
-  `skill_calls/SESSION_ID` beside the journal. `show`, `check --peek`,
+  `skill_calls/SESSION_ID` beside the journal. The accepted skills are
+  the `ACCEPTED` list of the hook: orchestration now; the threads skill
+  will be added to it when it exists. `show`, `check --peek`,
   `status`, `stats`, `survey`, `brief`, `help` and `inbox` pass, as do a
   delegate, a place with no live ledger, an unreadable transcript and
   any other command.
@@ -614,6 +616,10 @@ also what the waker needs, registered by the user (The waker, below).
   of idle. It starts without the bundle and writes through the
   `sqlite3` program (`/usr/local/bin/sqlite3`, `LEDGER_SQLITE`
   overrides).
+
+Every Stop hook lets its retry (`stop_hook_active`) through: `finish`,
+`inbox`, `status-stop` and `uncommitted` send a stop back at most once
+per state, and `stamp` never refuses.
 
 The session's ledgers are the live ones whose address is directly in
 the session's directory, its `.claude/` or its scratch directory.

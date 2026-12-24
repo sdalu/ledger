@@ -77,6 +77,13 @@ class StatusStopTest < HookTest
                      "with a reason (piece --hold)", answer.err
     end
 
+    def test_the_retry_of_a_sent_back_stop_goes_through
+        write("import") { piece(it) }
+
+        assert_equal 2, stop.status
+        assert_equal Ledger::Hooks::Answer.pass, stop(stop_hook_active: true)
+    end
+
     def test_the_stop_passes_once_the_piece_is_out
         id = nil
         write("import") { id = piece(it) }
