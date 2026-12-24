@@ -158,8 +158,8 @@ verified with no return, and each return by cause, laid on the piece's
 last dispatch before it; then the outcomes recorded (refusals by
 writer words and hooks, flags on and off, Stop hooks' verdicts, and the
 `practice` rows `close-summary` and `status-label`) counted
-by kind and rule, overall and per ledger; and over every ledger a last
-line `closed ledgers: N finished, M abandoned`; it writes nothing. `--json` on `check`,
+by kind and rule, overall and per ledger (the kind `threads` too, the events of the threads mechanisms, rule `MECHANISM.EVENT`; `threads-report` reads them); and over every ledger a last
+line `closed ledgers: N finished, M abandoned`; it writes nothing. `threads-report [PATH] [--since DATE] [--baseline FILE] [--json]` prints, per mechanism of the threads design over a window, the events fired, those counted as acted on, and the measure the mechanism targets beside the baseline's (`not measured yet` where the window's cannot be computed); the baseline is the table file named by `--baseline FILE` or the environment variable `LEDGER_THREADS_BASELINE`, else the baseline column says `no baseline given`; it writes nothing. `--json` on `check`,
 `status`, `show`, `survey` and `stats` prints JSON v1: one object whose first key
 is `"schema": 1`, which the viewer and any other reader take and refuse
 in any other number. `check --fix-hints` prints, after each FAIL line, one indented
@@ -1474,7 +1474,7 @@ Written:
   passkeys), the waker's tables (`sessions`, `session_ledgers`,
   `session_stops`, `wakes`), and `outcomes`, the countable rows of what
   the practice did (a refusal, a flag on or off, a Stop hook's verdict, a
-  close summary, a status label).
+  close summary, a status label, an event of a threads mechanism).
   Nothing of a ledger is written outside it: no file beside a
   ledger's address,
   nothing under a project's `.claude/`, so nothing of a ledger is

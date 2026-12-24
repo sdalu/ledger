@@ -23,7 +23,7 @@ class RecommendChangedMigrationTest < Minitest::Test
         @copy = File.join(@dir, "copy.db")
         FileUtils.cp(@original, @copy)
         @db = Sequel.sqlite(@copy, foreign_keys: true)
-        migrate_db(@db)
+        migrate_db(@db, 30)
     end
 
     def teardown

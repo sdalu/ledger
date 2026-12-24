@@ -26,7 +26,7 @@ module Ledger
         WORDS = %w[new goal check show status close fact constraint
                    decide noticed criterion edit retire piece ask answer word
                    choice renumber undo restore inbox take mockup survey stats
-                   waker purge vacuum githook gate-stamp brief
+                   threads-report waker purge vacuum githook gate-stamp brief
                    prune-pictures].freeze
         # The words that write to the journal: their refusals are the
         # practice's, recorded in outcomes (RefusalOutcomes).
@@ -316,6 +316,7 @@ require "ledger/commands/take"
 require "ledger/commands/mockup"
 require "ledger/commands/survey"
 require "ledger/commands/stats"
+require "ledger/commands/threads_report"
 require "ledger/commands/waker"
 require "ledger/commands/purge"
 require "ledger/commands/prune_pictures"

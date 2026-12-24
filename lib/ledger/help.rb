@@ -12,7 +12,8 @@ module Ledger
 
         SECTIONS = {
             "A ledger" => %w[new goal close],
-            "Reading" => %w[check show status survey stats brief],
+            "Reading" => %w[check show status survey stats
+                            threads-report brief],
             "Items" => %w[fact constraint decide noticed criterion
                           edit retire],
             "Pieces and questions" => %w[piece ask choice mockup],
