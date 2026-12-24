@@ -28,7 +28,7 @@ module Ledger
 
         # The tables with a ledger_id column of their own, after the
         # rows that point at them.
-        OWN = %i[links pictures noticed inbox_entries decisions facts
+        OWN = %i[links pictures noticed inbox_entries asks decisions facts
                  criteria constraints goals counters session_ledgers
                  wakes outcomes].freeze
 

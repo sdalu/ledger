@@ -33,6 +33,18 @@ class ThreadsNoteTest < ViewerTest
         assert_equal [["page.card-opened", nil, "ref G1; goal"]], outcomes
     end
 
+    def test_a_card_of_an_ask_is_kept_in_the_detail
+        note([%w[event card-opened], %w[ref U3], %w[detail ask]])
+
+        assert_equal [["page.card-opened", nil, "ref U3; ask"]], outcomes
+    end
+
+    def test_the_answers_view_opened_is_noted
+        note([OPENED, %w[detail answers]])
+
+        assert_equal [["page.view-opened", nil, "answers"]], outcomes
+    end
+
     def test_nothing_the_page_says_writes_a_ledger_item
         before = @journal.db[:event_rows].count
         note([OPENED, %w[detail outline]])

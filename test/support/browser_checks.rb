@@ -15,6 +15,7 @@ require_relative "meters_fixture"
 require_relative "pairs_fixture"
 require_relative "recommend_fixture"
 require_relative "risk_fixture"
+require_relative "threads_answers_fixture"
 require_relative "threads_fixture"
 require_relative "ties_fixture"
 
@@ -51,6 +52,7 @@ module BrowserRun
                ["recommend", RecommendFixture, "recommend.cjs"],
                ["builds", BuildsFixture, "builds.cjs"],
                ["threads", ThreadsFixture, "threads.cjs"],
+               ["answers", ThreadsAnswersFixture, "threads_answers.cjs"],
                ["live", LiveFixture, "live.cjs"]].freeze
     end
 end

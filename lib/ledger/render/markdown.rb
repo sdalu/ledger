@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "ledger/render/ask_lines"
 require "ledger/render/items"
 require "ledger/render/piece_line"
 require "ledger/render/question_line"
@@ -14,6 +15,8 @@ module Ledger
         #     Ledger::Render::Markdown.render(snapshot)      # the file
         #     Ledger::Render::Markdown.line(snapshot, "P3")  # one line
         class Markdown
+            include AskLines
+
             HEADER = "# Ledger (format 2)"
             REF = /\A(?<kind>[PODCFX])(?<n>[1-9]\d*)\z/
             # The table and the line builder of the kinds Items renders.
@@ -65,9 +68,10 @@ module Ledger
 
             def blocks
                 [*goals, *SECTIONS.map { |label, kind| section(label, kind) },
-                 labelled("Pieces", @snapshot.pieces.map { @piece.call(it) }),
-                 labelled("Open", open_questions.map { @question.call(it) }),
-                 labelled("Out of scope, noticed", noticed_lines)]
+                 labelled("Pieces", with_asks("P", @snapshot.pieces, @piece)),
+                 labelled("Open", with_asks("O", open_questions, @question)),
+                 labelled("Out of scope, noticed", noticed_lines),
+                 *loose_asks]
             end
 
             def noticed_lines
@@ -77,7 +81,8 @@ module Ledger
 
             def goals
                 @snapshot.goals.map do |row|
-                    [Items.goal_label(row), *Items.goal(row)]
+                    [Items.goal_label(row), *Items.goal(row),
+                     *ask_lines("G", row)]
                 end
             end
 

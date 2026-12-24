@@ -34,6 +34,10 @@ module LedgerViewer
 
             def scope_lines = @data.fetch("noticed")
 
+            # The user's asks, oldest first: id, title, quote, state,
+            # answer, the item they sit under, the times as ISO strings.
+            def asks = @data.fetch("asks", [])
+
             def status = @data.fetch("status")
 
             # The directory of the ledger's address, where its project's

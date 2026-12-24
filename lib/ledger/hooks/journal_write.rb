@@ -23,9 +23,9 @@ module Ledger
         # the journal. Standard library alone: it runs before
         # every Bash call.
         class JournalWrite
-            COMMANDS = %w[piece ask answer word fact constraint decide noticed
-                          criterion edit retire renumber choice mockup take
-                          undo restore close].freeze
+            COMMANDS = %w[piece ask answer word user-ask fact constraint
+                          decide noticed criterion edit retire renumber choice
+                          mockup take undo restore close].freeze
             SHELLS = %w[sh bash zsh dash].freeze
             REDIRECT = /\A\d*>+\|?\z/
             ANY_REDIRECT = /\A\d*[<>]+[|&]?\z/

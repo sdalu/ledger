@@ -17,14 +17,15 @@ module Ledger
     # Each entry's hash holds the viewer's fields (`ref`, `word`,
     # `choice`, `order`, `notes`, `picks`, `replaces`, `comment`: true on
     # a comment on a question, no answer, `picture`: the kind of picture
-    # asked on a question or a piece) and `text`. One
+    # asked on a question or a piece, `read`: true on the user's mark on an
+    # ask's answer) and `text`. One
     # call is one `inbox` event, however many entries it files.
     module Inbox
         STAMP = "%Y-%m-%d %H:%M:%S"
-        # What an entry is about: a question, a piece, the order, or the
-        # ledger itself (close, abandon).
-        REF = /\A(?:order|close|abandon|[OP][1-9]\d*)\z/
-        REFS = "O<n>, P<n>, order, close or abandon"
+        # What an entry is about: a question, a piece, an ask (read), the
+        # order, or the ledger itself (close, abandon).
+        REF = /\A(?:order|close|abandon|[OPU][1-9]\d*)\z/
+        REFS = "O<n>, P<n>, U<n>, order, close or abandon"
         # Fields the journal gives, never the caller.
         GIVEN = %w[id at].freeze
 

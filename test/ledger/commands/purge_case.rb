@@ -68,6 +68,9 @@ class PurgeCase < CommandCase
         ok("constraint", address, "never — here", "--where", "there")
         ok("decide", address, "go", "--by", "me")
         ok("noticed", address, "a thing")
+        ok("user-ask", address, "a first ask", "--quote", "one")
+        ok("user-ask", address, "a second ask", "--quote", "two")
+        ok("user-ask", address, "U1", "--by", "U2")
         Ledger::Inbox.append(@journal, address, [{ "text" => "hi" }],
                              actor: "cli")
     end

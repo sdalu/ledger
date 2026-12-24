@@ -15,8 +15,8 @@ module LedgerViewer
     module ThreadsPages
         # What a page may say it opened: a view's name, or a thread's id.
         VIEWS = %w[outline map focus board answers].freeze
-        KINDS = %w[goal piece question noticed].freeze
-        ITEM = /\A[GPOZ][1-9]\d*\z/
+        KINDS = %w[goal piece question noticed ask].freeze
+        ITEM = /\A[GPOUZ][1-9]\d*\z/
         EVENTS = %w[view-opened card-opened].freeze
         MAX_BODY = 1024
 

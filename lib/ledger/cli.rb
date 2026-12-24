@@ -27,14 +27,14 @@ module Ledger
                    decide noticed criterion edit retire piece ask answer word
                    choice renumber undo restore inbox take mockup survey stats
                    threads-report waker purge vacuum githook gate-stamp brief
-                   prune-pictures].freeze
+                   prune-pictures user-ask].freeze
         # The words that write to the journal: their refusals are the
         # practice's, recorded in outcomes (RefusalOutcomes).
         WRITERS = %w[new goal fact constraint decide noticed criterion
                      edit retire piece ask answer word choice renumber undo
                      restore
                      take mockup close purge vacuum waker
-                     prune-pictures].freeze
+                     prune-pictures user-ask].freeze
         # Words of other pieces of the build: refused as not built yet.
         NOT_BUILT = [].freeze
 
@@ -321,6 +321,7 @@ require "ledger/commands/piece"
 require "ledger/commands/ask"
 require "ledger/commands/answer"
 require "ledger/commands/word"
+require "ledger/commands/user_ask"
 require "ledger/commands/choice"
 require "ledger/commands/renumber"
 require "ledger/commands/undo"

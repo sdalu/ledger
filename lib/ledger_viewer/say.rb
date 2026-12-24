@@ -28,7 +28,7 @@ module LedgerViewer
         # text, and the card the page goes back to.
         Body = Data.define(:fields, :text, :anchor)
         KINDS = { /\AO\p{Nd}+\z/ => :answer,
-                  /\AP\p{Nd}+\z/ => :comment }.freeze
+                  /\AP\p{Nd}+\z/ => :comment }.merge(SayLedger::KINDS).freeze
         FILLED = %w[choice notes order picks word].freeze
 
         def initialize(data, form)
@@ -60,7 +60,7 @@ module LedgerViewer
             when :word then word(ref, fields)
             when :comment, :picture then aside(kind, ref, fields)
             when :order then order(fields)
-            when *SayLedger::WORDS then ledger_word(kind)
+            when *SayLedger::WORDS then ledger_word(kind, ref, fields)
             when :unknown then refuse(400, "Unknown kind of entry.")
             end
         end

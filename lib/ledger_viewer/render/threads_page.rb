@@ -20,14 +20,13 @@ module LedgerViewer
         # nothing but the outcome rows of its own use.
         class ThreadsPage
             # name: what the fragment and the tab say; key: the keyboard's;
-            # why: what the view is for; coming: it is not drawn yet.
-            Tab = Data.define(:name, :label, :key, :why, :coming)
+            # why: what the view is for.
+            Tab = Data.define(:name, :label, :key, :why)
 
-            # [name, label, whether it is not drawn yet], in tab order; the
-            # key is the place in the list, from 1.
-            VIEWS = [["outline", "Outline", false], ["map", "Map", false],
-                     ["focus", "Focus", false], ["board", "Board", false],
-                     ["answers", "Answers", true]].freeze
+            # [name, label], in tab order; the key is the place in the
+            # list, from 1.
+            VIEWS = [%w[outline Outline], %w[map Map], %w[focus Focus],
+                     %w[board Board], %w[answers Answers]].freeze
             WHY = {
                 "outline" => "The whole tree, indented: the path to the " \
                              "selected thread is underlined, the thread " \
@@ -44,10 +43,13 @@ module LedgerViewer
                            "for each state, a long one cut to four " \
                            "with the rest a click away.",
                 "answers" => "What you asked, with the answers, for " \
-                             "reading back."
+                             "reading back: asks whose thread is done " \
+                             "first, then the rest, oldest first. Opening " \
+                             "an answer never marks it read; only the " \
+                             "button does."
             }.freeze
-            TABS = VIEWS.each_with_index.map do |(name, label, coming), at|
-                Tab.new(name, label, at + 1, WHY.fetch(name), coming)
+            TABS = VIEWS.each_with_index.map do |(name, label), at|
+                Tab.new(name, label, at + 1, WHY.fetch(name))
             end.freeze
 
             # The states, as the legend says them, in the order drawn.
@@ -81,7 +83,8 @@ module LedgerViewer
             # the ledger as it was draws the same data.
             def self.document(tree)
                 { nodes: tree.nodes.map { node(it) }, here: tree.here&.id,
-                  first: tree.default&.id }
+                  first: tree.default&.id,
+                  asks: tree.answers.map(&:to_h) }
             end
 
             def self.node(node)
@@ -90,7 +93,7 @@ module LedgerViewer
                   children: node.children, next: node.next_step,
                   reason: node.reason, inside: node.open_inside,
                   opened: ms(node.opened),
-                  touched: ms(node.touched) }
+                  touched: ms(node.touched), unread: node.unread }
             end
 
             def self.ms(time) = time && (time.to_f * 1000).round

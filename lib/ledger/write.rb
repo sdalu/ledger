@@ -167,14 +167,14 @@ module Ledger
         # The table each visible id's letter names.
         TABLES = { "P" => :pieces, "O" => :questions, "D" => :criteria,
                    "C" => :constraints, "F" => :facts, "N" => :inbox_entries,
-                   "X" => :decisions, "G" => :goals }.freeze
+                   "X" => :decisions, "G" => :goals, "U" => :asks }.freeze
         # Columns filled from the write when the row leaves them out.
         WITH_LEDGER = (Snapshot::LEDGER_TABLES + [:pictures]).freeze
         WITH_EVENT = %i[links pictures piece_briefs piece_returns
                         piece_assessments piece_gates piece_reports
                         piece_diffs].freeze
         # The shape of a visible id.
-        REF = /\A(?<kind>[PODCFNXG])(?<n>[1-9]\d*)\z/
+        REF = /\A(?<kind>[PODCFNXGU])(?<n>[1-9]\d*)\z/
 
         attr_reader :ledger, :event_id
         # `own`: the visible id the command writes, set by the block once

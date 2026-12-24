@@ -2,8 +2,8 @@
 // as `node threads.cjs PAGE_URL BROWSER ADDRESS` against the ledger of
 // test/support/threads_fixture.rb (PAGE_URL is the ledger's page; the threads
 // page is its /threads). Checks, at 1280 and at 390 px: the page opens on the
-// outline at where the session is, the keys 1 to 4 and the tabs switch the
-// views (Answers says it is coming), a title opens Focus, the
+// outline at where the session is, the keys 1 to 5 and the tabs switch the
+// views (Answers is drawn: threads_answers.cjs checks it), a title opens Focus, the
 // selection lives in the URL's fragment and survives a reload, the pin (where
 // the session is) is drawn apart from the selection and h returns to it, a
 // code gives a hint on hover or on keyboard focus which Escape dismisses and
@@ -124,20 +124,12 @@ const page = url + '/threads';
     await settle();
 
     // keys and tabs
-    for (const [key, view] of [['2', 'map'], ['4', 'board'], ['3', 'focus'], ['1', 'outline']]) {
+    for (const [key, view] of [['2', 'map'], ['4', 'board'], ['3', 'focus'], ['5', 'answers'], ['1', 'outline']]) {
       await p.keyboard.press(key);
       await settle();
       const tab = await p.evaluate(() => document.querySelector('.thr-tabs a[aria-current="page"]')?.dataset.view);
       t(`key ${key} shows ${view} alone ${where}`, (await visible()).join() === view && tab === view && (await hash()).startsWith('#' + view + '/'), await hash());
     }
-    await p.keyboard.press('5');
-    await settle();
-    t(`key 5 does nothing yet ${where}`, (await visible()).join() === 'outline' && (await hash()).startsWith('#outline/'), await hash());
-    const coming = await p.evaluate(() => [...document.querySelectorAll('.thr-tabs a.is-coming')].map(a => [a.dataset.view, a.getAttribute('aria-disabled'), a.tabIndex, a.title]));
-    t(`only Answers is marked coming, not focusable ${where}`, coming.map(c => c.join('|')).join() === 'answers|true|-1|Answers: coming', JSON.stringify(coming));
-    await p.locator('.thr-tabs a[data-view="answers"]').click({force: true});
-    await settle();
-    t(`a coming tab does nothing ${where}`, (await visible()).join() === 'outline');
     await p.locator('.thr-tabs a[data-view="focus"]').click();
     await settle();
     t(`a tab opens its view ${where}`, (await visible()).join() === 'focus');
@@ -379,7 +371,7 @@ const page = url + '/threads';
   const events = noted();
   t('the views and the cards opened are noted', events['view-opened'] >= 8 && events['card-opened'] >= 4 && seen.every(s => s === 204), JSON.stringify(events) + ' ' + seen.join());
   const viewsNoted = new Set(posted.filter(q => q.get('event') === 'view-opened').map(q => q.get('detail')));
-  t('a view-opened note is posted for each view shown, the map and the board too', ['outline', 'map', 'focus', 'board'].every(v => viewsNoted.has(v)) && !viewsNoted.has('answers'), [...viewsNoted].join());
+  t('a view-opened note is posted for each view shown, the map and the board too', ['outline', 'map', 'focus', 'board', 'answers'].every(v => viewsNoted.has(v)), [...viewsNoted].join());
   t('a ledger item is never written by the page', updated() === opened, opened + ' ' + updated());
 
   // a settled parent (G1, done, holding every item) is folded unless the selection's path runs through it

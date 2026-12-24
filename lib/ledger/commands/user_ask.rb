@@ -1,0 +1,122 @@
+# frozen_string_literal: true
+
+require "ledger/asks"
+require "ledger/commands/user_ask_filing"
+require "ledger/commands/user_ask_moves"
+require "ledger/threads_events"
+
+module Ledger
+    module Commands
+        # `user-ask PATH TITLE --quote TEXT [--under P<n>|O<n>|G<n>]
+        # [--new]` files an ask of the user's, `U<n>`, titled in their
+        # words; `user-ask PATH U<n>` with one of `--answer TEXT`,
+        # `--read`, `--acted` or `--by U<m>` moves it through its states
+        # (Asks, UserAskMoves). A title that reads as an earlier ask's is
+        # refused with a pointer to it, unless `--new`. Every change
+        # records an `asks` event of the threads mechanisms
+        # (ThreadsEvents). `ask` is taken by the questions, and the states
+        # are one noun's, so the word is the noun's own, as `piece` is the
+        # pieces'.
+        class UserAsk < CLI::Command
+            include UserAskFiling
+            include UserAskMoves
+
+            USAGE = "PATH TITLE|U<n>"
+            SYNOPSIS = "PATH TITLE --quote TEXT [--under ITEM] | " \
+                       "PATH U<n> --answer TEXT|--read|--acted|--by U<n>"
+            SUMMARY = "file an ask of the user's, titled in their words, or " \
+                      "move one through its states: answered, read, acted " \
+                      "on, superseded"
+            OPTIONS = {
+                quote: ["--quote TEXT", "the user's message the ask came " \
+                                        "from, verbatim"],
+                under: ["--under ITEM", "P<n>, O<n> or G<n>, the thread the " \
+                                        "ask sits under"],
+                answer: ["--answer TEXT", "the answer, in full"],
+                by: ["--by U<n>", "the ask that replaces it: it is " \
+                                  "superseded"],
+                word: ["--word QUOTE", "with --read: the user's explicit " \
+                                       "word, found in the transcript"],
+                said_in: Heard::SAID_IN
+            }.freeze
+            MODES = %i[answer read acted by].freeze
+            FILING = %i[quote under new].freeze
+
+            private
+
+            def flags(parser)
+                parser.on("--read", "the user read the answer") do
+                    @opts[:read] = true
+                end
+                parser.on("--acted", "the answer was acted on") do
+                    @opts[:acted] = true
+                end
+                parser.on("--new", "file it although an earlier ask reads " \
+                                   "the same") { @opts[:new] = true }
+                take_flag(parser)
+                dry_run(parser)
+            end
+
+            def run(path, subject)
+                modes = MODES.select { @opts.key?(it) }
+                return move(path, subject, modes) if Asks::ID.match?(subject)
+
+                unless modes.empty?
+                    refuse("--#{modes.first} is for an ask U<n>, not a new one")
+                end
+                file(path, subject)
+            end
+
+            # An existing ask moved by the one of MODES given.
+            def move(path, id, modes)
+                mode = move_of(id, modes)
+                result = write(path, own: id) do |change|
+                    send(:"do_#{mode}", change, Asks.find(change, id))
+                end
+                report(result, path, ask_of(result, id))
+                0
+            end
+
+            # The one move given, refused when the flags do not fit it.
+            def move_of(id, modes)
+                unless modes.one?
+                    refuse("#{id} takes one of --answer, --read, --acted " \
+                           "or --by")
+                end
+                filing = FILING.find { @opts.key?(it) }
+                refuse("--#{filing} is for a new ask") if filing
+                refuse("--take and --word are for --read") if
+                    modes.first != :read && (takes.any? || @opts[:word])
+                modes.first
+            end
+
+            def report(result, path, row)
+                lines = [Asks.line(row)]
+                lines << take_line(result.after, takes) if takes.any? &&
+                                                           !result.dry
+                emit(result, path, first: Asks.id(row), lines:)
+                record(result, result.value.event, row, result.value.detail)
+            end
+
+            def ask_of(result, id)
+                result.after.asks.find { Asks.id(it) == id }
+            end
+
+            # The `asks` event EVENT of ROW, in the journal this command
+            # wrote; the item it sits under is its ref when a piece or a
+            # question.
+            def record(result, event, row, detail)
+                return if result.dry
+
+                ref = Asks.under_ref(result.after, row)
+                ref = nil unless ThreadsEvents::REF.match?(ref.to_s)
+                note(event, detail, ledger_id: result.after.ledger_id, ref:)
+            end
+
+            def note(event, detail, **where)
+                ThreadsEvents.record(mechanism: "asks", event:, detail:,
+                                     path: journal.path, err: @err, **where)
+            end
+        end
+    end
+end

@@ -19,6 +19,7 @@ module LedgerViewer
                       "order" => "proposed order of the planned pieces",
                       "close" => "close asked",
                       "abandon" => "abandon asked",
+                      "read" => "answer %<ref>s marked read",
                       "note" => "note" }.freeze
 
             def initialize(kit)

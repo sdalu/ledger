@@ -16,7 +16,12 @@ class CodesTest < Minitest::Test
 
     def test_kinds_are_not_codes
         assert_empty Codes.find("P3, O2, D1, C23, F4, X2, N1, Z3, E9, L2, " \
-                                "G2")
+                                "G2, U4")
+    end
+
+    def test_u_is_the_kind_of_an_ask_and_uu_is_not
+        assert_empty Codes.find("U12")
+        assert_equal %w[UU1], Codes.find("UU1")
     end
 
     def test_a_is_no_kind_any_more

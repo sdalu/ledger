@@ -25,9 +25,9 @@ module Ledger
             LISTS = { "P" => %i[pieces], "O" => %i[questions closed_questions],
                       "D" => %i[criteria], "C" => %i[constraints],
                       "F" => %i[facts], "X" => %i[decisions],
-                      "G" => %i[goals] }.freeze
+                      "G" => %i[goals], "U" => %i[asks] }.freeze
             UNKNOWN = "is no piece, question, criterion, fact, " \
-                      "constraint, decision, goal or noticed line of"
+                      "constraint, decision, goal, ask or noticed line of"
 
             private
 

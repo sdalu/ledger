@@ -29,12 +29,14 @@ module LedgerViewer
 
             # The kind of an inbox entry by its ref and its fields: note,
             # order, close, abandon, answer, ask (a comment on a
-            # question), comment, picture, or nil.
+            # question), comment, picture, read (the mark on an ask's
+            # answer), or nil.
             def kind(ref, entry = {})
                 case ref
                 when nil then "note"
                 when "order", "close", "abandon" then ref
                 when /\A[OP]\d+\z/ then card_kind(ref, entry)
+                when /\AU\d+\z/ then "read"
                 end
             end
 

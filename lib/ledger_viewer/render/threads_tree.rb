@@ -3,6 +3,7 @@
 require_relative "reading"
 require_relative "text"
 require_relative "thread_state"
+require_relative "threads_ask_nodes"
 require_relative "threads_open_inside"
 
 module LedgerViewer
@@ -10,7 +11,8 @@ module LedgerViewer
         # The ledger as a tree of threads, derived from its Reading and
         # never stored: goals are the roots; a piece and a question hang
         # under the goal their criteria serve, else under the first goal;
-        # a noticed line under the first goal. Each node has a state
+        # a noticed line under the first goal, an ask under the item it sits
+        # under (else the first goal). Each node has a state
         # (STATES, ThreadState) and its next step is the piece's doing
         # line, else its plan.
         #
@@ -26,6 +28,8 @@ module LedgerViewer
         # belongs to ({"D1" => "G2"}); no criterion names its goal today,
         # so every one falls under the first.
         class ThreadsTree
+            include ThreadsAskNodes
+
             # The states a node can be in, as the page says them.
             STATES = %i[unopened live waiting parked done dropped].freeze
 
@@ -41,10 +45,11 @@ module LedgerViewer
             # say why it stands in its state, `opened` and `touched` Time
             # or nil; `open_inside` how many threads under a done one are
             # live or waiting (0 for any other), for a thread that says it
-            # is done while work goes on inside it.
+            # is done while work goes on inside it; `unread` whether it is
+            # an ask answered and not read.
             Node = Data.define(:kind, :id, :title, :state, :parent,
                                :children, :next_step, :reason, :opened,
-                               :touched, :open_inside) do
+                               :touched, :open_inside, :unread) do
                 def word = state.to_s
             end
 
@@ -87,7 +92,7 @@ module LedgerViewer
 
             def index = @index ||= nodes.to_h { [it.id, it] }
 
-            def build = [*goals, *pieces, *questions, *noticed]
+            def build = [*goals, *pieces, *questions, *noticed, *asks]
 
             # A node of `kind` and `id`; `fields` its title and state, and
             # its parent, step and reason when it has them.
@@ -99,7 +104,7 @@ module LedgerViewer
                          parent: fields[:parent], children: [],
                          next_step: step && squish(step),
                          reason: fields[:reason], opened:, touched:,
-                         open_inside: 0)
+                         open_inside: 0, unread: false)
             end
 
             def goals

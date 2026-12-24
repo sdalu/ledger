@@ -14,6 +14,12 @@ module LedgerViewer
             LIVE_WHY = { "out" => "out with a session",
                          "back" => "sent back to the plan" }.freeze
 
+            # An ask's state as a thread's, with the words that say it.
+            ASK_STATES = { "asked" => [:waiting, "asked, not answered yet"],
+                           "answered" => [:waiting, "answered, not read"],
+                           "read" => [:done, "read"],
+                           "acted-on" => [:done, "acted on"] }.freeze
+
             module_function
 
             # [state, why] of `piece` (a piece of the ledger's document):
@@ -31,6 +37,16 @@ module LedgerViewer
                 return [:waiting, "blocked"] if status == "blocked"
 
                 settled(piece, status)
+            end
+
+            # [state, why] of an ask of the document: it waits while it is
+            # asked or answered and not read, is done once read or acted
+            # on, dropped when another replaced it.
+            def of_ask(ask)
+                return [:dropped, "superseded by #{ask["superseded_by"]}"] if
+                    ask["state"] == "superseded"
+
+                ASK_STATES.fetch(ask["state"])
             end
 
             # What a piece does next: its doing line, else its plan; nil

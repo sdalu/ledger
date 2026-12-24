@@ -17,6 +17,7 @@ module Ledger
             "Items" => %w[fact constraint decide noticed criterion
                           edit retire],
             "Pieces and questions" => %w[piece ask choice mockup],
+            "The user's asks" => %w[user-ask],
             "The user's word" => %w[inbox take answer word waker],
             "History" => %w[renumber undo restore purge prune-pictures vacuum],
             "The gate" => %w[gate-stamp githook]

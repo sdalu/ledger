@@ -135,6 +135,36 @@ refuses it, and it ends `abandoned: ADDRESS (L<id>)`. Nothing undoes a
 close. It checks shape, not truth: a paraphrased goal in quote marks
 passes.
 
+`user-ask` keeps the user's asks, `U<n>` (the word is the noun's own:
+`ask` is the questions'). `user-ask PATH TITLE --quote TEXT [--under
+P<n>|O<n>|G<n>] [--new]` files one, titled in the user's words, its
+quote the message it came from (warned of when no message of the
+user's holds it; `--said-in WHERE` says where it was said), under the
+item named or under none (the page then hangs it under the first goal);
+a title that reads as an earlier ask's, folded and without punctuation,
+is refused with a pointer to that ask (`ask-repeat`) unless `--new`
+files it again, recording the earlier one in `repeat_of`. `user-ask PATH
+U<n>` then moves it, one flag at a time: `--answer TEXT` files the
+answer (an ask asked), `--read` (an ask answered) marks it read and
+takes the user's word for it from the viewer's read entry (`--take
+N<n>`, an entry on that ask that no session took) or from their explicit
+word (`--word QUOTE`, found in a message of theirs in this session's
+transcript, else refused; no transcript found is a warning, as for every
+word): the session's own say-so reads nothing; `--acted` (answered or
+read) says the answer was acted on; `--by U<m>` says another ask
+replaced it, which stays, shown as superseded. The states are asked,
+answered, read, acted on and superseded; a move out of the wrong state
+is refused. Each change records an `asks.EVENT` row of kind `threads`
+in the journal it wrote (`captured`, `answered`, `read-page`,
+`read-word` with the milliseconds since the answer in its detail,
+`acted-on`, `superseded`, and `matched-repeat` when a repeat was
+refused); its ref is the item the ask sits under when a piece or a
+question. `show` lists the open asks (asked, or answered and not read)
+under their item as `  - U3 title — state`, those under none in an
+`Asks:` block, and its JSON carries every ask under `asks`; `show PATH
+U<n>` prints one. The codes check knows `U` as one of a ledger's own
+kinds.
+
 `survey [DIR] [--peer NAME]` is the read for a session with no goal: the
 live ledgers at DIR (the current directory) or under it with their status
 lines and pending entries, and with `--peer` the pieces routed `peer: NAME`
@@ -802,8 +832,7 @@ there is no route for it.
 **Threads page.** The ledger page's crumbs link to `/l/ID/threads`, the
 ledger as a tree of threads in five views (`public/threads.js`,
 `public/threads_layout.js`, `public/threads.css`, all inline in the page):
-*Outline*, *Map*, *Focus* and *Board* drawn, *Answers* present and saying
-it is coming.
+*Outline*, *Map*, *Focus*, *Board* and *Answers*.
 The tree is derived from the same document the ledger page reads and
 never stored (`Render::ThreadsTree`): goals are the roots; a piece and a
 question hang under the goal their criteria serve, else under the first
@@ -815,9 +844,12 @@ parked, a dashed edge: a piece is *dropped* (dropped, obsolete),
 (verified), *unopened* (planned) or *live* (out, back); a kept piece is
 *waiting* when it awaits a word, *done* with evidence, else *live*; an
 open question is *waiting*, an answered one *done*; a goal is *live*
-until marked done; a noticed line is *unopened*. Its next step is the
-piece's doing line, else its plan. Keys 1 to 4 (and the tabs; 5 is
-Answers, not drawn yet) switch view, one selection is shared by all and kept in the URL's fragment
+until marked done; a noticed line is *unopened*; an ask (`U<n>`) hangs
+under the item it sits under, else under the first goal, *waiting* while
+it is asked or answered, *done* once read or acted on, *dropped* when
+another replaced it. Its next step is the
+piece's doing line, else its plan. Keys 1 to 5 (and the tabs) switch
+view, one selection is shared by all and kept in the URL's fragment
 (`#focus/P3`, so it survives a reload), any title opens Focus on its
 thread, and *h* goes back to the pin, *you are here*: the item the
 session (not the viewer) wrote last, from the journal's events, drawn
@@ -840,7 +872,8 @@ to right, each box a code, a title and its fold button; a title opens
 Focus, a code the hint and the card, anchored to a box laid over it,
 and the map scrolls inside its own box, never the page. As a stopgap
 until the tree has parents below a goal, the map folds a goal's children
-under three group nodes by kind (pieces, questions, noticed), each with
+under group nodes by kind (pieces, questions, noticed, and asks that
+sit under no item), each with
 its count and its own minus or plus, closed unless the selection is inside
 it; the outline and the board do not group. A thread marked done with
 live or waiting threads inside it keeps its state word and says
@@ -850,7 +883,21 @@ draws a column per state (unopened, live, waiting, parked, done,
 dropped), each card its code, title and next step, a title opening Focus;
 a column shows four cards and a *+k more* button for the rest (*show
 fewer* folds it again; a selection beyond the four opens its column). The
-card is a panel in the middle of the window below 600 px, not an anchor beside its code. The card's *Open in* buttons name Outline, Map, Focus and Board. The views are drawn by the script from a JSON
+card is a panel in the middle of the window below 600 px, not an anchor beside its code. The card's *Open in* buttons name Outline, Map, Focus and Board, and Answers
+for a thread with asks; Focus lists a thread's asks apart from what is
+inside it. *Answers* (key 5) lists every ask with its state, settled
+ones first (those whose thread is done and those another ask replaced),
+then the rest, oldest first within each (the server's order,
+`Render::ThreadsAsks`), and reads the one chosen in full: what you
+asked, the thread, the answer, then *You also asked:* with the other
+unread answers by title. Opening an answer never marks it read: a
+button *Mark read* does, per unread answer, by posting a `read` entry on
+the ask to `/l/ID/say` (no text; a form of the viewer like any send, so
+the same token and origin checks); the session files it with
+`user-ask PATH U<n> --read --take N<n>`, and the button reads *Marked
+read: the session files it* until then. Unread answers are counted as a
+badge on the Answers tab, on each thread holding some (outline, board
+cards, Focus cards) and as a disc on its box in the map. The views are drawn by the script from a JSON The views are drawn by the script from a JSON
 document in the page (`script[data-threads-data]`), which the page's live
 update swaps alone, the views drawn again from it with focus kept on the
 same code. The header's slot (`[data-stamp-slot]`) says when the ledger
@@ -898,9 +945,10 @@ fenced code in the Goal's words, the inbox entries and the answers shown
 on a card. No HTML written in a ledger reaches the page, and no script
 library has to be trusted to sanitise it. `$…$` is left as written.
 
-What the page takes, all as inbox entries, of the four kinds
+What the page takes, all as inbox entries, of the kinds
 `Ledger::Hooks::Entry::KINDS` names (read from an entry's `ref`: none,
-`O<n>`, `P<n>`, `order`), the one list `inbox` and the hooks use:
+`O<n>`, `P<n>`, `U<n>`, `order`, `close`, `abandon`), the one list
+`inbox` and the hooks use:
 
 - **An answer** to each open question, which carries its case:
   `— problem:`, `— risk: N/10 — …` (rated 0 to 10, shown on the card's
@@ -1111,6 +1159,14 @@ What the page takes, all as inbox entries, of the four kinds
   one while a Close waits, when the fold is not drawn either. Sent,
   the head shows *abandon asked* with its receipt until a session files
   it with `ledger close PATH --abandon --take N<n>`.
+- **A mark read** on an answer, from the threads page's Answers view,
+  for an ask answered and not read: the entry has `ref` `U<n>` and
+  `read: true`, no text, and the head of `ledger inbox` reads *answer
+  U<n> marked read: ledger user-ask PATH U<n> --read --take N<n>*. The
+  server refuses (409) an ask that is unknown, not answered or already
+  read, and a second mark while one waits to be filed. The viewer never
+  marks the ask itself: it stays *answered* until a session files the
+  entry with `user-ask --read --take`.
 - **A note** per ledger.
 
 Every box has a *Quote last selection* button (on a word card's comment
@@ -1812,7 +1868,7 @@ test/
 │                        paused-stream status, the tray of batch mode
 ├── browser/*.cjs        the other page checks, one script per area
 │                        (builds, choices, gates, groups, keys, long, loop,
-│                        meters, pane, risk, sign_in, threads, ties, ...), each on a
+│                        meters, pane, risk, sign_in, threads, threads_answers, ties, ...), each on a
 │                        ledger of its fixture in test/support
 ├── support/             the fixtures and helpers the tests share
 ├── browser_pages.cjs, browser_session.cjs

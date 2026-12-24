@@ -18,4 +18,11 @@ class InboxKindsTest < CommandCase
                      "N2 (2026-11-21 08:00:00, answer to O1):\n    warm\n",
                      ok("inbox", BETA)
     end
+
+    def test_a_mark_read_is_an_answer_read
+        send_entry("", ref: "U2", read: true)
+        assert_equal "N1 (2026-11-21 08:00:00, answer U2 marked read: " \
+                     "ledger user-ask PATH U2 --read --take N<n>):\n    \n",
+                     ok("inbox", BETA)
+    end
 end

@@ -3,6 +3,7 @@
 require "digest"
 require "json"
 
+require "ledger/asks"
 require "ledger/derive"
 require "ledger/render/json_builds"
 require "ledger/render/json_gates"
@@ -68,7 +69,7 @@ module Ledger
                   goals: goals, **items, links: links,
                   closed_questions: questions.closed, pictures: pictures,
                   pieces: pieces, questions: questions.open, refs: refs,
-                  **tail }
+                  asks: AskRows.new(@snapshot).call, **tail }
             end
 
             private
@@ -186,6 +187,37 @@ module Ledger
                           **(block_given? ? yield(row) : {}),
                           line: @markdown.line("#{kind}#{row[:n]}") }
                     end
+                end
+            end
+        end
+
+        class Json
+            # The asks, oldest first: the user's words, the answer, the
+            # state and the times, the item each sits under and the ask
+            # it was replaced by or repeats, by id.
+            class AskRows
+                TIMES = %i[asked_at answered_at read_at acted_at].freeze
+
+                def initialize(snapshot)
+                    @snapshot = snapshot
+                    @ids = snapshot.asks.to_h { [it[:id], Asks.id(it)] }
+                end
+
+                def call = @snapshot.asks.map { ask(it) }
+
+                private
+
+                def ask(row)
+                    { id: Asks.id(row), **row.slice(:title, :quote, :state),
+                      under: Asks.under_ref(@snapshot, row),
+                      answer: row[:answer], **times(row),
+                      read_by: row[:read_by],
+                      superseded_by: @ids[row[:superseded_by]],
+                      repeat_of: @ids[row[:repeat_of]] }
+                end
+
+                def times(row)
+                    TIMES.to_h { [it, Json.time(row[it])] }
                 end
             end
         end

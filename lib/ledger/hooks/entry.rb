@@ -17,6 +17,8 @@ module Ledger
                                  "ledger close PATH --take N<n>",
                       "abandon" => "the word to abandon the ledger: " \
                                    "ledger close PATH --abandon --take N<n>",
+                      "read" => "answer %1$s marked read: ledger user-ask " \
+                                "PATH %1$s --read --take N<n>",
                       "note" => "note" }.freeze
             # The line boundaries of a splitlines: CR LF, CR, LF and the
             # Unicode ones.
@@ -42,7 +44,15 @@ module Ledger
                 kind = given(entry["picture"])
                 return format(KINDS["picture"], ref:, kind:) if kind
 
-                format(KINDS.fetch(kind(ref, entry["comment"])), ref)
+                format(KINDS.fetch(kind_of(ref, entry["comment"])), ref)
+            end
+
+            # The kind of an entry on ref: a mark read on an ask (U<n>),
+            # else as `kind` tells it.
+            def kind_of(ref, comment)
+                return "read" if ref.to_s.match?(/\AU\d+\z/)
+
+                kind(ref, comment)
             end
 
             # A comment on a question is told from an answer by its

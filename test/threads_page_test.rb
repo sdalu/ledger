@@ -49,17 +49,11 @@ class ThreadsPageTest < ViewerTest
                      page.scan(TAB)
     end
 
-    def test_only_the_answers_view_is_marked_coming_in_the_tabs
-        tabs = page.scan(/<a [^>]*is-coming[^>]*>/)
+    def test_every_view_is_drawn_and_none_is_marked_coming
+        body = page
 
-        assert_equal 1, tabs.length
-        assert_includes tabs.first, 'aria-disabled="true"'
-        assert_includes tabs.first, 'tabindex="-1"'
-        assert_includes tabs.first, 'title="Answers: coming"'
-    end
-
-    def test_the_view_not_drawn_yet_says_so
-        assert_equal 1, page.scan("Coming: this view is not drawn yet.").length
+        refute_includes body, "is-coming"
+        refute_includes body, "Coming: this view is not drawn yet."
     end
 
     def test_the_geometry_of_the_map_and_the_board_precedes_the_script

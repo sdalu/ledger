@@ -1,16 +1,29 @@
 # frozen_string_literal: true
 
+require_relative "say_read"
+
 module LedgerViewer
     # The user's words on the ledger itself: its Close and its Abandon,
-    # each sent with no text as well.
+    # and the mark read on an ask's answer (SayRead), each sent with no
+    # text as well.
     module SayLedger
-        WORDS = %i[close abandon].freeze
+        include SayRead
+
+        WORDS = %i[close abandon read].freeze
+        # The refs of the words that stand on a card of their own.
+        KINDS = { /\AU\p{Nd}+\z/ => :read }.freeze
 
         private
 
         def ledger_word?(kind) = WORDS.include?(kind)
 
-        def ledger_word(kind) = kind == :close ? close : abandon
+        def ledger_word(kind, ref, fields)
+            case kind
+            when :close then close
+            when :abandon then abandon
+            else read_mark(ref, fields)
+            end
+        end
 
         # The ledger closed on the user's word: offered only when the
         # status line proposes it, which it stops doing once any entry,
