@@ -2,11 +2,13 @@
 
 require_relative "helper"
 
-# session-start: the line that sends a session to the orchestration
-# skill, present whenever a live ledger is in the place, first in the context.
+# session-start: the line that has the session ask the user to type
+# /orchestration, present whenever a live ledger is in the place, first
+# in the context.
 class SessionStartSkillTest < HookTest
-    LINE = "Invoke the orchestration skill with the Skill tool " \
-           "before anything else."
+    LINE = "Ask the user to type /orchestration before anything " \
+           "else, unless they already did in this session: ledger " \
+           "writes are refused until they do."
 
     def context(source, **)
         answer = hook("session-start", source:, **)

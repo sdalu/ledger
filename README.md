@@ -610,8 +610,9 @@ also what the waker needs, registered by the user (The waker, below).
   messaging socket's path (`CLAUDE_CODE_MESSAGING_SOCKET`; the token
   beside it is never read), its directory and its ledgers. Whenever a live
   ledger is in the place, whatever the source (a cleared session has
-  lost the skill too), the context opens with `Invoke the orchestration
-  skill with the Skill tool before anything else.`
+  lost the skill too), the context opens with `Ask the user to type
+  /orchestration before anything else, unless they already did in this
+  session: ledger writes are refused until they do.`
 - **stamp** (Stop): the turn's end in `session_stops`, the waker's test
   of idle. It starts without the bundle and writes through the
   `sqlite3` program (`/usr/local/bin/sqlite3`, `LEDGER_SQLITE`
