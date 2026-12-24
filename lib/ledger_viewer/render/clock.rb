@@ -54,14 +54,6 @@ module LedgerViewer
                     .reject(&:empty?).join(" · ")
             end
 
-            # 'today HH:MM', or the date before the time when it is not
-            # today.
-            def updated(moment)
-                time = Time.at(moment).localtime
-                today = time.to_date == Date.today
-                Age.of(time.strftime(today ? "today %H:%M" : "%Y-%m-%d %H:%M"))
-            end
-
             # A path under the home directory, with ~ for it.
             def short(path)
                 home = Dir.home

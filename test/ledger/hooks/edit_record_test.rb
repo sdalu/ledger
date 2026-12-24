@@ -25,6 +25,18 @@ class EditRecordTest < HookTest
         assert_equal Ledger::Hooks::Answer.pass, edit(FILE)
     end
 
+    # The file's time is the session's last edit (Freshness), so an edit
+    # of a path already recorded still moves it.
+    def test_an_edit_of_a_recorded_path_touches_the_record
+        edit(FILE)
+        past = Time.now - 3600
+        File.utime(past, past, record)
+        edit(FILE)
+
+        assert_operator File.mtime(record), :>, past + 3000
+        assert_equal [FILE], File.readlines(record, chomp: true)
+    end
+
     def test_record_ignores_a_payload_without_session_or_path
         assert_equal Ledger::Hooks::Answer.pass, edit(FILE, session: "../x")
         assert_equal Ledger::Hooks::Answer.pass,

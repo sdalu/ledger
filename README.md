@@ -110,7 +110,13 @@ and effort (and, where its brief names skills, those too, `sonnet,
 effort: medium, skills: c`, so a resumed session briefs it the same
 way) or else `peer: SESSION` for a piece another Claude session does; a
 verified piece without evidence; an empty `done when:`.
-`status` prints the heartbeat line, naming the
+`status` prints the heartbeat line, which ends (before
+`done: propose close`) with the ledger's last write, `written HH:MM`
+(`written YYYY-MM-DD HH:MM` when it is not today), and, when the session
+has worked on past that write by more than 20 minutes (`Ledger::Freshness`:
+the newest of its edit record's last change and the delegate calls seen
+for it), `stale since HH:MM`, HH:MM being that write; `check` prints the
+same, a write's own closing line carries neither; `status` also names the
 open questions (`waiting on you: O1, O2`) and each deferred piece
 with what it waits on (`deferred: P6 (three closures)`); `check
 --final` refuses a finish with pieces still out or deferred, or a
@@ -546,8 +552,9 @@ also what the waker needs, registered by the user (The waker, below).
   names a program (grep, echo) passes. Stdlib only.
 - **edit-record** (PostToolUse, Edit|Write|NotebookEdit): appends the
   absolute path the tool edited to `edits/SESSION_ID` beside the journal
-  file (`LEDGER_JOURNAL` moves it), one path per line, no duplicates.
-  It answers nothing; the standard library alone, no bundle.
+  file (`LEDGER_JOURNAL` moves it), one path per line, no duplicates; an
+  edit of a path already there touches the file, whose time is the
+  session's last edit (what `stale since` reads). It answers nothing; the standard library alone, no bundle.
 - **commit-record** (PostToolUse, Bash): after a command naming git, a
   HEAD that moved since the session last saw it in that repository
   (the first sight only remembers; kept in `heads/SESSION_ID` beside the
@@ -1380,9 +1387,13 @@ another ledger leaves it untouched (a ledger closed or unknown answers a
 stamp no live ledger has); the index passes none and watches every
 ledger's. A sent
 card reads `sent HH:MM · unfiled for N min`, a filed entry reads `filed
-at HH:MM` (the take event's time), and the header reads `Ledger updated
-today HH:MM` (the ISO date instead of `today` when it is not). Times
-are local, 24-hour.
+at HH:MM` (the take event's time), and the header reads `Last written
+HH:MM` (the ledger's newest event; the ISO date before the time when it
+is not today), then ` · stale since HH:MM` when any session linked to the
+ledger (`session_ledgers`) has worked past that write by more than 20
+minutes (the status line's rule; the viewer has no session of its own).
+The page does not redraw the mark while time alone passes. Times are
+local, 24-hour.
 
 ```text
  bin/ledger-viewer

@@ -49,8 +49,8 @@ module Ledger
                 pending = Ledger::Inbox.pending(snapshot).map do |row|
                     { id: "N#{row[:n]}", text: Ledger::Inbox.show(row) }
                 end
-                { address: address.to_s, status: status_line(snapshot),
-                  inbox: pending }
+                line = status_line(snapshot, shown: true)
+                { address: address.to_s, status: line, inbox: pending }
             end
 
             # Every piece of every live ledger routed to NAME, as a ledger

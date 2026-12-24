@@ -34,7 +34,7 @@ module Ledger
                 snapshot = Snapshot.read(journal.db, ledger[:id])
                 results = Checks.run(snapshot,
                                      final: @opts.fetch(:final, false))
-                status = beat(ledger, status_line(snapshot))
+                status = beat(ledger, status_line(snapshot, shown: true))
                 record_flags(snapshot)
                 @opts[:json] ? json(results, status) : plain(results, status)
                 results.all? { it[1] } ? 0 : 1

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "helper"
+require_relative "../../support/edit_record_file"
 
 # status-stop: the status line is shown at a stop while a piece is out
 # or back, once per distinct line for the session.
@@ -18,6 +19,23 @@ class StatusStopTest < HookTest
         assert_equal 0, answer.status
         assert_match(/\AStatus \(.*\) — .*out: P1/, shown(answer))
         assert_nil answer.err
+    end
+
+    # The session edited 25 minutes past the ledger's last write: the
+    # line it is shown says so, and the row is written once.
+    def test_a_stale_ledger_is_shown_stale_and_recorded
+        stale_session
+
+        assert_match(/ · written (\S+) · stale since \1\z/, shown(stop))
+        assert_equal [ID], db[:outcomes].where(rule: "freshness.stale-shown")
+                                        .select_map(:session)
+    end
+
+    # A piece out, written an hour ago, the session editing just now.
+    def stale_session
+        write("import") { piece(it, status: "out") }
+        db[:events].update(at: Ledger::Write.now - 3_600_000)
+        EditRecordFile.touch(@journal.path, ID, Ledger::Write.now)
     end
 
     def test_an_unchanged_line_is_shown_once_per_session

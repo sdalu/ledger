@@ -52,6 +52,11 @@ module LedgerViewer
             # When the ledger last changed: its last event.
             def updated = Time.iso8601(@data.fetch("ledger")["updated_at"])
 
+            # When the ledger stands stale since: its last write, while a
+            # session linked to it worked on past it (Ledger::Freshness);
+            # nil when it is not stale, else an ISO 8601 time.
+            def stale_since = @data.fetch("ledger")["stale_since"]
+
             # A piece's words as [[word, what 'other' needs or ""]].
             def self.words(piece)
                 piece["awaits"].map { [it["word"], it["what"].to_s] }

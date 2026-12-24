@@ -2,6 +2,7 @@
 
 require "fileutils"
 
+require "ledger/freshness"
 require "ledger/hooks/edit_record"
 require "ledger/hooks/ledgers"
 require "ledger/outcomes"
@@ -31,18 +32,29 @@ module Ledger
                 ready = unsent(found)
                 return send_back(payload, ready) unless ready.empty?
 
-                show(payload, id, lines(found))
+                show(payload, id, lines(found), found)
             end
 
             # The status TEXT, shown once per distinct text.
-            def show(payload, id, text)
+            def show(payload, id, text, found)
                 return through(payload, "nothing in flight") if text.empty?
                 return through(payload, "status unchanged") if
                     shown(id) == text
 
                 remember(id, text)
+                stale_shown(payload, found)
                 through(payload, "status shown")
                 Answer.json(systemMessage: text)
+            end
+
+            # The `freshness.stale-shown` row of each ledger of FOUND whose
+            # shown line says it is stale, in this hook's journal.
+            def stale_shown(payload, found)
+                session = Outcomes.session(payload)
+                found.each do |ledger|
+                    Freshness.shown(ledger.snapshot.ledger_id, ledger.freshness,
+                                    path: Journal.path, session:)
+                end
             end
 
             # The refs of the ready, started and unheld pieces of FOUND.

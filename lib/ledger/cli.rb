@@ -280,9 +280,23 @@ module Ledger
                 Snapshot.read(journal.db, journal.ledger(path)[:id])
             end
 
-            def status_line(snapshot)
+            # The status line of SNAPSHOT; with `shown:` the line a session
+            # reads (`status`, `check`), stamped with the ledger's last
+            # write and its stale mark (Freshness), which is recorded.
+            def status_line(snapshot, shown: false)
                 derive = Derive.read(journal.db, snapshot)
-                Derive::StatusLine.new(derive).to_s
+                mark = shown ? freshness(snapshot) : nil
+                Derive::StatusLine.new(derive, freshness: mark).to_s
+            end
+
+            def freshness(snapshot)
+                session = Outcomes.session
+                mark = Freshness.read(journal.db, snapshot.ledger_id,
+                                      journal: journal.path, session:)
+                Freshness.shown(snapshot.ledger_id, mark, path: journal.path,
+                                                          session:,
+                                                          db: journal.db)
+                mark
             end
         end
     end

@@ -6,6 +6,7 @@ require_relative "closed_fixture"
 require_relative "diff_fixture"
 require_relative "gates_fixture"
 require_relative "groups_fixture"
+require_relative "head_fixture"
 require_relative "lead_fixture"
 require_relative "live_fixture"
 require_relative "long_fixture"
@@ -38,6 +39,7 @@ module BrowserRun
                ["shown", GroupsFixture, "groups_shown.cjs"],
                ["ties", TiesFixture, "ties.cjs"],
                ["lead", LeadFixture, "lead.cjs"],
+               ["head", HeadFixture, "head.cjs"],
                ["meters", MetersFixture, "meters.cjs"],
                ["gates", GatesFixture, "gates.cjs"],
                ["closed", ClosedFixture, "closed.cjs"],

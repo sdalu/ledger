@@ -2,6 +2,7 @@
 
 require "json"
 
+require "ledger/freshness"
 require "ledger/journal"
 require "ledger/preparing"
 require "ledger/raid"
@@ -265,8 +266,10 @@ module Ledger
         # then `stalled:` after blocked (U14), then `ready, unsent:` (each
         # piece with its age), then `held:` (each piece with its reason),
         # then `doing:` (each piece out with the step it is worked at).
-        # The beat's `unchanged ×N` is the check command's to append
-        # (StatusLine.beat).
+        # With `freshness:` (a Freshness::Mark) `written HH:MM` follows the
+        # viewer's clause, then `stale since HH:MM` when the ledger is
+        # stale. The beat's `unchanged ×N` is the check command's to
+        # append (StatusLine.beat).
         class StatusLine
             # -> [count, line] for a check that beats: the count goes back
             # to 0 when the line moved since BEAT_LINE.
@@ -275,13 +278,14 @@ module Ledger
                 [count, count.zero? ? line : "#{line} · unchanged ×#{count}"]
             end
 
-            def initialize(derive)
+            def initialize(derive, freshness: nil)
                 @derive = derive
+                @freshness = freshness
             end
 
             def to_s
                 parts = [criteria, pieces, *states, *doing, *unsent, *held,
-                         *waiting, *viewer]
+                         *waiting, *viewer, *Freshness.clauses(@freshness)]
                 parts << "done: propose close" if done?
                 "Status (#{head}) — #{parts.join(" · ")}"
             end

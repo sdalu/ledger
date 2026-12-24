@@ -18,7 +18,7 @@ module Ledger
 
             def run(path)
                 snapshot = snapshot(path)
-                line = status_line(snapshot)
+                line = status_line(snapshot, shown: true)
                 @out.puts @opts[:json] ? JSON.generate(document(snapshot,
                                                                 line)) : line
                 0

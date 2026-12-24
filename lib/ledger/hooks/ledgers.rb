@@ -4,15 +4,20 @@ require "sequel"
 
 require "ledger"
 require "ledger/derive"
+require "ledger/freshness"
 require "ledger/hooks/places"
+require "ledger/outcomes"
 require "ledger/render/markdown"
 
 module Ledger
     module Hooks
         # One of the session's ledgers as a hook reads it: its address,
-        # its Snapshot, and (unless asked not to) its Derive.
-        Found = Data.define(:address, :snapshot, :derive) do
-            def status_line = Derive::StatusLine.new(derive).to_s
+        # its Snapshot, and (unless asked not to) its Derive and its
+        # Freshness::Mark, which its status line carries.
+        Found = Data.define(:address, :snapshot, :derive, :freshness) do
+            def status_line
+                Derive::StatusLine.new(derive, freshness:).to_s
+            end
         end
 
         # The session's ledgers (the old `ledgers()` locator): the live
@@ -27,7 +32,7 @@ module Ledger
                 return [] unless File.file?(path)
                 db = Sequel.sqlite(path, readonly: true)
                 rows(db, places(payload)).map do |row|
-                    found(db, row, derive ? now : nil)
+                    found(db, row, derive ? now : nil, payload)
                 end
             ensure
                 db&.disconnect
@@ -40,13 +45,21 @@ module Ledger
                             .sort_by { [places.index(it[:place]), it[:name]] }
             end
 
-            # NOW nil: the Derive is left out (a hook that needs none of
-            # the events).
-            def found(db, row, now)
+            # NOW nil: the Derive and the mark are left out (a hook that
+            # needs none of the events).
+            def found(db, row, now, payload)
                 snapshot = Snapshot.read(db, row[:id])
                 address = Address.of(row)
                 Found.new(address: address.to_s, snapshot:,
-                          derive: now && Derive.read(db, snapshot, now:))
+                          derive: now && Derive.read(db, snapshot, now:),
+                          freshness: now && mark(db, row[:id], payload))
+            end
+
+            # The ledger's last write and stale mark, for the payload's
+            # session.
+            def mark(db, id, payload)
+                Freshness.read(db, id, journal: Journal.path,
+                                       session: Outcomes.session(payload))
             end
         end
     end

@@ -2,6 +2,8 @@
 
 require "json"
 
+require "ledger/freshness"
+
 module Ledger
     # The write path (docs/journal.md, section 2): one command, one
     # BEGIN IMMEDIATE transaction, one events row, every row change
@@ -57,6 +59,7 @@ module Ledger
                 raise Sequel::Rollback if dry?
             end
             record_session(result) unless dry?
+            Freshness.after_write(@journal, result) unless dry?
             result
         end
 

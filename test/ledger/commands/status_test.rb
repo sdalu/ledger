@@ -3,22 +3,50 @@
 require "json"
 
 require_relative "helper"
+require_relative "../../support/edit_record_file"
 
 # `status`: the status line, or its parts as JSON v1.
 class StatusTest < CommandCase
-    def test_the_line_is_printed
+    def test_the_line_is_printed_with_the_ledgers_last_write
+        clock = Time.at(db[:events].max(:at) / 1000).strftime("%H:%M")
+
         assert_equal "Status (Build the thing) — criteria 0/1 · " \
-                     "pieces 0/0 verified\n",
+                     "pieces 0/0 verified · written #{clock}\n",
                      ok("status", BETA)
     end
+
+    def test_a_write_of_another_day_is_dated
+        db[:events].update(at: Time.new(2026, 12, 20, 9, 5).to_i * 1000)
+
+        assert_equal "Status (Build the thing) — criteria 0/1 · " \
+                     "pieces 0/0 verified · written 2026-12-20 09:05\n",
+                     ok("status", BETA)
+    end
+
+    # The session worked 25 minutes past the ledger's last write: its
+    # edit record says so, and the line says since when, once recorded.
+    def test_a_session_working_on_past_the_write_makes_the_line_stale
+        written = Ledger::Write.now - 3_600_000
+        db[:events].update(at: written)
+        EditRecordFile.touch(@journal.path, "s-stale", written + (25 * 60_000))
+        ENV["CLAUDE_CODE_SESSION_ID"] = "s-stale"
+
+        assert_match(/ · written (\S+) · stale since \1$/, ok("status", BETA))
+        ok("status", BETA)
+        assert_equal ["freshness.stale-shown"], rules
+    ensure
+        ENV.delete("CLAUDE_CODE_SESSION_ID")
+    end
+
+    def rules = db[:outcomes].where(kind: "threads").select_map(:rule)
 
     # The title ahead of the counts leaves the close proposal read.
     def test_a_finished_ledger_proposes_to_close
         ok("criterion", BETA, "D1", "--text", "tests pass")
         ok("criterion", BETA, "D1", "--met", "ran it")
         doc = JSON.parse(ok("status", "--json", BETA))
-        assert_equal "Status (Build the thing) — criteria 1/1 · pieces 0/0 " \
-                     "verified · done: propose close", doc["line"]
+        assert_match(/ verified · written \d\d:\d\d · done: propose close\z/,
+                     doc["line"])
         assert doc["propose_close"]
     end
 

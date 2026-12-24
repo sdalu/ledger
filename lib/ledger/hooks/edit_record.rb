@@ -8,7 +8,9 @@ module Ledger
         # the tool edited is appended to the session's record, one path
         # per line, no duplicates, in `edits/SESSION_ID` beside the
         # journal file (LEDGER_JOURNAL moves both). `uncommitted` reads
-        # that record at Stop. It denies nothing and answers nothing;
+        # that record at Stop. An edit of a path already there touches the
+        # file, whose time is the session's last edit (Freshness). It
+        # denies nothing and answers nothing;
         # the standard library alone, since it runs after every edit.
         module EditRecord
             DEFAULT = "~/.local/state/orchestration/journal.db"
@@ -45,8 +47,10 @@ module Ledger
 
             def append(file, path)
                 FileUtils.mkdir_p(File.dirname(file))
-                return if File.exist?(file) &&
-                          File.readlines(file, chomp: true).include?(path)
+                if File.exist?(file) &&
+                   File.readlines(file, chomp: true).include?(path)
+                    return FileUtils.touch(file)
+                end
 
                 File.open(file, "a") { it.puts path }
             end

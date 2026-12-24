@@ -54,7 +54,7 @@ class AgePageTest < ViewerTest
         assert_match(%r{class="meta">[^<]*waiting <span data-age>0 min</span>},
                      html[%r{id="p-P1".*?</li>}m])
         assert_match(%r{longest <span data-age>0 min</span>}, html)
-        assert_match(/Ledger updated <span data-age>today \d\d:\d\d</, html)
+        assert_match(/Last written <span data-age>\d\d:\d\d</, html)
         refute_match(/[\u{E000}\u{E001}]/, html)
     end
 

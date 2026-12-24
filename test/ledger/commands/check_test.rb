@@ -7,13 +7,17 @@ require "ledger/hooks/main"
 
 # `check`: one verdict per rule, then the status line, which beats.
 class CheckTest < CommandCase
+    # The ledger's last write, which every shown line ends with.
+    WRITTEN = / · written \d\d:\d\d\z/
+
     def test_every_rule_is_reported_then_the_status_line
         code, out, = cli("check", BETA)
         assert_equal 0, code
         lines = out.lines(chomp: true)
         assert_equal "ok   goal-titled", lines.first
         assert_equal "Status (Build the thing) — criteria 0/1 · " \
-                     "pieces 0/0 verified", lines.last
+                     "pieces 0/0 verified", lines.last.sub(WRITTEN, "")
+        assert_match WRITTEN, lines.last
     end
 
     def test_a_failing_rule_is_exit_1_with_its_detail_and_hint
@@ -55,8 +59,9 @@ class CheckTwoLedgersTest < CommandCase
         TITLES.each do |path, title|
             out = ok("check", path)
             line = "Status (#{title}) — criteria 0/1 · pieces 0/0 verified"
-            assert_equal line, out.lines(chomp: true).last
-            assert_equal line, heartbeat(path, out)
+            last = out.lines(chomp: true).last
+            assert_equal line, last.sub(CheckTest::WRITTEN, "")
+            assert_equal last, heartbeat(path, out)
         end
     end
 

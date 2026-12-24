@@ -10,6 +10,7 @@ require "ledger/waker"
 
 require_relative "observed"
 require_relative "render/age"
+require_relative "stale_mark"
 
 module LedgerViewer
     # The live ledgers of the journal, read afresh each time, and what a
@@ -75,7 +76,8 @@ module LedgerViewer
         def read(entry)
             document = Ledger::Read.ledger(@journal, entry.ledger_id)
             document = Render::Age.strip(JSON.generate(document))
-            Observed.document(stamped(Ledger::Read.parse(document)),
+            document = stamped(Ledger::Read.parse(document))
+            Observed.document(StaleMark.mark(document, @journal, entry),
                               @journal.path, entry.path)
         end
 

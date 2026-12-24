@@ -1029,7 +1029,14 @@ a resume (`resumed-return-point`, `resumed-trigger`, `resumed-by-hand`);
 asks, a read or an act (`read-page`, `read-word`, `acted-on`); return
 points, `taken`; triggers, `picked`; page, `mark-made`; freshness,
 `write-after-stale`; replies and polls none (their events are cost, the
-fewer the better). `threads-report` (section 4) counts them.
+fewer the better). `threads-report` (section 4) counts them. The two
+`freshness` rows are `Ledger::Freshness`'s (section 3): `stale-shown`,
+`detail` `since ISO-TIME` (the stale-since time), written when `status`,
+`check` or the Stop status line first shows a ledger stale, once per
+stale-since time for the session and ledger; `write-after-stale`, written
+by the write path (`Write`) after a write commits on a ledger whose last
+`stale-shown` row is newer than its previous event, to the journal the
+writer holds.
 The rows are
 written by `Ledger::Outcomes` (`lib/ledger/outcomes.rb`) in their own
 short transaction, after a refused write rolled back, to the journal the
@@ -1269,7 +1276,15 @@ prepared: O9 (P36) · your word: P47 (commit, deploy) · from the
 viewer: N1 · done: propose close
 ```
 
-on one line; `· unchanged ×N` appended by `check` (not `--peek`) when it
+on one line, `written HH:MM` (the ledger's newest event; the ISO date
+before the time when it is not today) and `stale since HH:MM` ahead of
+`done: propose close` on the lines `status` and `check` print and the
+hooks show (`Derive::StatusLine` with `freshness:`; a write's closing
+line has none). The ledger is stale when the session's activity, the
+newest of its edit record's mtime and the `C` lines of its `delegates/`
+file, is newer than the last write by more than
+`Freshness::STALE_AFTER` (20 minutes); the viewer, with no session,
+takes the sessions linked in `session_ledgers`. `· unchanged ×N` appended by `check` (not `--peek`) when it
 repeats (a renamed goal changes the line, so the count restarts). The
 readers key on the parts after the head: `status --json`'s
 `propose_close` on the line's end, the viewer on its ` · ` parts, its
@@ -1558,7 +1573,7 @@ objection.
 | `status-stop` (Stop) | the session's ledgers' pieces and status line, `status/SESSION_ID` beside the journal file | a ledger with a piece out or back whose status line differs from the last text shown for the session: the line as `systemMessage` (the text of `check --peek`), the text then remembered; exit 0; a started piece (planned, awaiting no word, not held) ready in a live ledger of the session: the stop is sent back, exit 2, naming it (`ready and started, not sent: P63; send it or hold it with a reason (piece --hold)`), recorded as `sent-back`; unchanged, no such piece or no ledger: nothing |
 | `one-list` (PreToolUse, TaskCreate\|TodoWrite) | the payload's `agent_id`, the session's ledgers | with a live ledger and no `agent_id` (the main session): deny, the reason naming `bin/ledger piece PATH new`; a payload with `agent_id` (a subagent) passes; no live ledger: pass |
 | `viewer-guard` (PreToolUse, Bash) | the command words (through nice, timeout, low-priority, env, nohup, `bundle exec`, `sh -c`, `eval`, `$( )`) | deny a segment whose program is `ledger-viewer` or `ledger-waker` (any path), or `rake` with `server:start` or `server:stop`: one sentence (the user starts and stops the viewer; a session restarts it in place with `rake server:restart`). Other commands, `server:restart` and a name only mentioned pass. Reuses journal-write's word reading (Words, Launchers, Substitutions); a separate hook, as journal-write is journal-specific. Stdlib only |
-| `edit-record` (PostToolUse, Edit\|Write\|NotebookEdit) | `session_id`, `tool_input.file_path` or `notebook_path` | the absolute path appended to `edits/SESSION_ID` beside the journal file, no duplicates; answers nothing. Stdlib only, no bundler |
+| `edit-record` (PostToolUse, Edit\|Write\|NotebookEdit) | `session_id`, `tool_input.file_path` or `notebook_path` | the absolute path appended to `edits/SESSION_ID` beside the journal file, no duplicates (an edit of a path already there touches the file, its time being the session's last edit); answers nothing. Stdlib only, no bundler |
 | `commit-record` (PostToolUse, Bash) | `session_id`, `cwd`, the command, `heads/SESSION_ID` beside the journal file, the live ledgers | a command naming `git` after which the repository's HEAD differs from the one last seen for it in this session (the first sight only remembers): the commits `old..new` (`git rev-list --reverse`, 7-digit ids) not held by any piece already go through `piece --commits` to the one piece whose commit word this session filed (its `led_to` edge written by an event of `session:ID`) and that holds no commit, else to the one piece awaiting commit, and the session is told so in `additionalContext`; when no one piece is meant, one line names the commits and the command that files them; silent when HEAD did not move or no live ledger of the project is there. Never blocks |
 | `word-gate` (PreToolUse, Bash) | `agent_id`, the command words (through nice, timeout, low-priority, env, `sh -c`, `$( )`; `git -C DIR`), the live ledgers of the `cwd` or `-C` directory, `git rev-list HEAD..BRANCH`, `pushes` beside the journal file | in the main session (no `agent_id`) with a live ledger: deny `git commit`, and `git merge` when `HEAD..BRANCH` is not empty, unless a piece was given its commit word and holds no commit yet; deny `git push` unless a piece was given its push word (a `word` decision, event time) after the last push to the same remote let through for the repository (`TOP<TAB>REMOTE<TAB>ms` lines in `pushes`, so one word pushes each remote once; the remote is `--repo` or the first operand of the push, else `branch.B.pushRemote`, `remote.pushDefault`, `branch.B.remote`, else `origin`; a line of two fields, `TOP<TAB>ms`, counts for every remote; every push of a command is decided first, and the pushes of a command that is allowed are recorded now in one write, none when any call is denied, a second push of the command to the same remote being refused); one sentence. A delegate, no live ledger and other commands pass |
 | `skill-gate` (PreToolUse, Bash) | `agent_id`, the command words (through nice, timeout, low-priority, env, `sh -c`, `eval`, `$( )`; `ledger` or `sh bin/ledger`), the live ledgers of the `cwd`, `transcript_path`, `skill_calls/SESSION_ID` beside the journal file | in the main session (no `agent_id`) with a live ledger: deny a bin/ledger command that writes (every word but show, check --peek, status, stats, survey, brief, help, inbox) when the transcript holds no Skill call of `orchestration` (a plugin-qualified name ending in `:orchestration` too) and no `<command-name>/orchestration</command-name>` entry; the transcript is scanned by lines, stopping at the first hit, and a hit is kept in `skill_calls/SESSION_ID` so later calls skip the scan; one sentence, to invoke the skill and retry. A delegate, no live ledger, a missing or unreadable transcript and any other command pass |

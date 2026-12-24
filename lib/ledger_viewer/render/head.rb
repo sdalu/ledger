@@ -4,6 +4,7 @@ require_relative "clock"
 require_relative "helpers"
 require_relative "reading"
 require_relative "text"
+require_relative "written"
 
 module LedgerViewer
     module Render
@@ -47,9 +48,12 @@ module LedgerViewer
                   short:, view:, waker: @waker, unread: @unread, waking:,
                   path: Clock.short(path), status: untitled,
                   name: Helpers.project_name(@entry.project, path),
-                  updated: Clock.updated(data.updated),
+                  written:,
                   changed: Helpers.when_text(data.updated) }
             end
+
+            # The ledger's last write, and its stale mark.
+            def written = Written.html(@reading.updated, @reading.stale_since)
 
             # What the Details fold's summary says: the waker's state, or
             # that the ledger is closed, which no waker serves.
