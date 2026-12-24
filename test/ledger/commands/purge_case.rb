@@ -91,6 +91,7 @@ class PurgeCase < CommandCase
         ok("piece", address, "P1", "--status", "out", "--session", "s1")
         ok("piece", address, "P1", "--status", "planned", "--cause", "env")
         ok("piece", address, "P1", "--awaits", "start")
+        ok("word", address, "--series", "P1", "--word", "commit")
     end
 
     def waker(id)

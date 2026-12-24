@@ -6,6 +6,7 @@ require "ledger/commit_word"
 require "ledger/hooks/git_commands"
 require "ledger/hooks/ledgers"
 require "ledger/hooks/push_word"
+require "ledger/hooks/series_push"
 require "ledger/hooks/tool_input"
 
 module Ledger
@@ -21,6 +22,9 @@ module Ledger
         # - push: some piece was given its push word after the last push
         #   to the same remote this hook let through for the repository
         #   (PushWord); an allowed push records the remote and the time.
+        #   The push word of a series (SeriesPush) is also given once
+        #   every piece the series names holds a commit; the push spends
+        #   it, recorded as an outcome.
         #
         # No live ledger, a delegate, or any other command passes
         # silently.
@@ -42,6 +46,7 @@ module Ledger
                 return Answer.deny("Refused: #{reason}.") if reason
 
                 PushWord.record(pushes)
+                SeriesPush.spend(pushes.flat_map { it[2] })
                 Answer.pass
             end
 
@@ -54,8 +59,8 @@ module Ledger
             end
 
             # -> why CALL may not go, nil when it may. A push it allows is
-            # added to PUSHES as [top, remote]; the caller records them
-            # only once every call of the command is allowed.
+            # added to PUSHES as [top, remote, series spent]; the caller
+            # records them only once every call of the command is allowed.
             def refusal(payload, call, pushes)
                 dir = File.expand_path(call.dir.to_s, cwd(payload))
                 found = Ledgers.read(payload.merge("cwd" => dir))
@@ -93,15 +98,26 @@ module Ledger
             def pushed(found, dir, call, pushes)
                 top = PushWord.top(dir)
                 remote = PushWord.remote(dir, call.args)
-                if PushWord.unspent?(found, top, remote) &&
-                   !pushes.include?([top, remote])
-                    pushes << [top, remote]
+                spent = allowance(found, top, remote, pushes)
+                if spent
+                    pushes << [top, remote, spent]
                     return
                 end
 
                 "git push needs the user's push word: none was given on " \
                     "a piece of #{found.map(&:address).join(", ")} since " \
                     "the last push to #{remote}"
+            end
+
+            # The series the push to REMOTE spends, [] when a push word of
+            # a piece allows it; nil when no word does, or when PUSHES holds
+            # a push of the command to it.
+            def allowance(found, top, remote, pushes)
+                return if pushes.any? { it.first(2) == [top, remote] }
+                return [] if PushWord.unspent?(found, top, remote)
+
+                ready = SeriesPush.ready(found)
+                ready unless ready.empty?
             end
 
             # The [ledger, piece] pairs whose commit word was given.

@@ -130,14 +130,14 @@ end
 class JsonTest < JsonCase
     TOP = %i[schema kind ledger goals criteria constraints facts
              decisions links closed_questions pictures pieces questions refs
-             asks tree noticed inbox asked status fails].freeze
+             asks tree series noticed inbox asked status fails].freeze
     PIECE = %i[id status kept_reason until route route_text title detail
                context done_when evidence commits after for awaits scope
                problem risk plan verified_by claim irreversible step_risk
                work_risk ready hold doing ready_since unsent
                stalled touched_at settled brief criteria returns assessments
                gates report diff pictures no_picture picture_pending builds
-               chosen_in obsoleted_by line].freeze
+               chosen_in obsoleted_by series line].freeze
     QUESTION = %i[id title detail problem risk recommend recommend_change
                   choices items by see pictures preparing preparing_status
                   held_by asked_since line].freeze
@@ -158,7 +158,7 @@ class JsonTest < JsonCase
         refs: {}, asks: [],
         tree: [{ id: "G1", parent: nil, next_step: nil, return_point: nil,
                  touched_at: "2023-11-14T23:13:20+01:00" }],
-        noticed: [], inbox: [], asked: {},
+        series: [], noticed: [], inbox: [], asked: {},
         status: "Status (/work/alpha/LEDGER.md) — criteria 0/0 · " \
                 "pieces 0/0 verified",
         fails: []

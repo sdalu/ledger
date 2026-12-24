@@ -4,6 +4,7 @@ require "json"
 
 require "ledger/derive"
 require "ledger/render/json"
+require "ledger/series"
 
 module Ledger
     # What the viewer and the hooks read (docs/journal.md, section 6):
@@ -62,7 +63,8 @@ module Ledger
                 updated_at: updated_at(db, snapshot),
                 sizes: sizes(db, snapshot.ledger_id),
                 events: events(db, snapshot),
-                claims: claims(db, snapshot.ledger_id)
+                claims: claims(db, snapshot.ledger_id),
+                spent: Series.spent(db, snapshot.ledger_id)
             )
         end
 

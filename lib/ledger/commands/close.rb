@@ -4,6 +4,7 @@ require "ledger/abandon"
 require "ledger/after_action"
 require "ledger/commands/answer"
 require "ledger/outcomes"
+require "ledger/series"
 
 module Ledger
     module Commands
@@ -17,6 +18,8 @@ module Ledger
         # the block its event keeps as summary, and, when the block names
         # an item, records a `practice` outcome `close-summary` (Outcomes)
         # with its line count; a dry run and an empty block record none.
+        # The series words (Series) still waiting are dropped by the close,
+        # which says so, one `dropped:` line each.
         class Close < CLI::Command
             include Taking
 
@@ -49,9 +52,10 @@ module Ledger
             def abandon? = @opts.fetch(:abandon, false)
 
             def run(path)
-                id, noticed = closed(path)
+                id, noticed, dropped = closed(path)
                 done = abandon? ? "abandoned" : "closed"
                 @out.puts "#{done}: #{Address.parse(path)} (L#{id})"
+                dropped.each { @out.puts "dropped: #{it}" }
                 carry(noticed)
                 0
             rescue Unfinished => e
@@ -105,12 +109,15 @@ module Ledger
                 end
             end
 
-            # -> [ledger id, noticed lines]; Unfinished when a rule fails.
+            # -> [ledger id, noticed lines, the series words dropped];
+            # Unfinished when a rule fails.
             def close(change)
                 snapshot = Snapshot.read(journal.db, change.ledger_id)
                 passes!(snapshot)
                 change.update(:ledgers, change.ledger_id, closed_at: Write.now)
-                [change.ledger_id, noticed(snapshot)]
+                spent = Series.spent(journal.db, change.ledger_id)
+                [change.ledger_id, noticed(snapshot),
+                 Series.drop(change, snapshot, spent:)]
             end
 
             def passes!(snapshot)

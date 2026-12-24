@@ -8,7 +8,8 @@ module LedgerViewer
         # the Technical scope fold: its Context paragraph, then a Serves
         # line spelling out, one line each, the criteria it serves (the
         # id chip and the criterion's text) and the question whose answer
-        # led to it. "" for a piece with none of these.
+        # led to it, then a line for each series word of the user's still
+        # waiting that names the piece. "" for a piece with none of these.
         class Lead
             def initialize(scope, reading)
                 @scope = scope
@@ -16,10 +17,19 @@ module LedgerViewer
             end
 
             def piece(piece)
-                "#{context(piece)}#{serves(piece)}"
+                "#{context(piece)}#{serves(piece)}#{series(piece)}"
             end
 
             private
+
+            # `Series word: commit P4 P5, push — waiting for P4`.
+            def series(piece)
+                piece["series"].to_a.map do |line|
+                    text = line.delete_prefix("series word: ")
+                    %(<p class="context"><span class="lead-label">Series ) \
+                        "word:</span> #{@scope.inline(text)}</p>"
+                end.join
+            end
 
             def context(piece)
                 text = piece["context"].to_s.strip

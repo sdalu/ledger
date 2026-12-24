@@ -73,7 +73,9 @@ module Ledger
             end
 
             def markdown(snapshot)
-                Render::Markdown.render(snapshot, ids: true, all: @opts[:all])
+                spent = Series.spent(journal.db, snapshot.ledger_id)
+                Render::Markdown.render(snapshot, ids: true, all: @opts[:all],
+                                                  spent:)
             end
 
             def item(id, snapshot, ref)

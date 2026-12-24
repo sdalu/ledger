@@ -2,6 +2,7 @@
 
 require "ledger/commands/answer"
 require "ledger/commands/decide"
+require "ledger/commands/word_series"
 require "ledger/commands/word_start"
 require "ledger/text/awaits"
 
@@ -13,20 +14,22 @@ module Ledger
         # awaits and stops being awaited, its scope line going with it.
         # A piece that builds a question still open takes no start: the
         # answer comes first (WordStart). Without --take the user must
-        # have written since the piece asked (Taking).
+        # have written since the piece asked (Taking). `--series 'P7 P4'`
+        # files one word for pieces that will await it later (WordSeries).
         class Word < CLI::Command
             include Taking
-            include WordStart
+            include WordSeries
 
-            USAGE = "PATH ID"
-            SYNOPSIS = "PATH P<n> --word W"
+            USAGE = "PATH [ID]"
+            SYNOPSIS = "PATH (P<n> | --series 'P<n>...') --word W"
             SUMMARY = "file the user's word on a piece as a decision by user " \
                       "and act on the piece"
             OPTIONS = {
                 word: ["--word WORD",
-                       "the words given, among those it awaits, or drop"],
+                       "the words given, among those it awaits, or drop; " \
+                       "with --series: commit, push or commit,push"],
                 date: ["--date DATE", DATE]
-            }.freeze
+            }.merge(WordSeries::OPTIONS).freeze
             ID = /\AP[1-9]\d*\z/
 
             private
@@ -37,7 +40,7 @@ module Ledger
             end
 
             def run(path, id)
-                refuse("the target is P<n>") unless ID.match?(id)
+                refuse("the target is P<n>") unless id && ID.match?(id)
                 given = need(:word).strip
                 ids = takes
                 result = write(path, own: id) do |change|

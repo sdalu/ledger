@@ -139,14 +139,15 @@ module Ledger
 
             def memory = File.join(File.dirname(Journal.path), "pushes")
 
-            # Remembers the PUSHES ([top, remote] pairs) allowed now, in
-            # one write; nothing is written for none.
+            # Remembers the PUSHES ([top, remote, ...] entries) allowed
+            # now, in one write; nothing is written for none.
             def record(pushes)
                 return if pushes.empty?
 
-                kept = entries.reject { pushes.include?(it.first(2)) }
+                spots = pushes.map { it.first(2) }
+                kept = entries.reject { spots.include?(it.first(2)) }
                 now = Write.now.to_s
-                write(kept + pushes.map { |top, remote| [top, remote, now] })
+                write(kept + spots.map { |top, remote| [top, remote, now] })
             end
 
             # LINES written to a temp path and renamed: an interrupt

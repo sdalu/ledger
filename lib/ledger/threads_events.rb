@@ -53,7 +53,9 @@ module Ledger
             "polls" => Mechanism.new(%w[remains-typed status-typed], [],
                                      "poll"),
             "freshness" => Mechanism.new(%w[stale-shown write-after-stale],
-                                         %w[write-after-stale], "stale")
+                                         %w[write-after-stale], "stale"),
+            "words" => Mechanism.new(%w[series-filed series-consumed],
+                                     %w[series-consumed], nil)
         }.freeze
 
         module_function

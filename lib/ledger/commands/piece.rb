@@ -14,6 +14,7 @@ require "ledger/commands/piece_hold"
 require "ledger/commands/piece_report"
 require "ledger/commands/piece_word_scope"
 require "ledger/commands/tree_flags"
+require "ledger/series_consume"
 require "ledger/text/awaits"
 require "ledger/text/risk"
 require "ledger/text/title"
@@ -129,6 +130,7 @@ module Ledger
                 lines = [Render::Markdown.line(result.after, result.value)]
                 emit(result, path, first: first(target, result), lines:)
                 landed(result, target)
+                series(result)
                 0
             end
 
@@ -141,6 +143,12 @@ module Ledger
                 n = target.delete_prefix("P").to_i
                 names = PieceReady.names(result.after, n)
                 @out.puts "now ready: #{names.join(", ")}" unless names.empty?
+            end
+
+            # What the series word did at an await, said and recorded.
+            def series(result)
+                @out.puts @series.said if @series&.said
+                @series&.record(result, journal.path, err: @err)
             end
 
             # One dispatch's assessment: no checked item changes, so the
@@ -171,6 +179,7 @@ module Ledger
                     writer.call(target, Address.parse(path))
                 end
                 @previous = writer.previous
+                @series = writer.series
                 result
             end
 
@@ -205,7 +214,7 @@ module Ledger
                 row = checked(old)
                 id = save(old, row)
                 links(id)
-                PieceWords.new(@change, @db, id).sync(row.awaits, row.scopes)
+                words(id, row)
                 commits = beside(id)
                 claim(id, row)
                 returned(id, row)
@@ -216,7 +225,22 @@ module Ledger
             # The holder a `--claim` took the piece from.
             def previous = @reclaim&.previous
 
+            # The series word the write consumed or left waiting, nil when
+            # it touched none.
+            attr_reader :series
+
             private
+
+            # The awaited words and their scope, then the commit word of a
+            # series naming the piece, consumed when the write makes it
+            # await commit under a green gate stamp.
+            def words(id, row)
+                PieceWords.new(@change, @db, id).sync(row.awaits, row.scopes)
+                return unless @opts.key?("awaits")
+
+                @series = SeriesConsume.new(@change, @db, id, @diff)
+                @series.call(row.awaits)
+            end
 
             # The piece before the write (nil for a new one); a --claim is
             # checked against it before anything is written.

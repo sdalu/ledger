@@ -5,6 +5,7 @@ require "ledger/render/items"
 require "ledger/render/piece_line"
 require "ledger/render/question_line"
 require "ledger/render/refs"
+require "ledger/series"
 
 module Ledger
     module Render
@@ -32,18 +33,21 @@ module Ledger
             # IDS true ends each noticed line with its Z<n>, the id edit and
             # show take; the file's own text has none. ALL true keeps the
             # facts and noticed lines that are done or retired, each marked
-            # (Expiry.mark); else they are left out.
-            def self.render(snapshot, ids: false, all: false)
-                new(snapshot, ids:, all:).render
+            # (Expiry.mark); else they are left out. SPENT, the event ids of
+            # the series whose push word was spent (Series.spent), adds a
+            # line for each series word still waiting; nil leaves them out.
+            def self.render(snapshot, ids: false, all: false, spent: nil)
+                new(snapshot, ids:, all:, spent:).render
             end
 
             # The line of the item REF names (P, O, D, C, F or X).
             def self.line(snapshot, ref) = new(snapshot).line(ref)
 
-            def initialize(snapshot, ids: false, all: false)
+            def initialize(snapshot, ids: false, all: false, spent: nil)
                 @snapshot = snapshot
                 @ids = ids
                 @all = all
+                @spent = spent
                 refs = Refs.new(snapshot)
                 @piece = PieceLine.new(snapshot, refs)
                 @question = QuestionLine.new(snapshot, refs)
@@ -71,7 +75,15 @@ module Ledger
                  labelled("Pieces", with_asks("P", @snapshot.pieces, @piece)),
                  labelled("Open", with_asks("O", open_questions, @question)),
                  labelled("Out of scope, noticed", noticed_lines),
-                 *loose_asks]
+                 *loose_asks, *series]
+            end
+
+            # The series words still waiting, one line each in a block.
+            def series
+                return [] unless @spent
+
+                lines = Series.lines(@snapshot, spent: @spent)
+                lines.empty? ? [] : [lines]
             end
 
             def noticed_lines

@@ -66,6 +66,14 @@ module Ledger
                 @said = stored
             end
 
+            # Whether the gate stamp matches the tree captured: the green
+            # gate a series word (SeriesConsume) waits for. False when
+            # nothing is captured.
+            def stamped?
+                !@capture.nil? &&
+                    Ledger::GateStamp.stamped?(@capture.place, @capture.tree)
+            end
+
             # Prints the line saying what was captured, or why not.
             def say(out) = (out.puts @said if @said)
 

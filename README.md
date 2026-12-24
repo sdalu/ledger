@@ -287,6 +287,26 @@ entries, in one write; `word PATH P<n> --word W [--date D] [--take N<n>…]` fil
 the user's word on a piece as a Decision `by user` and changes the piece
 in the same write (`drop` sets it dropped; another word must be one the
 piece awaits and leaves its `awaits` once every awaited word is given);
+`word PATH --series 'P7 P4 P5 P3' --word commit[,push] [--quote TEXT]
+[--take N<n>…]` files one word naming a series of pieces that will await
+it later (`commit P7 P4 P5 P3, push`): it is heard like any word (the
+user wrote since the earliest named piece was asked, or `--take` files
+the viewer's entries), refused for a piece that is dropped, obsolete or
+already holds a commit, or not in the ledger, and stored as one
+`series_words` row per piece (migration 034), `--quote` the user's
+message (the series as filed by default). Each row is consumed by the
+`piece P<n> --awaits commit` write that follows, only when the gate
+stamp matches the staged tree that write captured (`gate-stamp`): the
+same write files a Decision `by user` quoting it, `P<n>: "commit"
+(series, QUOTE)`, with the `led_to` edge `word` writes, and the piece no
+longer awaits commit; with no stamp or a stale one nothing is consumed,
+the piece awaits as before and the line says the series word waits for a
+green gate. A piece outside the series is untouched. `show` prints each
+series still waiting, `series word: commit P4 P5 P3, push — waiting for
+P4` (JSON: `series` on the ledger and on each piece it names; the
+viewer's card, a `Series word:` line); `close` drops what is pending
+and says `dropped: …`. `series-filed` and `series-consumed` are
+outcomes of the `words` mechanism of `threads-report`;
 `fact PATH "TEXT — where found"`, `constraint PATH QUOTE --where W`,
 `decide PATH TEXT --by user|me [--note N] [--date D]` and `noticed PATH
 TEXT` add one line to Facts, Constraints, Decisions and Out of scope,
@@ -635,7 +655,14 @@ also what the waker needs, registered by the user (The waker, below).
   for the repository (kept in `pushes` beside the journal), so one word
   pushes each remote once, and a command's pushes are recorded together
   only when the whole command is allowed; the remote is the one the command names,
-  else the branch's push remote, else `origin`. No live ledger, a delegate and
+  else the branch's push remote, else `origin`. The push word of a series
+  (`word --series … --word commit,push`) gives a push too, once every
+  piece the series names (the dropped and obsolete left out) holds a
+  commit; the push spends it, which the hook, writing no ledger, records
+  as a `words.series-consumed` outcome (detail `series EVENT: push`)
+  that `show` and `close` read. A push spends every series ready when it
+  goes. A commit word consumed from a series is an ordinary commit word
+  to the hook. No live ledger, a delegate and
   any other command pass silently.
 - **skill-gate** (PreToolUse, Bash): in the main session (no `agent_id`)
   with a live ledger in its place, a `bin/ledger` command that writes is

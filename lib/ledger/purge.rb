@@ -23,7 +23,7 @@ module Ledger
             pieces: %i[piece_assessments piece_awaits piece_briefs piece_commits
                        piece_criteria piece_diffs piece_gates piece_links
                        piece_pictures piece_reports piece_returns
-                       piece_scopes]
+                       piece_scopes series_words]
         }.freeze
 
         # The tables with a ledger_id column of their own, after the

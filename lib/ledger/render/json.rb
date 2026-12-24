@@ -4,6 +4,7 @@ require "digest"
 require "json"
 
 require "ledger/asks"
+require "ledger/series"
 require "ledger/derive"
 require "ledger/render/json_builds"
 require "ledger/render/json_gates"
@@ -33,7 +34,7 @@ module Ledger
             # {picture id => bytes}, EVENTS {event id => {at:, actor:}}
             # for the briefs, the returns and the takes, CLAIMS {piece id
             # => ms}.
-            Context = Data.define(:updated_at, :sizes, :events, :claims)
+            Context = Data.define(:updated_at, :sizes, :events, :claims, :spent)
 
             def self.ledger(snapshot, derive, context)
                 new(snapshot, derive, context).ledger
@@ -70,11 +71,17 @@ module Ledger
                   goals: goals, **items, links: links,
                   closed_questions: questions.closed, pictures: pictures,
                   pieces: pieces, questions: questions.open, refs: refs,
-                  asks: AskRows.new(@snapshot).call,
-                  tree: TreeRows.new(@snapshot).call, **tail }
+                  **rows, **tail }
             end
 
             private
+
+            # asks, tree and series.
+            def rows
+                { asks: AskRows.new(@snapshot).call,
+                  tree: TreeRows.new(@snapshot).call,
+                  series: SeriesRows.new(@snapshot, @context.spent).call }
+            end
 
             # noticed, inbox, asked, status and fails.
             def tail
@@ -225,6 +232,36 @@ module Ledger
         end
 
         class Json
+            # The series words still waiting: the words, the user's
+            # message, the pieces whose commit word is still to come, what
+            # the series waits for and its line.
+            class SeriesRows
+                def initialize(snapshot, spent)
+                    @snapshot = snapshot
+                    @spent = spent
+                end
+
+                def call = Series.groups(@snapshot).filter_map { row(it) }
+
+                private
+
+                def row(group)
+                    waiting = Series.waiting(@snapshot, group, @spent) or return
+
+                    { event: group.event_id, words: group.words,
+                      quote: group.quote, pieces: pieces(group),
+                      waiting_for: waiting,
+                      line: Series.line(@snapshot, group, waiting) }
+                end
+
+                def pieces(group)
+                    Series.unconsumed(@snapshot, group)
+                          .map { Series.ref(@snapshot, it) }
+                end
+            end
+        end
+
+        class Json
             # The links as `{kind, from, to}`, visible ids at both ends;
             # the parent edges are the tree's (TreeRows).
             class Links
@@ -338,6 +375,8 @@ module Ledger
             # The pieces of a ledger as their JSON objects.
             class Pieces
                 def initialize(snapshot, derive, context, markdown)
+                    @snapshot = snapshot
+                    @spent = context.spent
                     @derive = derive
                     @context = context
                     @markdown = markdown
@@ -355,6 +394,8 @@ module Ledger
                       assessments: @assessments.call(piece),
                       **@gates.call(piece),
                       **pictures(piece), **@builds.call(piece),
+                      series: Series.lines(@snapshot, spent: @spent,
+                                                      piece: piece[:id]),
                       line: @markdown.line("P#{piece[:n]}") }
                 end
 
