@@ -46,7 +46,7 @@ module Ledger
                                         %w[picked], nil),
             "replies" => Mechanism.new(
                 %w[waiting-lines-shown code-without-title-refused
-                   detail-inline-viewer-down], [], "code"
+                   detail-inline-viewer-down taken-meanwhile], [], "code"
             ),
             "page" => Mechanism.new(%w[view-opened card-opened mark-made],
                                     %w[mark-made], nil),

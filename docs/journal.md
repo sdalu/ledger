@@ -1028,8 +1028,9 @@ the list marks the events that mean its output was acted on: threads,
 a resume (`resumed-return-point`, `resumed-trigger`, `resumed-by-hand`);
 asks, a read or an act (`read-page`, `read-word`, `acted-on`); return
 points, `taken`; triggers, `picked`; page, `mark-made`; freshness,
-`write-after-stale`; replies and polls none (their events are cost, the
-fewer the better). `threads-report` (section 4) counts them. The two
+`write-after-stale`; replies (whose events include `taken-meanwhile`,
+`inbox --follow` naming the actor that took a held entry) and polls none
+(their events are cost, the fewer the better). `threads-report` (section 4) counts them. The two
 `freshness` rows are `Ledger::Freshness`'s (section 3): `stale-shown`,
 `detail` `since ISO-TIME` (the stale-since time), written when `status`,
 `check` or the Stop status line first shows a ledger stale, once per

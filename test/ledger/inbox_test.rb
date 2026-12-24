@@ -189,11 +189,24 @@ class InboxWatchTest < CommandCase
         assert_equal [1.0, 3.0], @out.writes.map(&:first)
     end
 
-    def test_an_entry_taken_while_held_is_not_printed
+    def taker_of_n1
+        @journal.db[:inbox_entries].join(:events, id: :taken_id).get(:actor)
+    end
+
+    def test_an_entry_taken_while_held_is_named_with_its_taker
         send_at(1, "one")
         @actions[2] = -> { ok("take", BETA, "N1") }
         watch(follow: true, quiet: 5, timeout: 9).call
-        assert_empty @out.writes
+        assert_match(/\AN1 \(.{19}, note\) taken meanwhile by #{taker_of_n1}\z/,
+                     texts.join)
+    end
+
+    def test_a_taken_meanwhile_line_records_an_outcome
+        send_at(1, "one")
+        @actions[2] = -> { ok("take", BETA, "N1") }
+        watch(follow: true, quiet: 5, timeout: 9).call
+        row = @journal.db[:outcomes].where(rule: "replies.taken-meanwhile")
+        assert_equal ["N1 taken by #{taker_of_n1}"], row.select_map(:detail)
     end
 
     def test_an_entry_is_printed_once_whatever_else_happens

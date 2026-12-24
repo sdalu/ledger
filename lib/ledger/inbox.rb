@@ -3,6 +3,7 @@
 require "json"
 
 require "ledger/hooks/entry"
+require "ledger/threads_events"
 
 module Ledger
     # The user's channel to a session (docs/journal.md, sections 2 and 4):
@@ -94,7 +95,10 @@ module Ledger
         # at the timeout. Following holds each new entry and prints the held
         # ones together once none has arrived for QUIET seconds (0 prints
         # each at once); the burst still held when it is stopped is printed
-        # before it ends, and an entry taken meanwhile is not printed.
+        # before it ends. An entry taken meanwhile is not printed whole: one
+        # line
+        # names who took it, and is recorded as the outcome
+        # `replies.taken-meanwhile`.
         class Watch
             MONOTONIC = -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) }
             DEFAULTS = { follow: false, timeout: nil, quiet: 60.0, poll: nil,
@@ -108,6 +112,7 @@ module Ledger
                 unknown = options.keys - DEFAULTS.keys
                 raise ArgumentError, "unknown: #{unknown}" if unknown.any?
 
+                @journal = journal
                 @db = journal.db
                 @ledger_id = ledger_id
                 @out = out
@@ -161,8 +166,10 @@ module Ledger
                                    .order(:id).all
             end
 
-            def print_all(rows)
-                @out.puts rows.map { Inbox.show(it) }.join("\n")
+            def print_all(rows) = say(rows.map { Inbox.show(it) }.join("\n"))
+
+            def say(text)
+                @out.puts text
                 @out.flush if @out.respond_to?(:flush)
                 true
             rescue Errno::EPIPE
@@ -171,10 +178,40 @@ module Ledger
 
             def release
                 free = pending.map { it[:id] }
-                rows = @held.select { free.include?(it[:id]) }
+                rows, gone = @held.partition { free.include?(it[:id]) }
                 print_all(rows) if rows.any?
+                taken(gone)
             ensure
                 @held.clear
+            end
+
+            # One line for each held entry a session took meanwhile, and
+            # its outcome row.
+            def taken(rows)
+                rows.each do |row|
+                    actor = taker(row[:id])
+                    say(taken_line(row, actor))
+                    record_taken(row, actor)
+                end
+            end
+
+            def taken_line(row, actor)
+                head = Inbox.show(row).lines.first.chomp.delete_suffix(":")
+                "#{head} taken meanwhile by #{actor}"
+            end
+
+            def taker(id)
+                @db[:inbox_entries].join(:events, id: :taken_id)
+                                   .where(Sequel[:inbox_entries][:id] => id)
+                                   .get(Sequel[:events][:actor])
+            end
+
+            def record_taken(row, actor)
+                ThreadsEvents.record(mechanism: "replies",
+                                     event: "taken-meanwhile",
+                                     ledger_id: @ledger_id,
+                                     detail: "N#{row[:n]} taken by #{actor}",
+                                     path: @journal.path)
             end
         end
     end

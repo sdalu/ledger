@@ -314,7 +314,12 @@ beside `--awaits`. A hook never captures: hooks write no ledger.
 nothing pending`, and writes nothing; `--wait` blocks until one is pending
 and exits 1 when `--timeout S` runs out, `--follow` prints each entry once
 until stopped (TERM, INT or HUP end it with 0), holding a burst back until
-`--quiet S` seconds (60 by default) pass without a new entry. `take PATH
+`--quiet S` seconds (60 by default) pass without a new entry. An entry
+a session took while it was held is not printed whole: one line,
+`N<n> (TIME, KIND) taken meanwhile by ACTOR`, says who took it, so no
+session files it twice, and writes a `threads` outcome
+`replies.taken-meanwhile` (with `--quiet 0` entries print at once, as
+before). `take PATH
 N<n>…` marks entries filed, in one `take` event, and prints `taken: N1;
 pending: none`; it refuses an unknown entry, one taken before, and a call
 with no entry. `waker PATH on|off` switches the ledger for `bin/ledger-waker`
