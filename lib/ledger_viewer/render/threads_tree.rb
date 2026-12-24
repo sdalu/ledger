@@ -3,6 +3,7 @@
 require_relative "reading"
 require_relative "text"
 require_relative "thread_state"
+require_relative "threads_open_inside"
 
 module LedgerViewer
     module Render
@@ -38,10 +39,12 @@ module LedgerViewer
             # `children` the ids under it, `next_step` what comes next
             # (nil when the ledger says none), `reason` the words that
             # say why it stands in its state, `opened` and `touched` Time
-            # or nil.
+            # or nil; `open_inside` how many threads under a done one are
+            # live or waiting (0 for any other), for a thread that says it
+            # is done while work goes on inside it.
             Node = Data.define(:kind, :id, :title, :state, :parent,
                                :children, :next_step, :reason, :opened,
-                               :touched) do
+                               :touched, :open_inside) do
                 def word = state.to_s
             end
 
@@ -95,7 +98,8 @@ module LedgerViewer
                 Node.new(kind:, id:, title:, state: fields.fetch(:state),
                          parent: fields[:parent], children: [],
                          next_step: step && squish(step),
-                         reason: fields[:reason], opened:, touched:)
+                         reason: fields[:reason], opened:, touched:,
+                         open_inside: 0)
             end
 
             def goals
@@ -165,7 +169,7 @@ module LedgerViewer
             end
 
             def walk(all, roots)
-                index = all.to_h { [it.id, it] }
+                index = ThreadsOpenInside.fill(all).to_h { [it.id, it] }
                 roots.flat_map { dfs(index, index.fetch(it.id)) }
             end
 

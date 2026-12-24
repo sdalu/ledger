@@ -11,10 +11,12 @@
   const root = document.getElementById('threads');
   if (!root) return;
 
-  const VIEWS = ['outline', 'focus'];
-  const KEYS = {1: 'outline', 3: 'focus'};
+  const VIEWS = ['outline', 'map', 'focus', 'board'];
+  const KEYS = {1: 'outline', 2: 'map', 3: 'focus', 4: 'board'};
+  const STATES = ['unopened', 'live', 'waiting', 'parked', 'done', 'dropped'];
+  const CODE = '.thr-code, .thr-scode';
   const LABEL = {outline: 'Outline', map: 'Map', focus: 'Focus', board: 'Board', answers: 'Answers'};
-  const SHOWN_IN = ['outline', 'focus'];
+  const SHOWN_IN = ['outline', 'map', 'focus', 'board'];
   const SETTLED = ['done', 'dropped'];
   const CAP = 4;
   const tip = document.getElementById('thr-tip'), card = document.getElementById('thr-card');
@@ -22,8 +24,8 @@
   let model = {nodes: [], here: null, first: null};
   let byId = {};
   let view = 'outline', sel = null, shown = null, lastSel = null;
-  // the folds the user opened or closed: id => open
-  const folds = new Map();
+  // the folds the user opened or closed: id => open (the outline's, the map's apart); the board's columns opened past the cap
+  const folds = new Map(), mapOpen = new Map(), boardOpen = new Set();
 
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const load = () => {
@@ -64,7 +66,7 @@
     const cls = ['thr-node', n.id === sel ? 'is-sel' : '', onPath.has(n.id) && n.id !== sel ? 'is-onpath' : '',
       SETTLED.includes(n.state) && n.id !== sel ? 'is-dim' : '', n.state === 'parked' ? 'is-parked' : '', n.state === 'dropped' ? 'is-dropped' : ''].filter(Boolean).join(' ');
     const cur = n.id === sel ? ' aria-current="true"' : '';
-    const body = `<span class="thr-tw" aria-hidden="true"></span><span class="thr-t">${code(n)} ${pin(n)} ${link(n, `<span class="thr-ttl">${esc(n.title)}</span>`)}<span class="thr-nx">${esc(nextText(n))}</span></span><span class="thr-meta">${chip(n)}</span>`;
+    const body = `<span class="thr-tw" aria-hidden="true"></span><span class="thr-t">${code(n)} ${pin(n)} ${link(n, `<span class="thr-ttl">${esc(n.title)}</span>`)}<span class="thr-nx">${esc(nextText(n))}</span></span><span class="thr-meta">${chip(n)}${insideNote(n)}</span>`;
     if (!ch.length) return `<li class="leaf"><div class="${cls}"${cur}>${body}</div></li>`;
     const open = folds.has(n.id) ? folds.get(n.id) : defaultOpen(n, onPath);
     return `<li><details data-id="${n.id}"${open ? ' open' : ''}><summary class="${cls}"${cur}>${body}</summary><ul>${ch.map(c => outlineNode(c, onPath)).join('')}</ul></details></li>`;
@@ -76,7 +78,7 @@
   };
 
   /* B. focus: the path from the root, the thread large, what is inside it, what waits */
-  const miniCard = (n, extra) => `<div class="thr-mini"><span class="thr-mhead">${chip(n)} ${code(n)} ${pin(n)}</span>${link(n, esc(n.title))}<span class="thr-nx">${esc(extra ?? nextText(n))}</span></div>`;
+  const miniCard = (n, extra) => `<div class="thr-mini"><span class="thr-mhead">${chip(n)} ${code(n)} ${pin(n)} ${insideNote(n)}</span>${link(n, esc(n.title))}<span class="thr-nx">${esc(extra ?? nextText(n))}</span></div>`;
   const renderFocus = () => {
     const cur = byId[sel], p = path(sel), parent = byId[cur.parent];
     const mates = (parent ? kids(parent.id) : model.nodes.filter(n => !n.parent)).filter(x => x.id !== cur.id && !SETTLED.includes(x.state));
@@ -88,7 +90,7 @@
       <div class="thr-focus-main">
         <div class="thr-col"><h3>${parent ? 'Also under ' + esc(parent.title) : 'Other goals'}</h3>${mates.slice(0, CAP).map(n => miniCard(n)).join('') || '<p class="thr-nx">none open</p>'}${more > 0 ? `<p class="thr-nx"><a href="#outline/${upTo}" data-go="outline" data-id="${upTo}">+${more} more</a></p>` : ''}</div>
         <div class="thr-col"><h3>Selected thread</h3>
-          <div class="thr-big">${chip(cur)}${pin(cur)}<span class="thr-bigttl">${esc(cur.title)}</span>
+          <div class="thr-big">${chip(cur)}${insideNote(cur)}${pin(cur)}<span class="thr-bigttl">${esc(cur.title)}</span>
             <div class="thr-nx">${esc(nextText(cur))}</div>
             ${cur.next && cur.reason ? `<div class="thr-nx">${esc(cur.reason)}</div>` : ''}
             ${cur.id !== model.here && here() ? `<div class="thr-btns"><button type="button" data-go="focus" data-id="${model.here}">Back to where you are</button></div>` : ''}
@@ -99,10 +101,66 @@
       </div></div>`;
   };
 
-  const RENDER = {outline: renderOutline, focus: renderFocus};
+  /* C. map: boxes in an SVG, placed by ThreadsLayout; a code is its popovers' anchor, a title opens Focus, a fold button closes or opens what is under a thread */
+  // STOPGAP until the tree has parents below a goal: every piece, question and noticed line hangs directly under the first goal, which no screen holds, so the map folds a goal's children under one group node by kind. The outline and the board do not group.
+  const GROUP = {piece: 'pieces', question: 'questions', noticed: 'noticed'};
+  let mapById = {};
+  const stateWord = n => n.state + (n.inside ? ` · ${n.inside} live inside` : '');
+  const insideNote = n => n.inside ? `<span class="thr-inside">· ${n.inside} live inside</span>` : '';
+  const mapModel = () => {
+    const roots = new Set(model.nodes.filter(n => !n.parent).map(n => n.id));
+    const groups = new Map(), out = [];
+    for (const n of model.nodes) {
+      if (!n.parent || !roots.has(n.parent)) { out.push({...n, word: stateWord(n)}); continue; }
+      const gid = `${n.parent}/${n.kind}`;
+      if (!groups.has(gid)) groups.set(gid, {id: gid, group: true, kind: n.kind, title: '', state: 'group', parent: n.parent, children: []});
+      groups.get(gid).children.push(n.id);
+      out.push({...n, parent: gid, word: stateWord(n)});
+    }
+    const under = new Map();
+    for (const g of groups.values()) under.set(g.parent, [...(under.get(g.parent) || []), g.id]);
+    for (const g of groups.values()) g.word = `${g.children.length} ${GROUP[g.kind]}`;
+    return [...out.map(n => under.has(n.id) ? {...n, children: under.get(n.id)} : n), ...groups.values()];
+  };
+  // the ids the path to the selection runs through, a goal's group among them
+  const mapPath = () => {
+    const ids = new Set();
+    for (const n of path(sel)) { ids.add(n.id); if (n.parent && !byId[n.parent].parent) ids.add(`${n.parent}/${n.kind}`); }
+    return ids;
+  };
+  const mapIsOpen = (n, onPath) => mapOpen.has(n.id) ? mapOpen.get(n.id) : n.group ? onPath.has(n.id) : defaultOpen(n, onPath);
+  const scode = (n, x, y, w) => `<g class="thr-scode" data-id="${n.id}" tabindex="0" role="button" aria-haspopup="dialog" aria-label="${esc(n.id + ', ' + n.title)}"><rect class="bg" x="${x}" y="${y}" width="${w}" height="18" rx="4"/><text x="${x + w / 2}" y="${y + 13}" text-anchor="middle">${n.id}</text></g>`;
+  const foldButton = (n, b, x, y) => b.hasKids ? `<g class="thr-fold" data-fold="${n.id}" data-id="${n.id}" tabindex="0" role="button" aria-expanded="${!b.hidden}" aria-label="${b.hidden ? 'Unfold' : 'Fold'} ${esc(n.group ? n.word : n.title)}"><rect x="${x + b.w + 4}" y="${y + b.h / 2 - 10}" width="20" height="20" rx="10"/><text x="${x + b.w + 14}" y="${y + b.h / 2 + 4.5}" text-anchor="middle">${b.hidden ? '+' : '−'}</text></g>` : '';
+  const mapNode = (b, onPath) => {
+    const n = mapById[b.id], x = b.x, y = b.y;
+    if (n.group) return `<g class="thr-gnode is-group"><rect class="box" x="${x}" y="${y}" width="${b.w}" height="${b.h}" rx="7"/><text class="hd" x="${x + 12}" y="${y + b.h / 2 + 4}">${esc(n.word)}</text>${foldButton(n, b, x, y)}</g>`;
+    const cls = ['thr-gnode', `is-${n.state}`, n.id === sel ? 'is-sel' : '', onPath.has(n.id) && n.id !== sel ? 'is-onpath' : ''].filter(Boolean).join(' ');
+    const word = n.word + (b.hidden ? ` ▸ +${b.hidden}` : '');
+    const lines = b.lines.map((l, i) => `<text class="ttl" x="${x + 10}" y="${y + 38 + i * 15}">${esc(l)}</text>`).join('');
+    const spin = n.id === model.here ? `<g class="thr-spin"><rect x="${x + b.w - 98}" y="${y - 9}" width="92" height="17" rx="8.5"/><text x="${x + b.w - 52}" y="${y + 3.5}" text-anchor="middle">◉ you are here</text></g>` : '';
+    return `<g class="${cls}"${n.id === sel ? ' aria-current="true"' : ''}><rect class="box" x="${x}" y="${y}" width="${b.w}" height="${b.h}" rx="7"/>${scode(n, x + 8, y + 6, b.codeW)}<text class="hd" x="${x + 16 + b.codeW}" y="${y + 19}">${esc(word)}</text><a href="#focus/${n.id}" data-go="focus" data-id="${n.id}">${lines}</a>${spin}${foldButton(n, b, x, y)}</g>`;
+  };
+  const renderMap = () => {
+    const onPath = mapPath(), pathEdge = new Set(path(sel).map(n => n.id));
+    const nodes = mapModel();
+    mapById = Object.fromEntries(nodes.map(n => [n.id, n]));
+    const lay = ThreadsLayout.map(nodes, id => mapIsOpen(mapById[id], onPath));
+    const edges = lay.edges.map(e => `<path class="thr-edge${pathEdge.has(e.to) ? ' is-path' : ''}" d="M${e.x1} ${e.y1} C ${e.x1 + 22} ${e.y1}, ${e.x2 - 22} ${e.y2}, ${e.x2} ${e.y2}"/>`).join('');
+    return `<div class="thr-mapbox"><svg class="thr-map" role="group" aria-label="Thread map" viewBox="0 0 ${lay.width} ${lay.height}" width="${lay.width}" height="${lay.height}">${edges}${lay.boxes.map(b => mapNode(b, onPath)).join('')}</svg></div>`;
+  };
+
+  /* D. board: a column per state, each card its code, title and next step; a long column shows CAP and "+k more" */
+  const boardCard = n => `<div class="thr-mini${n.id === sel ? ' is-sel' : ''}"${n.id === sel ? ' aria-current="true"' : ''}><span class="thr-mhead">${code(n)} ${pin(n)} ${insideNote(n)}</span>${link(n, esc(n.title))}<span class="thr-nx">${esc(nextText(n))}</span></div>`;
+  const renderBoard = () => `<div class="thr-board">${ThreadsLayout.board(model.nodes, STATES, CAP, boardOpen).map(c => `<section class="thr-bcol" aria-label="${c.state}, ${c.items.length}">
+      <h3>${chip({state: c.state})} <span class="thr-count">${c.items.length}</span></h3>
+      ${c.shown.map(boardCard).join('') || '<p class="thr-nx">none</p>'}
+      ${c.more > 0 ? `<button type="button" class="thr-more" data-more="${c.state}" data-id="more-${c.state}">+${c.more} more</button>` : c.open && c.items.length > CAP ? `<button type="button" class="thr-more" data-more="${c.state}" data-id="more-${c.state}">show fewer</button>` : ''}
+    </section>`).join('')}</div>`;
+
+  const RENDER = {outline: renderOutline, map: renderMap, focus: renderFocus, board: renderBoard};
 
   /* focus: put it back on the same element (by data-id and kind) after a redraw, or on the view's heading */
-  const kindOf = el => ['thr-code', 'thr-ttl'].find(c => el.classList.contains(c)) || '';
+  const kindOf = el => ['thr-code', 'thr-ttl', 'thr-scode', 'thr-fold', 'thr-more'].find(c => el.classList.contains(c)) || '';
   const keyOf = el => {
     const id = el.dataset?.id || el.closest?.('[data-id]')?.dataset.id;
     return id ? [el.tagName, id, el.dataset.go || '', kindOf(el)].join('|') : null;
@@ -147,6 +205,9 @@
     if (!sel) return;
     if (sel !== lastSel) {
       for (const n of path(sel).slice(0, -1)) folds.set(n.id, true);
+      for (const id of mapPath()) if (id !== sel) mapOpen.set(id, true);
+      const column = model.nodes.filter(x => x.state === byId[sel].state);
+      if (column.findIndex(x => x.id === sel) >= CAP) boardOpen.add(byId[sel].state);
       lastSel = sel;
     }
     const want = `#${view}/${sel}`;
@@ -159,21 +220,43 @@
     root.querySelector('[data-selbar]').innerHTML = `Selected: ${code(n)} <b>${esc(n.title)}</b>${n.id !== model.here && h ? ` · <a href="#${view}/${h.id}" data-go="${view}" data-id="${h.id}">back to where you are (h)</a>` : (h ? ` ${pin(n)}` : '')}`;
     const body = root.querySelector(`.thr-view[data-view="${view}"] [data-body]`);
     if (RENDER[view]) {
+      const was = body.querySelector('.thr-mapbox');
+      const kept = was && sel === mapSel ? [was.scrollLeft, was.scrollTop] : null;
       body.innerHTML = RENDER[view]();
       body.querySelector('.is-sel')?.scrollIntoView({block: 'nearest'});
+      if (view === 'map') { mapScroll(body.querySelector('.thr-mapbox'), kept); mapSel = sel; }
     }
     if (shown !== view) { shown = view; note({event: 'view-opened', detail: view}); }
   }
+  // the map's own box: where the user had scrolled it, else the selection brought in (scrollIntoView does not reach an SVG element inside a scrolling box in every browser)
+  let mapSel = null;
+  const mapScroll = (box, kept) => {
+    if (!box) return;
+    if (kept) { [box.scrollLeft, box.scrollTop] = kept; return; }
+    const at = box.querySelector('.is-sel .box');
+    if (!at) return;
+    const a = box.getBoundingClientRect(), r = at.getBoundingClientRect();
+    if (r.right > a.right || r.left < a.left) box.scrollLeft += r.left - a.left - 16;
+  };
   const render = () => keepFocus(draw);
 
   /* popovers: a hint on hover or focus of a code, a card on click; both in the top layer, anchored to the code */
   let anchored = null, opener = null, openerKey = null, tipFor = null, cardFor = null;
+  // an SVG element is no CSS box, so a popover anchors to a box laid over it in the map's own box
+  const anchorBox = el => {
+    if (!(el instanceof SVGElement)) return el;
+    const box = el.closest('.thr-mapbox'), at = el.getBBox();
+    let proxy = box.querySelector('.thr-anchor');
+    if (!proxy) { proxy = document.createElement('span'); proxy.className = 'thr-anchor'; proxy.setAttribute('aria-hidden', 'true'); box.append(proxy); }
+    proxy.style.cssText = `left:${at.x}px;top:${at.y}px;width:${at.width}px;height:${at.height}px`;
+    return proxy;
+  };
   const anchorTo = (pop, el) => {
     if (anchored) anchored.style.anchorName = '';
-    el.style.anchorName = '--thr-pop';
-    anchored = el;
+    anchored = anchorBox(el);
+    anchored.style.anchorName = '--thr-pop';
   };
-  const hintHTML = n => `<b>${n.id} · ${esc(n.title)}</b>${n.state}${n.reason ? ' — ' + esc(n.reason) : ''}<br>${esc(n.next ? 'next: ' + n.next : 'no next step recorded')}<br>${n.touched ? 'touched ' + age(n.touched) : 'no time recorded'}<br><i>click for more · 1 and 3 switch view · Esc dismisses</i>`;
+  const hintHTML = n => `<b>${n.id} · ${esc(n.title)}</b>${n.state}${n.reason ? ' — ' + esc(n.reason) : ''}<br>${esc(n.next ? 'next: ' + n.next : 'no next step recorded')}<br>${n.touched ? 'touched ' + age(n.touched) : 'no time recorded'}<br><i>click for more · keys 1 to 4 switch view · Esc dismisses</i>`;
   const cardHTML = n => {
     const ch = kids(n.id), p = path(n.id);
     return `<header>${chip(n)} ${pin(n)} ${plainId(n)} <b>${esc(n.title)}</b><button type="button" class="x" popovertarget="thr-card" popovertargetaction="hide" aria-label="Close">×</button></header>
@@ -222,24 +305,37 @@
     el?.focus({preventScroll: true});
   });
 
+  const toggleFold = el => {
+    const n = mapById[el.dataset.fold];
+    if (!n) return;
+    mapOpen.set(n.id, !mapIsOpen(n, mapPath()));
+    render();
+  };
+
   /* one delegated handler: titles, jump buttons and links navigate, codes open their card */
   document.addEventListener('click', e => {
     if (!e.target.closest) return;
     const g = e.target.closest('[data-go]');
     if (g && (root.contains(g) || card.contains(g))) { e.preventDefault(); hideTip(); closeCardQuietly(); go(g.dataset.go, g.dataset.id); return; }
-    const c = e.target.closest('.thr-code');
+    const c = e.target.closest(CODE);
     if (c && root.contains(c)) { e.preventDefault(); openCard(c); return; }
+    const f = e.target.closest('[data-fold]');
+    if (f && root.contains(f)) { e.preventDefault(); toggleFold(f); return; }
+    const m = e.target.closest('[data-more]');
+    if (m && root.contains(m)) { e.preventDefault(); const st = m.dataset.more; if (boardOpen.has(st)) boardOpen.delete(st); else boardOpen.add(st); render(); return; }
     const t = e.target.closest('.thr-tabs a');
     if (t) { e.preventDefault(); if (t.getAttribute('aria-disabled') === 'true') return; hideTip(); closeCardQuietly(); go(t.dataset.view); }
   });
-  root.addEventListener('mouseover', e => { const c = e.target.closest('.thr-code'); if (c) showTip(c); });
-  root.addEventListener('mouseout', e => { if (e.target.closest('.thr-code')) hideTip(); });
-  root.addEventListener('focusin', e => { const c = e.target.closest('.thr-code'); if (c) showTip(c); });
-  root.addEventListener('focusout', e => { if (e.target.closest('.thr-code')) hideTip(); });
+  root.addEventListener('mouseover', e => { const c = e.target.closest(CODE); if (c) showTip(c); });
+  root.addEventListener('mouseout', e => { if (e.target.closest(CODE)) hideTip(); });
+  root.addEventListener('focusin', e => { const c = e.target.closest(CODE); if (c) showTip(c); });
+  root.addEventListener('focusout', e => { if (e.target.closest(CODE)) hideTip(); });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && tipFor) hideTip();
-    const c = e.target.closest?.('.thr-code');
+    const c = e.target.closest?.(CODE);
     if (c && root.contains(c) && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openCard(c); return; }
+    const f = e.target.closest?.('[data-fold]');
+    if (f && root.contains(f) && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggleFold(f); return; }
     if (e.target.closest?.('input, textarea, select, [contenteditable]') || e.altKey || e.ctrlKey || e.metaKey) return;
     if (KEYS[e.key]) { hideTip(); closeCardQuietly(); go(KEYS[e.key]); return; }
     if (e.key === 'h' && start()) { hideTip(); closeCardQuietly(); go(view, model.here || start().id); }

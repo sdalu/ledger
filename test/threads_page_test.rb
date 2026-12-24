@@ -49,18 +49,24 @@ class ThreadsPageTest < ViewerTest
                      page.scan(TAB)
     end
 
-    def test_the_views_not_drawn_yet_are_marked_coming_in_the_tabs
+    def test_only_the_answers_view_is_marked_coming_in_the_tabs
         tabs = page.scan(/<a [^>]*is-coming[^>]*>/)
 
-        assert_equal 3, tabs.length
-        assert(tabs.all? { it.include?('aria-disabled="true"') })
-        assert(tabs.all? { it.include?('tabindex="-1"') })
-        assert_includes tabs.first, 'title="Map: coming"'
+        assert_equal 1, tabs.length
+        assert_includes tabs.first, 'aria-disabled="true"'
+        assert_includes tabs.first, 'tabindex="-1"'
+        assert_includes tabs.first, 'title="Answers: coming"'
     end
 
-    def test_the_views_not_drawn_yet_say_so
-        assert_equal 3,
-                     page.scan("Coming: this view is not drawn yet.").length
+    def test_the_view_not_drawn_yet_says_so
+        assert_equal 1, page.scan("Coming: this view is not drawn yet.").length
+    end
+
+    def test_the_geometry_of_the_map_and_the_board_precedes_the_script
+        body = page
+
+        assert_operator body.index("globalThis.ThreadsLayout"), :<,
+                        body.index("const root = document.getElementById")
     end
 
     def test_a_slot_for_the_freshness_stamp

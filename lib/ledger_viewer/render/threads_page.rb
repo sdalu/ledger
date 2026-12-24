@@ -14,8 +14,9 @@ module LedgerViewer
         # five views behind one tab bar, the selection shared by all of
         # them and kept in the URL's fragment (`#focus/P3`). The server
         # draws the header, the tabs and the data, a JSON document of the
-        # nodes; the script (public/threads.js) draws the views from it
-        # and draws them again when the data changes. A page that writes
+        # nodes; the script (public/threads.js, with the geometry of the map
+        # and the board in public/threads_layout.js) draws the views from
+        # it and draws them again when the data changes. A page that writes
         # nothing but the outcome rows of its own use.
         class ThreadsPage
             # name: what the fragment and the tab say; key: the keyboard's;
@@ -24,18 +25,24 @@ module LedgerViewer
 
             # [name, label, whether it is not drawn yet], in tab order; the
             # key is the place in the list, from 1.
-            VIEWS = [["outline", "Outline", false], ["map", "Map", true],
-                     ["focus", "Focus", false], ["board", "Board", true],
+            VIEWS = [["outline", "Outline", false], ["map", "Map", false],
+                     ["focus", "Focus", false], ["board", "Board", false],
                      ["answers", "Answers", true]].freeze
             WHY = {
                 "outline" => "The whole tree, indented: the path to the " \
                              "selected thread is underlined, the thread " \
                              "you are in carries a pin.",
-                "map" => "The tree drawn left to right, one node per thread.",
+                "map" => "The tree drawn left to right, one box per thread: " \
+                         "its state in words, the path to the selected " \
+                         "thread drawn heavier, the thread you are in " \
+                         "carrying a pin. A minus or plus beside a " \
+                         "thread folds what is under it.",
                 "focus" => "Only where you are looking: the path from the " \
                            "root, the thread, what is inside it and what " \
                            "waits.",
-                "board" => "Threads by state rather than by parent.",
+                "board" => "Threads by state rather than by parent: a column " \
+                           "for each state, a long one cut to four " \
+                           "with the rest a click away.",
                 "answers" => "What you asked, with the answers, for " \
                              "reading back."
             }.freeze
@@ -46,7 +53,7 @@ module LedgerViewer
             # The states, as the legend says them, in the order drawn.
             STATE_WORDS = ThreadsTree::STATES.to_h { [it, it.to_s] }.freeze
 
-            # `dir` holds threads.css and threads.js.
+            # `dir` holds threads.css, threads_layout.js and threads.js.
             def initialize(views, scope, page, dir)
                 @views = views
                 @scope = scope
@@ -64,8 +71,8 @@ module LedgerViewer
                                      locals(entry, tree, name, token, reading),
                                      verbatim: true)
                 @page.html(title: "Threads #{name}", body:, stamp:,
-                           threads: true, styles: [file("css")],
-                           scripts: [file("js")])
+                           threads: true, styles: [file(".css")],
+                           scripts: [file("_layout.js"), file(".js")])
             end
 
             # The tree as the document the script reads: `nodes` in the
@@ -81,7 +88,8 @@ module LedgerViewer
                 { id: node.id, kind: node.kind, title: node.title,
                   state: node.state, parent: node.parent,
                   children: node.children, next: node.next_step,
-                  reason: node.reason, opened: ms(node.opened),
+                  reason: node.reason, inside: node.open_inside,
+                  opened: ms(node.opened),
                   touched: ms(node.touched) }
             end
 
@@ -101,10 +109,10 @@ module LedgerViewer
                   json: self.class.script_json(self.class.document(tree)) }
             end
 
-            # public/threads.EXT, read once.
-            def file(ext)
-                (@files ||= {})[ext] ||=
-                    File.read(File.join(@dir, "threads.#{ext}"),
+            # public/threadsTAIL, read once.
+            def file(tail)
+                (@files ||= {})[tail] ||=
+                    File.read(File.join(@dir, "threads#{tail}"),
                               encoding: "UTF-8")
             end
         end

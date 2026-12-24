@@ -9,6 +9,7 @@
 @layer layout {
   .threads {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-m);
     max-inline-size: 80rem;
     margin-inline: auto;
@@ -47,6 +48,7 @@
     align-items: center;
     margin: 0;
   }
+  .thr-stage { min-inline-size: 0; }
   .thr-view {
     min-inline-size: 0;
     padding: var(--space-m);
@@ -55,7 +57,8 @@
     background: var(--panel);
     box-shadow: var(--shadow);
     &[hidden] { display: none; }
-    & h2 { margin-block: 0 var(--space-xs); font-size: var(--text-l); }
+    /* the box of the heading is its text, so the ring a redraw parks on it fits the text */
+    & h2 { inline-size: fit-content; margin-block: 0 var(--space-xs); font-size: var(--text-l); }
   }
   .thr-why, .thr-coming { margin: 0 0 var(--space-m); max-inline-size: 70ch; font-size: var(--text-s); color: var(--muted); }
   .thr-coming { font-weight: 600; }
@@ -128,6 +131,7 @@
   }
 
   /* an item's code: its letter on a pale half, its number on the chip's own */
+  .thr-inside { font-size: var(--text-xs); white-space: nowrap; color: var(--muted); }
   .thr-code, .thr-id {
     display: inline-flex;
     border: 1px solid var(--edge);
@@ -247,6 +251,94 @@
     &:hover { border-color: var(--accent); }
   }
 
+  /* C. the map: an SVG in a box that scrolls on its own, so the page never does. A thread is a box in its state's colour, its word drawn
+     in that colour; the selection a heavy ink border, the path to it heavier edges; a settled thread is dimmed by colour, not opacity */
+  .thr-mapbox {
+    position: relative;
+    max-inline-size: 100%;
+    overflow: auto;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--panel);
+    & svg { display: block; max-inline-size: none; }
+    & .thr-anchor { position: absolute; pointer-events: none; }
+    & text { font: 12px system-ui, sans-serif; fill: var(--ink); }
+    & a { cursor: pointer; }
+    & a:focus-visible { outline: none; }
+    & a:focus-visible .ttl { text-decoration: underline; }
+  }
+  .thr-edge { fill: none; stroke: var(--edge); stroke-width: 1.5; &.is-path { stroke: var(--accent); stroke-width: 2.5; } }
+  .thr-gnode {
+    --c: var(--muted);
+    &.is-live { --c: var(--accent); }
+    &.is-waiting { --c: var(--ask); }
+    &.is-done { --c: var(--ok); }
+    & .box {
+      fill: color-mix(in oklab, var(--c) 12%, var(--panel));
+      stroke: color-mix(in oklab, var(--c) 45%, var(--panel));
+      stroke-width: 1.5;
+    }
+    &.is-unopened .box { fill: var(--panel); }
+    &.is-group .box { fill: var(--inset); stroke: var(--edge); }
+    &.is-parked .box { stroke-dasharray: 5 3; stroke-width: 2; }
+    &.is-sel .box { stroke: var(--ink); stroke-width: 3; }
+    &:has(a:focus-visible) .box { stroke: var(--accent); stroke-width: 3; }
+    & .hd { font: 600 11px var(--font-mono); fill: var(--c); }
+    &.is-done .ttl, &.is-dropped .ttl { fill: var(--muted); }
+    &.is-dropped .ttl { text-decoration: line-through; }
+    &.is-onpath .ttl { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+    @media (forced-colors: active) { & .box { stroke: CanvasText; } & text { fill: CanvasText; } }
+  }
+  .thr-scode {
+    cursor: pointer;
+    & .bg { fill: var(--panel); stroke: var(--edge); stroke-width: 1; }
+    & text { font: 600 11px var(--font-mono); fill: var(--ink); }
+    &:hover .bg { stroke: var(--accent); }
+    &:focus-visible { outline: none; }
+    &:focus-visible .bg { stroke: var(--accent); stroke-width: 3; }
+  }
+  .thr-spin {
+    & rect { fill: var(--ink); }
+    & text { font: 600 10px var(--font-mono); fill: var(--surface); }
+    @media (forced-colors: active) { & rect { stroke: CanvasText; } }
+  }
+  .thr-fold {
+    cursor: pointer;
+    & rect { fill: var(--panel); stroke: var(--edge); stroke-width: 1; }
+    & text { font: 600 14px var(--font-mono); fill: var(--ink); }
+    &:hover rect { stroke: var(--accent); }
+    &:focus-visible { outline: none; }
+    &:focus-visible rect { stroke: var(--accent); stroke-width: 3; }
+  }
+
+  /* D. the board: a column per state */
+  .thr-board {
+    display: grid;
+    gap: var(--space-m);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+    align-items: start;
+    min-inline-size: 0;
+  }
+  .thr-bcol {
+    min-inline-size: 0;
+    & h3 { display: flex; gap: var(--space-xs); justify-content: space-between; align-items: center; margin: 0 0 var(--space-xs); font-size: var(--text-xs); }
+    & .thr-count { font: var(--text-xs) var(--font-mono); color: var(--muted); }
+    & .thr-nx { margin: 0; font-size: var(--text-s); color: var(--muted); }
+    & .thr-mini.is-sel { border: 2px solid var(--accent); }
+    & .thr-more {
+      min-block-size: 2rem;
+      margin-block-start: var(--space-xs);
+      padding: 0.125rem var(--space-s);
+      border: 1px solid var(--edge);
+      border-radius: var(--radius);
+      font: 600 var(--text-xs) system-ui, sans-serif;
+      color: var(--ink);
+      background: var(--panel);
+      cursor: pointer;
+      &:hover { border-color: var(--accent); }
+    }
+  }
+
   /* the hint and the card: top-layer popovers placed by anchor positioning */
   #thr-tip, #thr-card {
     position-anchor: --thr-pop;
@@ -257,6 +349,10 @@
     inset: auto;
     box-shadow: var(--shadow);
     @supports not (position-area: bottom) { inset: 10vh 0 auto; margin-inline: auto; }
+  }
+  /* where the card would be an anchor far from its code, it is a panel in the middle of the window */
+  @media (max-width: 37.5rem) {
+    #thr-card { position-area: none; inset: 0; margin: auto; block-size: fit-content; max-block-size: calc(100dvh - 2rem); }
   }
   #thr-tip {
     max-inline-size: min(20rem, calc(100vw - 1rem));

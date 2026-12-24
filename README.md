@@ -801,8 +801,9 @@ there is no route for it.
 
 **Threads page.** The ledger page's crumbs link to `/l/ID/threads`, the
 ledger as a tree of threads in five views (`public/threads.js`,
-`public/threads.css`, both inline in the page): *Outline* and *Focus*
-drawn, *Map*, *Board* and *Answers* present and saying they are coming.
+`public/threads_layout.js`, `public/threads.css`, all inline in the page):
+*Outline*, *Map*, *Focus* and *Board* drawn, *Answers* present and saying
+it is coming.
 The tree is derived from the same document the ledger page reads and
 never stored (`Render::ThreadsTree`): goals are the roots; a piece and a
 question hang under the goal their criteria serve, else under the first
@@ -815,8 +816,8 @@ parked, a dashed edge: a piece is *dropped* (dropped, obsolete),
 *waiting* when it awaits a word, *done* with evidence, else *live*; an
 open question is *waiting*, an answered one *done*; a goal is *live*
 until marked done; a noticed line is *unopened*. Its next step is the
-piece's doing line, else its plan. Keys 1 to 5 (and the tabs) switch
-view, one selection is shared by all and kept in the URL's fragment
+piece's doing line, else its plan. Keys 1 to 4 (and the tabs; 5 is
+Answers, not drawn yet) switch view, one selection is shared by all and kept in the URL's fragment
 (`#focus/P3`, so it survives a reload), any title opens Focus on its
 thread, and *h* goes back to the pin, *you are here*: the item the
 session (not the viewer) wrote last, from the journal's events, drawn
@@ -824,7 +825,32 @@ apart from the selection. Hovering or focusing a code gives a hint (title,
 state, next step, age; Escape dismisses it), clicking it a card (path,
 state, next step, times, what is inside) with focus on its close button
 and back on the code when it closes; both are popovers placed by CSS
-anchor positioning. The views are drawn by the script from a JSON
+anchor positioning. *Map* (key 2) draws the tree left to right in an
+SVG, a box per thread sized to its text (its code, its state in words and
+colour, its title wrapped to two lines): a column per depth, a leaf on
+the next row, a parent midway between its first and last child (the
+geometry is `public/threads_layout.js`, run alone by
+`test/threads_layout_test.rb`); a parked thread is dashed, a dropped one
+struck, a done one dimmed by colour, the selection has a heavy border and
+the path to it heavier edges, the pin is drawn on its box. A minus or plus
+button beside a thread with children folds its subtree on the map (the
+outline's rule for what is folded to begin with, the path to the
+selection always open); Tab follows the drawing, top to bottom then left
+to right, each box a code, a title and its fold button; a title opens
+Focus, a code the hint and the card, anchored to a box laid over it,
+and the map scrolls inside its own box, never the page. As a stopgap
+until the tree has parents below a goal, the map folds a goal's children
+under three group nodes by kind (pieces, questions, noticed), each with
+its count and its own minus or plus, closed unless the selection is inside
+it; the outline and the board do not group. A thread marked done with
+live or waiting threads inside it keeps its state word and says
+`· N live inside` (the tree's `open_inside`) on its map box, board card,
+outline row and Focus card. *Board* (key 4)
+draws a column per state (unopened, live, waiting, parked, done,
+dropped), each card its code, title and next step, a title opening Focus;
+a column shows four cards and a *+k more* button for the rest (*show
+fewer* folds it again; a selection beyond the four opens its column). The
+card is a panel in the middle of the window below 600 px, not an anchor beside its code. The card's *Open in* buttons name Outline, Map, Focus and Board. The views are drawn by the script from a JSON
 document in the page (`script[data-threads-data]`), which the page's live
 update swaps alone, the views drawn again from it with focus kept on the
 same code. The header's slot (`[data-stamp-slot]`) says when the ledger
@@ -1353,7 +1379,7 @@ network only where every device on it is the user's.
 
 The routes. Open to anyone: `GET /health` (answers `ok`), `/sign-in`,
 `/invite` and the files of `public/` (`/viewer.css`, `/viewer.js`,
-`/threads.css`, `/threads.js`), with
+`/threads.css`, `/threads.js`, `/threads_layout.js`), with
 sesam's JSON routes. Behind the
 sign-in: `/` (the index), `/l/ID` (a ledger's page; ID is ten hex
 digits), `/l/ID/why/P<n>` or `/l/ID/why/X<n>` (the links page of a piece
