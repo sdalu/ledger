@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "ledger/commands/heard"
+require "ledger/commands/tree_flags"
 require "ledger/text/title"
 
 module Ledger
@@ -13,6 +14,7 @@ module Ledger
         # is warned of unless --said-in says where it was said (Heard).
         class Goal < CLI::Command
             include Heard
+            include TreeFlags
 
             USAGE = "PATH [ID]"
             SYNOPSIS = "PATH --quote W --title T --short S | " \
@@ -107,7 +109,9 @@ module Ledger
                 refuse(Checks::Goal::GO_AHEAD) if
                     row[:quote].split.size < Checks::Goal::REVISION_WORDS
                 result = write(path, own: "#{row[:date]}, revised") do |change|
-                    change.insert(:goals, n: change.next_id("G"), **row)
+                    n = change.next_id("G")
+                    change.insert(:goals, n:, **row)
+                    "G#{n}"
                 end
                 report(result, path, row)
             end
@@ -121,7 +125,7 @@ module Ledger
             end
 
             def mark(path, id)
-                marker = GoalMark.new(id, @opts)
+                marker = GoalMark.new(id, @opts, tree: tree?)
                 result = write(path, own: id) { marker.apply(it) }
                 emit(result, path, lines: self.class.block(result.value))
                 0
@@ -134,19 +138,24 @@ module Ledger
             ID = /\AG[1-9]\d*\z/
             BLOCK = %i[quote title short context date said_in].freeze
 
-            def initialize(id, opts)
+            # TREE: whether tree fields were given, which a mark may do
+            # without.
+            def initialize(id, opts, tree: false)
                 fail!("the target is G<n>, a Goal block's id") unless
                     ID.match?(id)
                 @id = id
                 @done = opts[:done]
                 @undone = opts[:undone]
+                @tree = tree
                 alone!(opts)
             end
 
             # The block's row once marked.
             def apply(change)
                 row = block(change)
-                change.update(:goals, row[:id], **columns(change, row))
+                columns = columns(change, row)
+                change.update(:goals, row[:id], **columns) unless
+                    columns.empty?
                 change.resolve(@id).last
             end
 
@@ -154,14 +163,19 @@ module Ledger
 
             # --done or --undone, one of them, nothing else of the block.
             def alone!(opts)
-                fail!("give one of --done EVIDENCE, --undone") unless
-                    [@done, @undone].one?
+                fail!("give one of --done EVIDENCE, --undone") unless move?
                 if opts.keys.intersect?(BLOCK)
                     fail!("--done and --undone go without --quote, --title, " \
                           "--short, --context, --date or --said-in")
                 end
                 fail!("--done takes the evidence; it is empty") if
                     @done && @done.strip.empty?
+            end
+
+            # One of --done and --undone, or none beside tree fields.
+            def move?
+                given = [@done, @undone].count { !it.nil? }
+                given == 1 || (given.zero? && @tree)
             end
 
             def block(change)
@@ -172,6 +186,7 @@ module Ledger
 
             def columns(change, row)
                 done = !row[:done_at].nil?
+                return {} unless @done || @undone
                 if @done
                     fail!("#{@id} is done already") if done
                     return { done_at: change.at,

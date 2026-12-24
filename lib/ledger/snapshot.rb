@@ -15,7 +15,7 @@ module Ledger
         LEDGER_TABLES = %i[goals criteria constraints facts decisions links
                            pieces piece_returns piece_assessments
                            questions noticed asks
-                           inbox_entries].freeze
+                           inbox_entries tree].freeze
         # Keyed by piece_id, through pieces.
         PIECE_TABLES = %i[piece_links piece_awaits piece_scopes
                           piece_briefs piece_criteria piece_pictures

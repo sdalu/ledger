@@ -36,9 +36,11 @@ class WriteEventTest < JournalTest
             change.delete(:pieces, id)
         end
 
+        pieces = event_rows.select { it[:tbl] == "pieces" }
+
         assert_equal [[nil, "Piece 1"], ["Piece 1", "Renamed"],
-                      ["Renamed", nil]], titles(event_rows)
-        assert_equal ["pieces"], event_rows.map { it[:tbl] }.uniq
+                      ["Renamed", nil]], titles(pieces)
+        assert_equal %w[pieces tree], event_rows.map { it[:tbl] }.uniq.sort
     end
 
     def test_the_before_and_after_snapshots_are_the_results

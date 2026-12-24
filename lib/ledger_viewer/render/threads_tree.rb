@@ -4,17 +4,21 @@ require_relative "reading"
 require_relative "text"
 require_relative "thread_state"
 require_relative "threads_ask_nodes"
+require_relative "threads_edges"
 require_relative "threads_open_inside"
 
 module LedgerViewer
     module Render
         # The ledger as a tree of threads, derived from its Reading and
-        # never stored: goals are the roots; a piece and a question hang
-        # under the goal their criteria serve, else under the first goal;
-        # a noticed line under the first goal, an ask under the item it sits
-        # under (else the first goal). Each node has a state
-        # (STATES, ThreadState) and its next step is the piece's doing
-        # line, else its plan.
+        # never stored: goals are the roots; an item hangs under its
+        # parent, the edge the ledger holds (`tree` of its JSON); one
+        # without a parent stays under a goal: a piece and a question
+        # under the goal their criteria serve, else under the first goal,
+        # a noticed line under the first goal. An ask hangs under the item
+        # it sits under (else the first goal). Each node has a state
+        # (STATES, ThreadState) and its next step is the one the ledger
+        # holds, else a piece's doing line, else its plan; its return
+        # point is the one the ledger holds.
         #
         #     tree = ThreadsTree.new(reading, facts)
         #     tree.roots            # the goals
@@ -29,6 +33,7 @@ module LedgerViewer
         # so every one falls under the first.
         class ThreadsTree
             include ThreadsAskNodes
+            include ThreadsEdges
 
             # The states a node can be in, as the page says them.
             STATES = %i[unopened live waiting parked done dropped].freeze
@@ -40,16 +45,19 @@ module LedgerViewer
             NONE = Facts.new(noticed: [].freeze, times: {}.freeze, here: nil)
 
             # One thread: `parent` the id above it (nil for a goal),
-            # `children` the ids under it, `next_step` what comes next
-            # (nil when the ledger says none), `reason` the words that
-            # say why it stands in its state, `opened` and `touched` Time
+            # `children` the ids under it, `parented` whether the ledger
+            # gives it that parent (else it stands under a goal for want of
+            # one), `next_step` what comes next and `return_point` where
+            # to come back to (nil when the ledger says none), `reason` the
+            # words that say why it stands in its state, `opened` and
+            # `touched` Time
             # or nil; `open_inside` how many threads under a done one are
             # live or waiting (0 for any other), for a thread that says it
             # is done while work goes on inside it; `unread` whether it is
             # an ask answered and not read.
-            Node = Data.define(:kind, :id, :title, :state, :parent,
-                               :children, :next_step, :reason, :opened,
-                               :touched, :open_inside, :unread) do
+            Node = Data.define(:kind, :id, :title, :state, :parent, :parented,
+                               :children, :next_step, :return_point, :reason,
+                               :opened, :touched, :open_inside, :unread) do
                 def word = state.to_s
             end
 
@@ -59,7 +67,8 @@ module LedgerViewer
                 @reading = reading
                 @facts = facts
                 @criterion_goal = criterion_goal
-                @first = reading.goals.first&.fetch("id")
+                @tree = reading.tree
+                @first = first_root
                 @nodes = order(build)
             end
 
@@ -98,13 +107,11 @@ module LedgerViewer
             # its parent, step and reason when it has them.
             def node(kind, id, **fields)
                 opened, touched = @facts.times.fetch(id, [nil, nil])
-                step = fields[:step]
                 title = Text.shorten(squish(fields.fetch(:title)), 140)
                 Node.new(kind:, id:, title:, state: fields.fetch(:state),
-                         parent: fields[:parent], children: [],
-                         next_step: step && squish(step),
-                         reason: fields[:reason], opened:, touched:,
-                         open_inside: 0, unread: false)
+                         children: [], reason: fields[:reason], opened:,
+                         touched:, open_inside: 0, unread: false,
+                         **placed(id, fields[:parent], fields[:step]))
             end
 
             def goals

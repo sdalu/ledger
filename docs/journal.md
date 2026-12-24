@@ -52,6 +52,23 @@ Markdown. An ask of the user's (`asks`, migration 032) is `U<n>`, given
 by the counter, shown as `  - U3 title — state` under the item it sits
 under in `show` (its open ones), and by `show PATH U<n>` and the JSON.
 
+**The tree.** Every item (a goal `G`, piece `P`, question `O`, ask `U`,
+noticed line `Z`) is a thread of the work, and carries its place in it
+(migration 033): `tree`, one row per item keyed by its kind and the id
+of its row (`item_kind`, `item_id`; a noticed line's `Z<n>` is the id
+of its row, so it keys as it is named, and a renumber, which changes
+`n` only, leaves every key as it was), holding its `next_step`, its
+`return_point` (where to come back to), `touched_at` (ms, the last
+write of the item or of a row hanging from it, set by the write path
+itself, so no command can forget it) and a reserved `trigger`, unused. The row is
+made by the item's first write. The parent is a `links` row of kind
+`parent`, from a goal, piece, question or noticed line to a goal,
+piece or question, one at most per item; an ask's parent stays the item
+it sits under (`asks.under_kind`, `asks.under_id`, set by `user-ask
+--under`). The states are not stored: they are derived from the items'
+own status (the threads page, README). An item with no parent edge
+stays under a goal on the page.
+
 **Lines that end.** A fact or a noticed line is live until it is done or
 retired (migration 023: on `facts` and `noticed`, `until_piece_id` and
 `until_kind`, `done_event_id`, `retired_event_id`, `retired_why`).
@@ -175,10 +192,10 @@ Sequel.migration do
         create_table(:links) do          # Links and view: X and O edges
             primary_key :id
             foreign_key :ledger_id, :ledgers, null: false
-            String :kind, null: false    # answers replaces rests_on led_to
-            String :from_kind, null: false   # X | O
+            String :kind, null: false    # answers replaces rests_on led_to parent
+            String :from_kind, null: false   # X | O; parent: G P O Z
             Integer :from_row, null: false   # row id in that kind's table
-            String :to_kind, null: false     # O X F C P
+            String :to_kind, null: false     # O X F C P; parent: G P O
             Integer :to_row, null: false     # row id in that kind's table
             foreign_key :event_id, :events, null: false
             index %i[ledger_id from_kind from_row]
@@ -330,6 +347,17 @@ Sequel.migration do
             foreign_key :superseded_by, :asks   # set exactly when superseded
             foreign_key :repeat_of, :asks       # the earlier ask `--new` repeats
             unique %i[ledger_id n]
+        end
+        create_table(:tree) do           # the tree fields of an item (033)
+            primary_key :id
+            foreign_key :ledger_id, :ledgers, null: false
+            String :item_kind, null: false   # G P O U Z
+            Integer :item_id, null: false    # the row id in that kind's table
+            String :next_step                # P; NULL or non-empty
+            String :return_point             # P; NULL or non-empty
+            String :trigger                  # reserved, unused
+            Bignum :touched_at, null: false  # ms, the item's last write
+            unique %i[ledger_id item_kind item_id]
         end
         create_table(:inbox_entries) do  # what the viewer sends
             primary_key :id
@@ -866,6 +894,25 @@ end
 ```
 
 ```ruby
+# lib/ledger/migrations/033_tree.rb (sketch)
+# The tree fields and the parent edge: the table; the links CHECK gains
+# `parent` (a goal, piece, question or noticed line under a goal, piece
+# or question), dropped and added again as 006 and 027 did, and a unique
+# index so that an item has one parent; every item that exists gets a row,
+# its time that of its last event (else its ledger's creation). `down`
+# deletes the tree's event rows and the parent links, drops the index, puts
+# the CHECK back and drops the table.
+Sequel.migration do
+    up do
+        # create_table(:tree), its CHECKs as the table below says
+        # alter_table(:links): links_ends gains the parent edge
+        # add_index :links, ledger_id from_kind from_row, unique, where kind = 'parent'
+        # INSERT INTO tree SELECT ... FROM goals, pieces, questions, asks, noticed
+    end
+end
+```
+
+```ruby
 # frozen_string_literal: true
 
 # lib/ledger/migrations/024_piece_doing.rb (sketch)
@@ -939,7 +986,8 @@ schema makes impossible (section 5):
 | question_sees, question_pictures | exactly one target column set |
 | pictures | `name <> ''`; `type` in the served list |
 | picture_blobs | `sha256` 64 lower-case hex digits (019) |
-| links | `kind` and its ends: answers X→O; replaces X→X or O→O; rests_on X→F or C; led_to X→P or O; `to_row` set |
+| links | `kind` and its ends: answers X→O; replaces X→X or O→O; rests_on X→F or C; led_to X→P or O; parent G, P, O or Z→G, P or O (033); `to_row` set; one `parent` per item (a unique index, 033) |
+| tree | `item_kind IN ('G','P','O','U','Z')`; `next_step` and `return_point` NULL or non-empty; one row per ledger, kind and item (033) |
 | counters | `kind IN ('P','O','D','C','F','N','X','G','U')` (032) |
 | asks | `title <> ''`, `quote <> ''`; `state IN ('asked','answered','read','superseded','acted-on')`; `under_kind` and `under_id` both set or both NULL, the kind P, O or G; `answer` and `answered_at` both set or both NULL, an answer non-empty; `read_at` and `read_by` both set or both NULL, `read_by` `page` or `word`; `state = 'superseded'` exactly when `superseded_by` is set; one `n` per ledger (032) |
 | wakes | `path IN ('socket','resume')` |
@@ -1069,7 +1117,7 @@ asks, a read or an act (`read-page`, `read-word`, `acted-on`); return
 points, `taken`; triggers, `picked`; page, `mark-made`; freshness,
 `write-after-stale`; replies (whose events include `taken-meanwhile`,
 `inbox --follow` naming the actor that took a held entry) and polls none
-(their events are cost, the fewer the better). `threads-report` (section 4) counts them. The two
+(their events are cost, the fewer the better). Written so far: `asks.*` by `user-ask`, `threads.opened` and `threads.re-parented` by the item commands that give or change a parent (`--parent`, section 4), `return-points.shown` by the threads page, which posts `return-point-shown` when a card shows a return point (ref the thread; detail its kind, as for `page.card-opened`). `threads-report` (section 4) counts them. The two
 `freshness` rows are `Ledger::Freshness`'s (section 3): `stale-shown`,
 `detail` `since ISO-TIME` (the stale-since time), written when `status`,
 `check` or the Stop status line first shows a ledger stale, once per
@@ -1373,6 +1421,7 @@ command's refusal, exit 2, nothing written.
 | `fact PATH TEXT [--until EVENT] [--dry-run]` | the id, the line, status line | no ` — pointer` (text and pointer split at the first ` — `); `--until` not `P<n>:commit` or `P<n>:verified`, a piece not in the ledger, or an event the piece has already reached (the line would expire at once); checks |
 | `constraint PATH QUOTE --where W [--said-in WHERE] [--dry-run]` | the id, the line (ending `(said in: WHERE)` with `--said-in`), status line; the quote's warning (below) | empty quote; empty where; empty `--said-in` |
 | `decide PATH TEXT --by user\|me [--note] [--date] [--rests-on F<n>,C<n>…] [--led-to P<n>,O<n>…] [--replaces X<n>] [--dry-run]` | the id (`X<n>`), the line, status line | by; empty; `--by user` with no message of the user's since the question its body opens with (`O<n>:`) was asked or the pieces it led to wrote their awaits (below); a target not this ledger's or of another kind; checks |
+| `piece PATH new\|P<n>`, `ask PATH QUESTION\|O<n>`, `noticed PATH TEXT`, `goal PATH G<n>` (or a new block), `edit PATH Z<n>`, each with `[--parent CODE] [--next TEXT] [--return TEXT]`; `user-ask PATH TITLE\|U<n>` with `[--next TEXT] [--return TEXT]` | the tree fields of the item (section 1, The tree): `--parent` a `G<n>`, `P<n>` or `O<n>` it sits under (`none` takes it off), `--next` the step to take next, `--return` the point to come back to (an empty value clears either); with no other field given, the item is written with these alone (`ask PATH O<n>`, `goal PATH G<n>`, `edit PATH Z<n>`, `user-ask PATH U<n>`); every write of an item sets its `touched_at`; a parent given to an item that had none records `threads.opened` and a changed one or `none` records `threads.re-parented`, in the journal the command wrote (ref the item, detail `under CODE`; none for a dry run or the same parent again); `show PATH ID` prints `parent:`, `next-step:`, `return-point:`, `last-touched:` and, under `children:`, the items below it, two spaces a level, `ID title`, its JSON an item `tree: {parent, next_step, return_point, touched_at, children: [{id, title, children}]}` | not a `G`, `P` or `O` for `--parent`, or no such item in this ledger (another ledger's codes included); the item itself or one below it (`--parent P2 would put P1 under itself (P1 > P2 > P1)`, rule `tree-loop`); a piece dropped or obsolete; a goal, piece or question given a parent with no next step to come back to (`give P4 a next step first: --next`, rule `tree-next`: its `--next`, else a piece's doing line or plan; a noticed line or an ask is no thread opened and is not gated); a line break in a value; `--parent` on `user-ask` (an ask's parent is `--under`); the tree flags on `edit` of an id that is not a `Z<n>` |
 | `noticed PATH TEXT [--until EVENT] [--dry-run]` | the id (`Z<n>`), the line, status line | empty; `--until` as for `fact` |
 | `retire PATH F<n>\|Z<n> --why WORDS [--dry-run]` | `retired: ID`, status line; the line is out of the live lists, in the history and `show --all` | not `F<n>` or `Z<n>`; no such fact or line; empty or missing `--why`; one already retired or done |
 | `criterion PATH new --text T`, `criterion PATH D<n> (--met E \| --unmet W \| --unmark \| --text T) [--dry-run]` | the id (new), the line, status line; `--unmark` takes a mark `[x]` or `[-]` back to `[ ]`, its evidence or why cleared | not D<n>; empty value; no such criterion; not one of `--met`, `--unmet`, `--unmark`, `--text`; `--unmark` on a criterion not marked; checks (`criteria-pieces`) |
@@ -1457,7 +1506,7 @@ per rule, its commands spelled for `bin/ledger`
 | open-described | problem and risk; once answerable, `X = …` for each option and a recommend | `checks/open.rb` |
 | open-picker | the picker grammar, on every open question, and no two open questions offering the same options | `checks/open.rb`, grammar in `text/picker.rb` |
 | self-routed | no piece in flight, awaiting no word, routed `peer:` to the ledger's own project | `checks/pieces.rb` |
-| links | every link names a row of this ledger, and `after` never loops | `checks/links.rb` |
+| links | every link names a row of this ledger, and neither `after` nor `parent` loops | `checks/links.rb` |
 | prepares-waits | no open question prepared (`--by`, or a pending picture) by a piece that is planned and whose hold names that question (`O<n>` in the text; a hold's O ids are never released by a piece settling): the question waits on the piece and the piece on the user's answer, which the viewer withholds while the piece prepares it; the detail is `O12 is prepared by P14, which is held on O12 ("…"): have P14 build it, `ledger piece PATH P14 --builds O12` then `ledger ask PATH O12 --by none``; the write path compares it, and `ask --by` and `piece --hold` refuse the link that would make it before the rule does | `checks/prepares_waits.rb`, `commands/prepares.rb` |
 | question-loop | no open question asked `--by` a piece that is not settled and awaits any word of the user's (start, commit, other, …): the question would wait on the piece and the piece on the user; the detail is `O6 waits on P81, which waits on your start: clear the link with ledger ask PATH O6 --by none, or give P81 its word`; a plain check and `--final` both fail; the write path compares it, so an `ask --by` or a `piece --awaits` that makes the loop is refused | `checks/loops.rb` |
 | pieces-awaits | `start` only on a planned or kept piece, a finishing word on a settled one, a scope only for a word awaited | `checks/pieces.rb` |
@@ -1529,6 +1578,7 @@ other reader through `--json`; the hooks read the `Snapshot` and the
 | questions | `[{id, title, detail, problem, risk: {rating, text}, recommend, recommend_change: {from, reason} \| null, choices: [{label, effect, cost, text, picture?}], items, by, see: [ids], pictures: [{name} \| {pending}], preparing: P \| null, preparing_status, held_by: P \| null, asked_since, line}]` |
 | refs | `{id: {kind, line}}` for C, D, F, P and X |
 | asks | `[{id, title, quote, state, under, answer, asked_at, answered_at, read_at, acted_at, read_by, superseded_by, repeat_of}]`, oldest first (032); `under` is `P<n>`, `O<n>`, `G<n>` or null; times as ISO 8601 or null; `superseded_by` and `repeat_of` are `U<n>` or null |
+| tree | `[{id, parent, next_step, return_point, touched_at}]` (033): the tree fields of every item written, in the order they were first written, `id` the visible id (a noticed line's `Z<n>` too), `parent` the id above it (an ask's the item it sits under) or null, `touched_at` ISO 8601; the parent edges are not in `links` |
 | noticed | `[line]` (the live ones) |
 | inbox | `[{id, at, ref, payload, malformed, taken, taken_at, taken_by}]` |
 | asked | `{"O3": since, "P4:commit": since}` (derived, section 3) |

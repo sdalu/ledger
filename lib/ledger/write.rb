@@ -2,7 +2,9 @@
 
 require "json"
 
+require "ledger/change_tree"
 require "ledger/freshness"
+require "ledger/tree_write"
 
 module Ledger
     # The write path (docs/journal.md, section 2): one command, one
@@ -164,19 +166,22 @@ module Ledger
     # The block's handle on the write: every row change goes through it
     # and leaves an event_rows line; ids come from the counters.
     class Change
+        include ChangeTree
+
         # The table each visible id's letter names.
         TABLES = { "P" => :pieces, "O" => :questions, "D" => :criteria,
                    "C" => :constraints, "F" => :facts, "N" => :inbox_entries,
-                   "X" => :decisions, "G" => :goals, "U" => :asks }.freeze
+                   "X" => :decisions, "G" => :goals, "U" => :asks,
+                   "Z" => :noticed }.freeze
         # Columns filled from the write when the row leaves them out.
         WITH_LEDGER = (Snapshot::LEDGER_TABLES + [:pictures]).freeze
         WITH_EVENT = %i[links pictures piece_briefs piece_returns
                         piece_assessments piece_gates piece_reports
                         piece_diffs].freeze
         # The shape of a visible id.
-        REF = /\A(?<kind>[PODCFNXGU])(?<n>[1-9]\d*)\z/
+        REF = /\A(?<kind>[PODCFNXGUZ])(?<n>[1-9]\d*)\z/
 
-        attr_reader :ledger, :event_id
+        attr_reader :ledger, :event_id, :db
         # `own`: the visible id the command writes, set by the block once
         # its n is known.
         attr_accessor :summary, :own
@@ -207,6 +212,7 @@ module Ledger
             row[:event_id] = event_id if WITH_EVENT.include?(table)
             id = @db[table].insert(row)
             record(table, id, nil, fetch(table, id))
+            TreeWrite.touch(self, table, id, row)
             id
         end
 
@@ -214,12 +220,14 @@ module Ledger
             before = fetch(table, id)
             @db[table].where(id:).update(columns)
             record(table, id, before, fetch(table, id))
+            TreeWrite.touch(self, table, id, before)
         end
 
         def delete(table, id)
             before = fetch(table, id)
             @db[table].where(id:).delete
             record(table, id, before, nil)
+            TreeWrite.touch(self, table, id, before, deleted: true)
         end
 
         # A visible id ("P7") to [table, row]; Unknown when it is not this
@@ -228,7 +236,8 @@ module Ledger
             match = REF.match(ref.to_s)
             raise Unknown, "#{ref} is not an id" unless match
             table = TABLES.fetch(match[:kind])
-            row = @db[table].where(ledger_id:, n: match[:n].to_i).first
+            key = match[:kind] == "Z" ? :id : :n
+            row = @db[table].where(ledger_id:, key => match[:n].to_i).first
             raise Unknown, "#{ref} is not this ledger's" unless row
             [table, row]
         end

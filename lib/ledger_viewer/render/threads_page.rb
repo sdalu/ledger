@@ -90,7 +90,8 @@ module LedgerViewer
             def self.node(node)
                 { id: node.id, kind: node.kind, title: node.title,
                   state: node.state, parent: node.parent,
-                  children: node.children, next: node.next_step,
+                  parented: node.parented, children: node.children,
+                  next: node.next_step, ret: node.return_point,
                   reason: node.reason, inside: node.open_inside,
                   opened: ms(node.opened),
                   touched: ms(node.touched), unread: node.unread }

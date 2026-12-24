@@ -83,7 +83,7 @@ module Ledger
             lines = @db[:event_rows].where(event_id: event[:id])
                                     .exclude(tbl: KEPT)
                                     .reverse(:rowid).all
-            lines.each { write_back(event, it, verb) }
+            @change.unmarked { lines.each { write_back(event, it, verb) } }
         end
 
         def write_back(event, line, verb)

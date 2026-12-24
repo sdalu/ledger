@@ -17,6 +17,7 @@ require_relative "recommend_fixture"
 require_relative "risk_fixture"
 require_relative "threads_answers_fixture"
 require_relative "threads_fixture"
+require_relative "threads_parents_fixture"
 require_relative "ties_fixture"
 
 module BrowserRun
@@ -53,6 +54,7 @@ module BrowserRun
                ["builds", BuildsFixture, "builds.cjs"],
                ["threads", ThreadsFixture, "threads.cjs"],
                ["answers", ThreadsAnswersFixture, "threads_answers.cjs"],
+               ["parents", ThreadsParentsFixture, "threads_parents.cjs"],
                ["live", LiveFixture, "live.cjs"]].freeze
     end
 end

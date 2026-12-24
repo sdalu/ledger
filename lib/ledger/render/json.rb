@@ -9,6 +9,7 @@ require "ledger/render/json_builds"
 require "ledger/render/json_gates"
 require "ledger/render/json_route"
 require "ledger/render/json_risks"
+require "ledger/render/json_tree"
 require "ledger/render/markdown"
 require "ledger/text/picker"
 require "ledger/text/pointer"
@@ -69,7 +70,8 @@ module Ledger
                   goals: goals, **items, links: links,
                   closed_questions: questions.closed, pictures: pictures,
                   pieces: pieces, questions: questions.open, refs: refs,
-                  asks: AskRows.new(@snapshot).call, **tail }
+                  asks: AskRows.new(@snapshot).call,
+                  tree: TreeRows.new(@snapshot).call, **tail }
             end
 
             private
@@ -223,7 +225,8 @@ module Ledger
         end
 
         class Json
-            # The links as `{kind, from, to}`, visible ids at both ends.
+            # The links as `{kind, from, to}`, visible ids at both ends;
+            # the parent edges are the tree's (TreeRows).
             class Links
                 TABLES = { "X" => :decisions, "O" => :questions,
                            "F" => :facts, "C" => :constraints,
@@ -237,7 +240,8 @@ module Ledger
                 end
 
                 def call
-                    @snapshot.links.map do |row|
+                    @snapshot.links.reject { it[:kind] == "parent" }
+                             .map do |row|
                         { kind: row[:kind],
                           from: id(row[:from_kind], row[:from_row]),
                           to: id(row[:to_kind], row[:to_row]) }

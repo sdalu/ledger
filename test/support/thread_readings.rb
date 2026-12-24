@@ -8,9 +8,17 @@ module ThreadReadings
     Tree = LedgerViewer::Render::ThreadsTree
     Reading = LedgerViewer::Render::Reading
 
-    def reading(goals: [goal("G1")], pieces: [], questions: [], closed: [])
+    def reading(goals: [goal("G1")], pieces: [], questions: [], closed: [],
+                tree: [])
         Reading.new("goals" => goals, "pieces" => pieces,
-                    "questions" => questions, "closed_questions" => closed)
+                    "questions" => questions, "closed_questions" => closed,
+                    "tree" => tree)
+    end
+
+    # The tree fields of item `id`, as the ledger's JSON gives them.
+    def fields(id, parent: nil, step: nil, back: nil)
+        { "id" => id, "parent" => parent, "next_step" => step,
+          "return_point" => back }
     end
 
     def goal(id, **fields)

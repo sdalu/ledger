@@ -1,24 +1,30 @@
 # frozen_string_literal: true
 
+require "ledger/tree"
+
 module Ledger
     module Checks
         # links: what the foreign keys cannot say. A link's target row
-        # is in its `to_kind` table and in this ledger, and the pieces'
-        # `after` never loops.
+        # is in its `to_kind` table and in this ledger, and neither the
+        # pieces' `after` nor the items' `parent` loops.
         module Links
             # Their `check --fix-hints` lines, merged into HINTS.
             HINTS = {
                 "links" =>
-                    "every link names a row of this ledger and `after` never " \
-                    "loops; `bin/ledger piece PATH P<n> --after P3,P5`"
+                    "every link names a row of this ledger and `after` and " \
+                    "`parent` never loop; `bin/ledger piece PATH P<n> " \
+                    "--after P3,P5`"
             }.freeze
 
             TABLES = { "X" => :decisions, "O" => :questions, "F" => :facts,
-                       "C" => :constraints, "P" => :pieces }.freeze
+                       "C" => :constraints, "P" => :pieces, "G" => :goals,
+                       "Z" => :noticed }.freeze
 
             module_function
 
-            def problems(derive) = targets(derive) + loops(derive)
+            def problems(derive)
+                targets(derive) + loops(derive) + parent_loops(derive)
+            end
 
             def targets(derive)
                 snapshot = derive.snapshot
@@ -38,7 +44,7 @@ module Ledger
             def from(snapshot, link)
                 kind = link[:from_kind]
                 source = row(snapshot, kind, link[:from_row])
-                return "#{kind}#{source[:n]}" if source
+                return "#{kind}#{source[:n] || source[:id]}" if source
                 "#{kind} row #{link[:from_row]}"
             end
 
@@ -53,6 +59,17 @@ module Ledger
                 ids = on.map { derive.piece(it) }.sort_by { it[:n] }
                         .map { derive.ref(it) }
                 ["after: loops through #{ids.join(", ")}"]
+            end
+
+            # "parent: loops through P1, P2" when the parent edges have a
+            # cycle; the ids on it in the order of the tree's.
+            def parent_loops(derive)
+                entries = Tree.read(derive.snapshot)
+                graph = entries.transform_values { Array(it.parent) }
+                on = Cycle.new(graph).members
+                return [] if on.empty?
+
+                ["parent: loops through #{on.sort.join(", ")}"]
             end
 
             # The nodes on a cycle of a graph {node => [nodes it waits for]},

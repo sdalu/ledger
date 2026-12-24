@@ -146,7 +146,7 @@ class ChecksRunnerTest < CheckCase
         titles verified-by
     ].freeze
     HINT_DIGEST =
-        "ef7ca8eff3653f96c24e879ecd1ad22a9ba136aaaf75331372a06b405d70e1e9"
+        "022c07b804bbaa2cad8e4a7156931b870f7e09e100f59b8a6de56f7c33fe750a"
 
     def test_the_hints_cover_exactly_the_rules_runner_defines
         hints = Ledger::Checks::HINTS

@@ -4,6 +4,7 @@ require "json"
 
 require "ledger/abandon"
 require "ledger/commands/show_history"
+require "ledger/commands/show_tree"
 
 module Ledger
     module Commands
@@ -15,6 +16,7 @@ module Ledger
         # both; `--all` keeps it in the Markdown, marked.
         class Show < CLI::Command
             include ShowHistory
+            include ShowTree
 
             USAGE = "PATH [ID]"
             LEDGER = /\AL([1-9]\d*)\z/
@@ -75,13 +77,16 @@ module Ledger
             end
 
             def item(id, snapshot, ref)
-                return noticed(snapshot, ref) if ref.start_with?("Z")
+                if ref.start_with?("Z")
+                    return with_tree(noticed(snapshot, ref), snapshot, ref)
+                end
 
                 lists = LISTS.fetch(ref[0], [])
                 doc = Read.ledger(journal, id)
                 found = doc.values_at(*lists).flatten.find { it[:id] == ref }
                 found ||= out_of_list(snapshot, ref)
-                found && with_links(found, doc[:links], ref)
+                with_tree(found && with_links(found, doc[:links], ref),
+                          snapshot, ref)
             end
 
             # A fact done or retired is not in the document's list; its
@@ -116,15 +121,15 @@ module Ledger
 
             # Scalars as `key: value`, lists joined by ` | `, a link kind
             # as its own line (`rests-on: F2, C3`), then a piece's history
-            # (ShowHistory).
+            # (ShowHistory) and its place in the tree (ShowTree).
             def text(item)
                 links = item[:links] || {}
-                scalars = item.except(:links, *ShowHistory::KEYS)
+                scalars = item.except(:links, :tree, *ShowHistory::KEYS)
                 [*scalars.map { |key, value| "#{key}: #{value(value)}" },
                  *links.map do |kind, ids|
                      "#{kind.tr("_", "-")}: #{ids.join(", ")}"
                  end,
-                 *history(item)].join("\n")
+                 *tree_lines(item), *history(item)].join("\n")
             end
 
             def value(value)

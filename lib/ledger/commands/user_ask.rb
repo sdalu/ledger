@@ -3,6 +3,7 @@
 require "ledger/asks"
 require "ledger/commands/user_ask_filing"
 require "ledger/commands/user_ask_moves"
+require "ledger/commands/tree_flags"
 require "ledger/threads_events"
 
 module Ledger
@@ -20,6 +21,7 @@ module Ledger
         class UserAsk < CLI::Command
             include UserAskFiling
             include UserAskMoves
+            include TreeFlags
 
             USAGE = "PATH TITLE|U<n>"
             SYNOPSIS = "PATH TITLE --quote TEXT [--under ITEM] | " \
@@ -69,6 +71,9 @@ module Ledger
 
             # An existing ask moved by the one of MODES given.
             def move(path, id, modes)
+                return tree_alone(path, id) { tree_line(it, id) } if
+                    modes.empty? && tree?
+
                 mode = move_of(id, modes)
                 result = write(path, own: id) do |change|
                     send(:"do_#{mode}", change, Asks.find(change, id))
@@ -101,6 +106,11 @@ module Ledger
             def ask_of(result, id)
                 result.after.asks.find { Asks.id(it) == id }
             end
+
+            def tree_line(result, id) = [Asks.line(ask_of(result, id))]
+
+            # An ask's parent is the item it is filed under (--under).
+            def tree_parent? = false
 
             # The `asks` event EVENT of ROW, in the journal this command
             # wrote; the item it sits under is its ref when a piece or a

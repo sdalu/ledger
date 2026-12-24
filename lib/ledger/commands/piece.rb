@@ -13,6 +13,7 @@ require "ledger/commands/piece_handback"
 require "ledger/commands/piece_hold"
 require "ledger/commands/piece_report"
 require "ledger/commands/piece_word_scope"
+require "ledger/commands/tree_flags"
 require "ledger/text/awaits"
 require "ledger/text/risk"
 require "ledger/text/title"
@@ -48,6 +49,8 @@ module Ledger
         # status does); `--diff` captures the staged diff of the
         # project, or of the worktree PATH, as `--awaits commit` does
         # (PieceDiff);
+        # `--parent CODE`, `--next TEXT` and `--return TEXT` set its place
+        # in the tree (TreeFlags);
         # `--announce FILE` records a dispatch's ANNOUNCE block
         # (PieceAnnounce), `--status back --handback` a delegate's
         # hand-back (PieceHandback); `--doing STEP` the step the session
@@ -56,6 +59,7 @@ module Ledger
         class Piece < CLI::Command
             include PieceFlags
             include PieceHandback
+            include TreeFlags
 
             USAGE = "PATH TARGET"
             SYNOPSIS = "PATH new|P<n> [--FIELD VALUE...]"

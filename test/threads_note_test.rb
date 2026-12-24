@@ -27,6 +27,19 @@ class ThreadsNoteTest < ViewerTest
         assert_equal [["page.card-opened", "P4", "piece"]], outcomes
     end
 
+    def test_a_return_point_shown_is_the_return_points_mechanisms_event
+        note([%w[event return-point-shown], %w[ref P4], %w[detail piece]])
+
+        assert_equal 204, last_response.status
+        assert_equal [["return-points.shown", "P4", "piece"]], outcomes
+    end
+
+    def test_a_return_point_shown_on_a_goal_is_kept_in_the_detail
+        note([%w[event return-point-shown], %w[ref G2], %w[detail goal]])
+
+        assert_equal [["return-points.shown", nil, "ref G2; goal"]], outcomes
+    end
+
     def test_a_card_of_a_goal_is_kept_in_the_detail
         note([%w[event card-opened], %w[ref G1], %w[detail goal]])
 

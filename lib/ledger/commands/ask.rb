@@ -2,6 +2,7 @@
 
 require "ledger/commands/ask_by"
 require "ledger/commands/ask_recommend"
+require "ledger/commands/tree_flags"
 require "ledger/text/options"
 require "ledger/text/picker"
 require "ledger/text/risk"
@@ -28,6 +29,8 @@ module Ledger
         # recommendation when --recommend or --reason is given, else its
         # `--by` link (`relink`, in the command).
         module Existing
+            include TreeFlags
+
             # The flag only an open question takes, as the help says it.
             FLAGS = { "reason" => "why O<n>'s recommendation changed" }.freeze
 
@@ -35,10 +38,16 @@ module Ledger
 
             def existing(path, question)
                 ref = question.strip
+                return tree_alone(path, ref) { tree_line(it, ref) } if
+                    tree? && !@opts.keys.intersect?(%w[by recommend reason])
                 return relink(path, ref) unless @opts.key?("recommend") ||
                                                 @opts.key?("reason")
 
                 recommend(path, ref)
+            end
+
+            def tree_line(result, ref)
+                [Render::Markdown.line(result.after, ref)]
             end
 
             # `ask PATH O<n> --recommend "LABEL, why" --reason TEXT`: the

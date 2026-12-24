@@ -8,16 +8,20 @@ require_relative "refusal"
 module LedgerViewer
     # The threads page of a live ledger, GET /l/ID/threads, and the one
     # thing it sends: POST /l/ID/threads/seen, which records that a view
-    # or a card was opened as an outcome row of kind `threads`, mechanism
-    # `page` (Ledger::ThreadsEvents). Nothing else is written, and no
-    # item of a ledger ever is. A Sinatra extension registered on Web,
-    # whose helpers it uses.
+    # or a card was opened, or a return point shown on a card, as an
+    # outcome row of kind `threads` (Ledger::ThreadsEvents), mechanism
+    # `page`, or `return-points` for a return point. Nothing else is
+    # written, and no item of a ledger ever is. A Sinatra extension
+    # registered on Web, whose helpers it uses.
     module ThreadsPages
         # What a page may say it opened: a view's name, or a thread's id.
         VIEWS = %w[outline map focus board answers].freeze
         KINDS = %w[goal piece question noticed ask].freeze
         ITEM = /\A[GPOUZ][1-9]\d*\z/
-        EVENTS = %w[view-opened card-opened].freeze
+        # What the page may report: [mechanism, event].
+        EVENTS = { "view-opened" => %w[page view-opened],
+                   "card-opened" => %w[page card-opened],
+                   "return-point-shown" => %w[return-points shown] }.freeze
         MAX_BODY = 1024
 
         def self.registered(app)
@@ -60,10 +64,10 @@ module LedgerViewer
                 record(entry, *ThreadsPages.what(form))
             end
 
-            def record(entry, event, ref, detail)
+            def record(entry, mechanism, event, ref, detail)
                 ledgers = settings.ledgers
                 written = Ledger::ThreadsEvents.record(
-                    mechanism: "page", event:, ref:, detail:,
+                    mechanism:, event:, ref:, detail:,
                     ledger_id: entry.ledger_id, path: ledgers.journal.path,
                     err: nil
                 )
@@ -71,16 +75,18 @@ module LedgerViewer
             end
         end
 
-        # [event, ref, detail] of the report `form` makes, or a Refusal.
+        # [mechanism, event, ref, detail] of the report `form` makes, or
+        # a Refusal.
         def self.what(form)
-            event = form["event"]
-            unless EVENTS.include?(event)
-                raise Refusal.new(422, "No such event: #{event}.")
+            name = form["event"]
+            mechanism, event = EVENTS.fetch(name) do
+                raise Refusal.new(422, "No such event: #{name}.")
+            end
+            if name == "view-opened"
+                return [mechanism, event, nil, view(form["detail"])]
             end
 
-            return [event, nil, view(form["detail"])] if event == "view-opened"
-
-            [event, item(form["ref"]), kind(form.get("detail"))]
+            [mechanism, event, item(form["ref"]), kind(form.get("detail"))]
         end
 
         def self.view(name)

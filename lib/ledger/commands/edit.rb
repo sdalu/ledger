@@ -3,6 +3,7 @@
 require "ledger/commands/decide"
 require "ledger/commands/edit_rows"
 require "ledger/commands/goal"
+require "ledger/commands/tree_flags"
 
 module Ledger
     module Commands
@@ -17,6 +18,7 @@ module Ledger
         class Edit < CLI::Command
             include EditRows
             include Expiring
+            include TreeFlags
 
             USAGE = "PATH ID"
             SYNOPSIS = "PATH ID --text T | goal [--text --short --context]"
@@ -99,7 +101,7 @@ module Ledger
             # when --until is all that was given.
             def words(id)
                 given = %i[text pointer].select { @opts.key?(it) }
-                return {} if given.empty? && @opts.key?(:until)
+                return {} if given.empty? && (@opts.key?(:until) || tree?)
                 return { text: line(@opts[:text], "--text") } unless
                     id.start_with?("F")
 

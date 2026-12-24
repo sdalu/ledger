@@ -16,6 +16,10 @@ module LedgerViewer
 
             def goals = @data.fetch("goals")
 
+            # {id => the item's tree fields}: its parent, next step and
+            # return point, for the items written (JSON v1's `tree`).
+            def tree = @tree ||= @data.fetch("tree").to_h { [it["id"], it] }
+
             # The constraints and facts as their objects: the line `show`
             # prints, and the pointer with its kind.
             def constraints = @data.fetch("constraints")

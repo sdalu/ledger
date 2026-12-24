@@ -165,6 +165,29 @@ under their item as `  - U3 title — state`, those under none in an
 U<n>` prints one. The codes check knows `U` as one of a ledger's own
 kinds.
 
+Every item is a thread of the work and carries its place in the tree
+(migration 033; docs/journal.md, section 1): `--parent CODE`, `--next
+TEXT` and `--return TEXT` on `piece` (`new` or `P<n>`), `ask` (a new
+question, or `ask PATH O<n>`), `noticed` (new, or `edit PATH Z<n>`),
+`goal` (a new block, or `goal PATH G<n>`) and, for the last two,
+`user-ask` (new, or `user-ask PATH U<n>`). `--parent` names the `G<n>`,
+`P<n>` or `O<n>` the item sits under (`none` takes it off); an ask's
+parent stays the item it was filed under (`--under`). `--next` is the
+step to take next and `--return` the point to come back to; an empty
+value clears either. Refused: a parent that is no item of this ledger
+(another ledger's codes too), the item itself or one below it (a loop),
+a piece dropped or obsolete, and, for a goal, piece or question, a
+parent with no next step to come back to (`give P4 a next step first:
+--next`; its `--next`, else a piece's doing line or plan; a noticed line
+or an ask is filed in passing and is not gated). Every write of an item,
+or of a row hanging from it, sets the time it was last touched. A parent
+given or changed records `threads.opened` or `threads.re-parented` in the
+journal the command wrote (none for a dry run, or for the parent the item
+has already). `show PATH ID` prints `parent:`, `next-step:`,
+`return-point:`, `last-touched:` and the items below it under `children:`,
+two spaces a level; its JSON carries them as the item's `tree`, and the
+ledger's own JSON lists every item's fields under `tree`.
+
 `survey [DIR] [--peer NAME]` is the read for a session with no goal: the
 live ledgers at DIR (the current directory) or under it with their status
 lines and pending entries, and with `--peer` the pieces routed `peer: NAME`
@@ -834,9 +857,11 @@ ledger as a tree of threads in five views (`public/threads.js`,
 `public/threads_layout.js`, `public/threads.css`, all inline in the page):
 *Outline*, *Map*, *Focus*, *Board* and *Answers*.
 The tree is derived from the same document the ledger page reads and
-never stored (`Render::ThreadsTree`): goals are the roots; a piece and a
-question hang under the goal their criteria serve, else under the first
-goal (no field names a criterion's goal yet, so every item is under the
+never stored (`Render::ThreadsTree`): goals are the roots; an item hangs
+under its parent, the edge the ledger holds (`--parent`), at its real
+depth; one with none hangs under a goal, as before: a piece and a
+question under the goal their criteria serve, else under the first goal
+(no field names a criterion's goal yet, so every such item is under the
 first), a noticed line under the first goal. Each thread's state is
 derived from its own status and shown as a word, a colour and, for
 parked, a dashed edge: a piece is *dropped* (dropped, obsolete),
@@ -847,15 +872,16 @@ open question is *waiting*, an answered one *done*; a goal is *live*
 until marked done; a noticed line is *unopened*; an ask (`U<n>`) hangs
 under the item it sits under, else under the first goal, *waiting* while
 it is asked or answered, *done* once read or acted on, *dropped* when
-another replaced it. Its next step is the
-piece's doing line, else its plan. Keys 1 to 5 (and the tabs) switch
+another replaced it. Its next step is the one the ledger holds
+(`--next`), else a piece's doing line, else its plan, and its return
+point the one it holds (`--return`). Keys 1 to 5 (and the tabs) switch
 view, one selection is shared by all and kept in the URL's fragment
 (`#focus/P3`, so it survives a reload), any title opens Focus on its
 thread, and *h* goes back to the pin, *you are here*: the item the
 session (not the viewer) wrote last, from the journal's events, drawn
 apart from the selection. Hovering or focusing a code gives a hint (title,
 state, next step, age; Escape dismisses it), clicking it a card (path,
-state, next step, times, what is inside) with focus on its close button
+state, next step, return point, times, what is inside) with focus on its close button
 and back on the code when it closes; both are popovers placed by CSS
 anchor positioning. *Map* (key 2) draws the tree left to right in an
 SVG, a box per thread sized to its text (its code, its state in words and
@@ -870,15 +896,18 @@ outline's rule for what is folded to begin with, the path to the
 selection always open); Tab follows the drawing, top to bottom then left
 to right, each box a code, a title and its fold button; a title opens
 Focus, a code the hint and the card, anchored to a box laid over it,
-and the map scrolls inside its own box, never the page. As a stopgap
-until the tree has parents below a goal, the map folds a goal's children
-under group nodes by kind (pieces, questions, noticed, and asks that
-sit under no item), each with
-its count and its own minus or plus, closed unless the selection is inside
-it; the outline and the board do not group. A thread marked done with
+and the map scrolls inside its own box, never the page. A thread with a
+parent stands under it at its real depth, in the outline's nesting and
+the map's columns. As a stopgap for the items that have none, the map
+folds a goal's children that no edge placed under group nodes by kind
+(pieces, questions, noticed, and asks that sit under no item), each
+with its count and its own minus or plus, closed unless the selection is
+inside it; an item with a parent is never in a group, and the outline
+and the board do not group. A thread marked done with
 live or waiting threads inside it keeps its state word and says
 `· N live inside` (the tree's `open_inside`) on its map box, board card,
-outline row and Focus card. *Board* (key 4)
+outline row and Focus card. Focus also says `come back to:` the return
+point of the selected thread. *Board* (key 4)
 draws a column per state (unopened, live, waiting, parked, done,
 dropped), each card its code, title and next step, a title opening Focus;
 a column shows four cards and a *+k more* button for the rest (*show
@@ -905,7 +934,9 @@ was last written, and `stale since` when it stands stale, as the ledger
 page's head does (`Render::Written`). The page writes no ledger item: it posts the note of a
 view or a card opened to `/l/ID/threads/seen`, which files an outcome row
 `page.view-opened` (detail: the view) or `page.card-opened` (ref: the
-thread; detail: its kind) through `Ledger::ThreadsEvents`, the same
+thread; detail: its kind), and `return-points.shown` (same ref and
+detail) when the card shows a return point, through
+`Ledger::ThreadsEvents`, the same
 origin and token checks as a send, and `threads-report` counts them.
 
 A ledger page reads, top to bottom and in the tab order: crumbs, the
@@ -1868,8 +1899,9 @@ test/
 │                        paused-stream status, the tray of batch mode
 ├── browser/*.cjs        the other page checks, one script per area
 │                        (builds, choices, gates, groups, keys, long, loop,
-│                        meters, pane, risk, sign_in, threads, threads_answers, ties, ...), each on a
-│                        ledger of its fixture in test/support
+│                        meters, pane, risk, sign_in, threads,
+│                        threads_answers, threads_parents, ties, ...), each
+│                        on a ledger of its fixture in test/support
 ├── support/             the fixtures and helpers the tests share
 ├── browser_pages.cjs, browser_session.cjs
 │                        what browser_run.rb hands the browsers: the pages

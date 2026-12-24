@@ -105,6 +105,7 @@
         <div class="thr-col"><h3>Selected thread</h3>
           <div class="thr-big">${chip(cur)}${insideNote(cur)}${pin(cur)}<span class="thr-bigttl">${esc(cur.title)}</span>
             <div class="thr-nx">${esc(nextText(cur))}</div>
+            ${cur.ret ? `<div class="thr-nx thr-ret">come back to: ${esc(cur.ret)}</div>` : ''}
             ${cur.next && cur.reason ? `<div class="thr-nx">${esc(cur.reason)}</div>` : ''}
             ${cur.id !== model.here && here() ? `<div class="thr-btns"><button type="button" data-go="focus" data-id="${model.here}">Back to where you are</button></div>` : ''}
             ${cur.kind === 'ask' ? `<div class="thr-btns"><button type="button" data-go="answers" data-id="${cur.id}">Read the answer</button></div>` : ''}
@@ -117,7 +118,7 @@
   };
 
   /* C. map: boxes in an SVG, placed by ThreadsLayout; a code is its popovers' anchor, a title opens Focus, a fold button closes or opens what is under a thread */
-  // STOPGAP until the tree has parents below a goal: every piece, question and noticed line hangs directly under the first goal (so does an ask that sits under no item), which no screen holds, so the map folds a goal's children under one group node by kind. The outline and the board do not group.
+  // STOPGAP for the items the ledger gives no parent: they hang directly under a goal (the first, for a noticed line or an ask that sits under no item), which no screen holds, so the map folds a goal's unparented children under one group node by kind. An item with a parent of its own stands under it, at its real depth; the outline and the board do not group.
   const GROUP = {piece: 'pieces', question: 'questions', noticed: 'noticed', ask: 'asks'};
   let mapById = {};
   const stateWord = n => n.state + (n.inside ? ` · ${n.inside} live inside` : '');
@@ -126,7 +127,7 @@
     const roots = new Set(model.nodes.filter(n => !n.parent).map(n => n.id));
     const groups = new Map(), out = [];
     for (const n of model.nodes) {
-      if (!n.parent || !roots.has(n.parent)) { out.push({...n, word: stateWord(n)}); continue; }
+      if (!n.parent || !roots.has(n.parent) || n.parented) { out.push({...n, word: stateWord(n)}); continue; }
       const gid = `${n.parent}/${n.kind}`;
       if (!groups.has(gid)) groups.set(gid, {id: gid, group: true, kind: n.kind, title: '', state: 'group', parent: n.parent, children: []});
       groups.get(gid).children.push(n.id);
@@ -140,7 +141,7 @@
   // the ids the path to the selection runs through, a goal's group among them
   const mapPath = () => {
     const ids = new Set();
-    for (const n of path(sel)) { ids.add(n.id); if (n.parent && !byId[n.parent].parent) ids.add(`${n.parent}/${n.kind}`); }
+    for (const n of path(sel)) { ids.add(n.id); if (n.parent && !n.parented && !byId[n.parent].parent) ids.add(`${n.parent}/${n.kind}`); }
     return ids;
   };
   const mapIsOpen = (n, onPath) => mapOpen.has(n.id) ? mapOpen.get(n.id) : n.group ? onPath.has(n.id) : defaultOpen(n, onPath);
@@ -324,6 +325,7 @@
         <dt>Path</dt><dd>${p.map(x => x.id === n.id ? esc(x.title) : link(x, esc(x.title))).join(' › ')}</dd>
         <dt>State</dt><dd>${n.state}${n.reason ? ' — ' + esc(n.reason) : ''}</dd>
         <dt>Next</dt><dd>${esc(n.next || 'none recorded')}</dd>
+        <dt>Return point</dt><dd>${esc(n.ret || 'none recorded')}</dd>
         <dt>Opened</dt><dd>${when(n.opened)}</dd>
         <dt>Last touched</dt><dd>${when(n.touched)}</dd>
         ${ch.length ? `<dt>Inside</dt><dd>${ch.map(c => `${plainId(c)} ${link(c, esc(c.title))} ${chip(c)}`).join('<br>')}</dd>` : ''}
@@ -354,6 +356,7 @@
     opener = el; openerKey = keyOf(el); cardFor = n.id;
     card.querySelector('.x')?.focus();
     note({event: 'card-opened', ref: n.id, detail: n.kind});
+    if (n.ret) note({event: 'return-point-shown', ref: n.id, detail: n.kind});
   };
   const closeCardQuietly = () => { opener = null; openerKey = null; try { card.hidePopover(); } catch (e) {} };
   card.addEventListener('toggle', e => {
