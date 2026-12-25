@@ -8,6 +8,7 @@ require_relative "form"
 require_relative "render/next_waiting"
 require_relative "render/reading"
 require_relative "say"
+require_relative "say_tree"
 require_relative "tray"
 
 module LedgerViewer
@@ -99,9 +100,12 @@ module LedgerViewer
             case route
             when "say-batch" then Tray.new(data, form).bodies
             when "say-all" then Say.new(data, form).all
-            else Say.new(data, form).one
+            else say(form).new(data, form).one
             end
         end
+
+        # An action on a thread is read by SayTree, every other send by Say.
+        def say(form) = form["action"].empty? ? Say : SayTree
 
         def ledger(lid)
             @ledgers.find(lid) or refuse(404, "No live ledger by that name.")

@@ -3,6 +3,7 @@
 require "json"
 
 require "ledger/hooks/entry"
+require "ledger/inbox_action"
 require "ledger/threads_events"
 
 module Ledger
@@ -18,7 +19,8 @@ module Ledger
     # `choice`, `order`, `notes`, `picks`, `replaces`, `comment`: true on
     # a comment on a question, no answer, `picture`: the kind of picture
     # asked on a question or a piece, `read`: true on the user's mark on an
-    # ask's answer) and `text`. One
+    # ask's answer, `action` and `item` with the fields of the action: a
+    # tree action, InboxAction) and `text`. One
     # call is one `inbox` event, however many entries it files.
     module Inbox
         STAMP = "%Y-%m-%d %H:%M:%S"
@@ -40,7 +42,7 @@ module Ledger
         # is not checked, an entry is the user's words, not a change to
         # its items.
         def self.append(journal, address, entries, actor:, now: Time.now)
-            fields = entries.map { fields(it) }
+            fields = entries.map { checked(it) }
             raise Refused, "no entry to send" if fields.empty?
 
             write = Write.run(journal, address, "inbox", [], actor:) do |change|
@@ -62,6 +64,18 @@ module Ledger
             return fields if ref.nil? || REF.match?(ref.to_s)
 
             raise Refused, "ref is #{REFS}, not #{ref.inspect}"
+        end
+
+        # The entry's fields, an action checked whole; `item` goes with no
+        # other entry.
+        def self.checked(entry)
+            body = fields(entry)
+            return body.tap { InboxAction.check!(it) } if body.key?("action")
+
+            raise Refused, "an entry's item goes with its action" if
+                body.key?("item")
+
+            body
         end
 
         def self.insert(change, fields, now)

@@ -3,6 +3,7 @@
 require "json"
 
 require "ledger/derive"
+require "ledger/event_rows"
 require "ledger/render/json"
 require "ledger/series"
 
@@ -18,6 +19,15 @@ module Ledger
         SCHEMA = Render::Json::SCHEMA
 
         module_function
+
+        # What a write of a piece says of its claim, read by the journal
+        # (the row's snapshots are a piece's text): time, row, claimed_by
+        # before and after.
+        CLAIM_COLUMNS = [
+            :at, :row_id,
+            Sequel.lit("json_extract(before, '$.claimed_by')").as(:was),
+            Sequel.lit("json_extract(after, '$.claimed_by')").as(:held)
+        ].freeze
 
         # REF is an address (a live ledger) or an Integer (a ledger id).
         def ledger(journal, ref, now: Write.now)
@@ -68,11 +78,15 @@ module Ledger
             )
         end
 
-        # {picture id => bytes}: the lengths, never the blobs.
+        # {picture id => bytes}: the lengths, never the blobs. The length
+        # of the blob is read from its record's header; the `size` column
+        # lies after the blob, and reading it walks every overflow page.
         def sizes(db, ledger_id)
             db[:pictures].join(:picture_blobs, sha256: :sha256)
                          .where(ledger_id:)
-                         .select_map([Sequel[:pictures][:id], :size]).to_h
+                         .select_map([Sequel[:pictures][:id],
+                                      Sequel.function(:length, :bytes)
+                                            .as(:size)]).to_h
         end
 
         # The last event's time.
@@ -95,17 +109,12 @@ module Ledger
         # {piece id => ms}: the event that gave the piece to the session
         # holding it now.
         def claims(db, ledger_id)
-            rows = db[:event_rows].join(:events, id: :event_id)
-                                  .where(ledger_id:, tbl: "pieces")
-                                  .order(Sequel[:events][:id])
-                                  .select_map(%i[at row_id before after])
-            rows.each_with_object({}) do |(at, row_id, before, after), out|
-                held = claimed_by(after)
-                out[row_id] = at if held && held != claimed_by(before)
+            writes = EventRows.of(db, ledger_id, "pieces")
+            rows = writes.select_map(CLAIM_COLUMNS)
+            rows.each_with_object({}) do |(at, row_id, was, held), out|
+                out[row_id] = at if held && held != was
                 out.delete(row_id) unless held
             end
         end
-
-        def claimed_by(json) = json && JSON.parse(json)["claimed_by"]
     end
 end

@@ -20,6 +20,20 @@ class AgeMarkTest < Minitest::Test
         assert_equal "stalled", Age.mark("stalled#{Age.of("")}")
     end
 
+    def test_each_bracket_of_a_text_with_wide_characters_is_found
+        tagged = %(<a title="#{Age.of("3 h")}">ï</a>)
+        html = Age.mark("é<b>日本 #{Age.of("1 h")}</b> ü #{Age.of("2 h")}" +
+                        tagged)
+        want = "é<b>日本 <span data-age>1 h</span></b> ü " \
+               "<span data-age>2 h</span><a title=\"3 h\">ï</a>"
+        assert_equal want, html
+    end
+
+    def test_a_text_with_no_bracket_is_returned_as_it_is
+        html = "<p>é 日本</p>"
+        assert_same html, Age.mark(html)
+    end
+
     def test_inside_a_tag_the_brackets_are_dropped
         html = Age.mark(%(<a title="out · #{Age.of("2 h")}">x</a>))
         assert_equal %(<a title="out · 2 h">x</a>), html

@@ -128,8 +128,8 @@ class UserAskReadTest < CommandCase
         assert_equal "read", row[:state]
     end
 
-    def test_take_and_word_are_for_reading_only
+    def test_word_is_for_reading_only
         assert_refused("user-ask", BETA, "U1", "--acted", "--word", "x",
-                       "--take and --word are for --read")
+                       "--word is for --read")
     end
 end

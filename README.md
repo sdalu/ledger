@@ -1195,8 +1195,8 @@ library has to be trusted to sanitise it. `$…$` is left as written.
 
 What the page takes, all as inbox entries, of the kinds
 `Ledger::Hooks::Entry::KINDS` names (read from an entry's `ref`: none,
-`O<n>`, `P<n>`, `U<n>`, `order`, `close`, `abandon`), the one list
-`inbox` and the hooks use:
+`O<n>`, `P<n>`, `U<n>`, `order`, `close`, `abandon`; a tree action by its
+`action`, with no `ref`), the one list `inbox` and the hooks use:
 
 - **An answer** to each open question, which carries its case:
   `— problem:`, `— risk: N/10 — …` (rated 0 to 10, shown on the card's
@@ -1415,6 +1415,38 @@ What the page takes, all as inbox entries, of the kinds
   read, and a second mark while one waits to be filed. The viewer never
   marks the ask itself: it stays *answered* until a session files the
   entry with `user-ask --read --take`.
+- **A tree action** on a thread, sent to `/say` with the same token and
+  sign-in as every send (the page will call them; none draws a button
+  yet): the form's `action`, its `item` and the action's own fields. The
+  entry has no `ref` (no card takes it for an answer) and holds `action`,
+  `item`, the fields and `text`. `ledger inbox` heads it with what it asks
+  and prints under it `file it: COMMAND`, the exact command, whose
+  `--take N<n>` takes the entry in the command's own write and only when
+  the entry asked for what the command does (`Ledger::InboxAction`):
+
+  | action | item | fields | `text` | filed with |
+  |---|---|---|---|---|
+  | `re-parent` | `P<n>`, `O<n>`, `Z<n>` | `parent` (`G<n>`, `P<n>`, `O<n>`) | none | `piece`, `ask` or `edit PATH ITEM --parent CODE --take N<n>` |
+  | `park` | `P<n>` | `trigger` (a trigger spec) | why, optional | `piece PATH P<n> --status deferred --until WHY --trigger SPEC --take N<n>` |
+  | `merge` | `P<n>`, `O<n>` | `into` (`P<n>`, `O<n>`) | none | `merge PATH CODE --into CODE --take N<n>` |
+  | `not-a-thread` | `P<n>`, `Z<n>` | none | why, required | `not-a-thread PATH CODE --why WHY --take N<n>` |
+  | `open-here` | `G<n>`, `P<n>`, `O<n>`, the parent | none | the new thread's title, required | `piece PATH new --title T --parent CODE --route R --take N<n>`, or `noticed PATH T --parent CODE --take N<n>` |
+  | `done-and-back` | `P<n>` | none | none | `piece PATH P<n> --status verified --verified-by WHO --evidence WHAT --take N<n>`, then the parent is written, which takes its return point |
+  | `supersede` | `U<n>` | `by` (`U<n>`) | none | `user-ask PATH U<n> --by U<m> --take N<n>` |
+
+  The server refuses (409), writing nothing, an item or a target this
+  ledger does not hold (another ledger's codes too), a piece verified,
+  kept, dropped or obsolete, a question answered, a goal done or an ask
+  superseded, a parent or a merge target that is itself done or gone, one
+  that is the item or below it (a loop), a merge of a piece into a
+  question, a `done-and-back` on a piece under no parent, a `not-a-thread`
+  on a piece that is not planned, blocked or deferred, a trigger that is
+  not one of the list, a title or a why of two lines, a field missing or
+  not the action's, an action unknown. A noticed line `Z<n>` is an item
+  once the tree holds it. The viewer changes no item: the take is the
+  session's, and `--take` refuses an entry that is no action, one that
+  asked for another thing, one taken before and an unknown one, taking
+  nothing.
 - **A note** per ledger.
 
 Every box has a *Quote last selection* button (on a word card's comment

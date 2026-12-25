@@ -3,6 +3,7 @@
 require "json"
 
 require "ledger/asks"
+require "ledger/commands/action_take"
 require "ledger/commands/answer"
 
 module Ledger
@@ -15,7 +16,7 @@ module Ledger
         # it records, and the detail of that event (for a read, the
         # milliseconds since the answer).
         module UserAskMoves
-            include Taking
+            include ActionTake
 
             # What a move records: the event of the `asks` mechanism and
             # its detail.
@@ -41,9 +42,17 @@ module Ledger
                 Moved.new("acted-on", Asks.id(row))
             end
 
+            # Superseded, the viewer's entry taken when one is given.
             def do_by(change, row)
-                Asks.supersede(change, row, Asks.find(change, @opts[:by].to_s))
+                by = Asks.find(change, @opts[:by].to_s)
+                Asks.supersede(change, row, by)
+                file_entries(change, superseding(row, by)) if takes.any?
                 Moved.new("superseded", Asks.id(row))
+            end
+
+            def superseding(row, by)
+                ActionTake::Acting.new(action: "supersede", item: Asks.id(row),
+                                       fields: { "by" => Asks.id(by) })
             end
 
             # Read on the page's entry or the user's word, one of them.

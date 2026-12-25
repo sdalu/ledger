@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "ledger/commands/action_take_write"
 require "ledger/commands/heard"
 require "ledger/thread_drop"
 require "ledger/threads_events"
@@ -13,8 +14,10 @@ module Ledger
         # a decision by me; `--quote` is the user's word that said so,
         # checked as any quote is (Heard).
         # Records a `threads.not-a-thread` outcome once the write is
-        # committed.
+        # committed. `--take N<n>` takes the viewer's entry for it
+        # (ActionTakeWrite).
         class NotAThread < CLI::Command
+            include ActionTakeWrite
             include Heard
 
             USAGE = "PATH CODE"
@@ -31,6 +34,10 @@ module Ledger
             private
 
             def flags(parser) = dry_run(parser)
+
+            def acting(own)
+                ActionTake::Acting.new(action: "not-a-thread", item: own)
+            end
 
             def run(path, code)
                 why, quote = words

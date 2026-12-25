@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "ledger/commands/action_take_write"
 require "ledger/thread_merge"
 require "ledger/threads_events"
 
@@ -12,8 +13,11 @@ module Ledger
         # closed as answered by a decision by me naming it. Refused for a
         # code of another ledger, the item itself, one of its own
         # descendants, and an item that is done (ThreadMerge). Records a
-        # `threads.merged` outcome once the write is committed.
+        # `threads.merged` outcome once the write is committed. `--take
+        # N<n>` takes the viewer's merge entry for it (ActionTakeWrite).
         class Merge < CLI::Command
+            include ActionTakeWrite
+
             USAGE = "PATH CODE"
             SYNOPSIS = "PATH CODE --into CODE"
             SUMMARY = "fold a piece or question into another of the same " \
@@ -27,6 +31,12 @@ module Ledger
             private
 
             def flags(parser) = dry_run(parser)
+
+            def acting(own)
+                into = @opts[:into].to_s.strip
+                ActionTake::Acting.new(action: "merge", item: own,
+                                       fields: { "into" => into })
+            end
 
             def run(path, code)
                 into = need(:into).to_s.strip

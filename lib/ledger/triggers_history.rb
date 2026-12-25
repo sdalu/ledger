@@ -1,6 +1,9 @@
 # frozen_string_literal: true
 
 require "json"
+require "sequel"
+
+require "ledger/event_rows"
 
 module Ledger
     module Triggers
@@ -51,11 +54,7 @@ module Ledger
             end
 
             def rows
-                @db[:event_rows].join(:events, id: :event_id)
-                                .where(ledger_id: @ledger_id, tbl: WATCHED)
-                                .order(Sequel[:events][:id],
-                                       Sequel.lit("event_rows.rowid"))
-                                .select_map(COLUMNS)
+                EventRows.of(@db, @ledger_id, WATCHED).select_map(COLUMNS)
             end
 
             def parse(json) = (JSON.parse(json) if json)

@@ -101,9 +101,16 @@ module Ledger
                 end
                 filing = FILING.find { @opts.key?(it) }
                 refuse("--#{filing} is for a new ask") if filing
-                refuse("--take and --word are for --read") if
-                    modes.first != :read && (takes.any? || @opts[:word])
+                moves_alone!(modes.first)
                 modes.first
+            end
+
+            # Only a read has a word to give; a read or a supersede has
+            # an entry to take.
+            def moves_alone!(mode)
+                refuse("--word is for --read") if mode != :read && @opts[:word]
+                refuse("--take is for --read or --by") if
+                    !%i[read by].include?(mode) && takes.any?
             end
 
             def report(result, path, row)

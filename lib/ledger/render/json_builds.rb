@@ -19,6 +19,7 @@ module Ledger
                     @built = built_by(snapshot.questions)
                     @answers = edges(snapshot.links) { answer?(it) }
                     @led = edges(snapshot.links) { led?(it) }
+                    @answered_by = by_decision(@answers)
                 end
 
                 def call(piece)
@@ -43,6 +44,13 @@ module Ledger
                     links.select(&).to_h { [it[:to_row], it[:from_row]] }
                 end
 
+                # {decision row => the first question it answered}.
+                def by_decision(answers)
+                    answers.each_with_object({}) do |(question, decision), out|
+                        out[decision] ||= question
+                    end
+                end
+
                 def answer?(link)
                     link[:kind] == "answers" && link[:to_kind] == "O"
                 end
@@ -58,7 +66,7 @@ module Ledger
                 def chosen_in(piece)
                     built = built(piece).find { @answers.key?(it[:id]) }
                     id = built&.fetch(:id) ||
-                         @answers.key(@led[piece[:id]]) or return
+                         @answered_by[@led[piece[:id]]] or return
 
                     question = @questions.fetch(id)
                     decision = @decisions.fetch(@answers.fetch(id))

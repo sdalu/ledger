@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "ledger/commands/action_take_write"
 require "ledger/commands/decide"
 require "ledger/commands/edit_rows"
 require "ledger/commands/goal"
@@ -16,6 +17,7 @@ module Ledger
         # the event that ends it (an empty value clears it), alone or with
         # its words.
         class Edit < CLI::Command
+            include ActionTakeWrite
             include EditRows
             include Expiring
             include TreeFlags
@@ -36,6 +38,14 @@ module Ledger
             private
 
             def flags(parser) = dry_run(parser)
+
+            # The re-parenting of the noticed line the viewer sent.
+            def acting(own)
+                return unless tree[:parent]
+
+                ActionTake::Acting.new(action: "re-parent", item: own,
+                                       fields: { "parent" => tree[:parent] })
+            end
 
             def run(path, id)
                 return regoal(path) if id == "goal"

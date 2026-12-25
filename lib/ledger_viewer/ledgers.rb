@@ -92,14 +92,19 @@ module LedgerViewer
         # a gate stamped for its project (`stamped`, nil when no stamp is
         # readable).
         def stamped(document)
+            last = {}
             document["pieces"].each do |piece|
                 diff = piece["diff"] or next
-                diff["stamped"] = Ledger::GateStamp.last_stamped(
-                    @journal.path, diff["repo"]
-                )
+                repo = diff["repo"]
+                last[repo] = stamp_of(repo) unless last.key?(repo)
+                diff["stamped"] = last[repo]
             end
             document
         end
+
+        # The last tree stamped for REPO's file, or nil: a file read once
+        # per repository, not once per piece.
+        def stamp_of(repo) = Ledger::GateStamp.last_stamped(@journal.path, repo)
 
         # The bytes and type of a picture's file, or nil: NAME is a
         # picture of the ledger, PATH its file under it ("" for one file).

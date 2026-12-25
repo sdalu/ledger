@@ -86,7 +86,8 @@ module Ledger
         # What a line says of its expiry, for `show` and the JSON, only
         # the parts it has: until, done (E<n>), retired (E<n>) and why.
         def state(snapshot, row)
-            piece = snapshot.pieces.find { it[:id] == row[:until_piece_id] }
+            piece = row[:until_piece_id] &&
+                    snapshot.pieces.find { it[:id] == row[:until_piece_id] }
             { until: piece && "P#{piece[:n]}:#{row[:until_kind]}",
               done: row[:done_event_id]&.then { "E#{it}" },
               retired: row[:retired_event_id]&.then { "E#{it}" },

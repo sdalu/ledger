@@ -2,6 +2,9 @@
 
 require "json"
 
+require "ledger/inbox_action"
+require "ledger/inbox_action_show"
+
 module Ledger
     module Hooks
         # An inbox entry as `ledger inbox` shows it: a head
@@ -26,10 +29,12 @@ module Ledger
 
             module_function
 
+            def action?(entry) = InboxAction.action?(entry)
+
             def show(row)
                 entry = JSON.parse(row[:payload])
                 head = "N#{row[:n]} (#{row[:at]}, #{about(entry)}):"
-                lines = body(entry)
+                lines = body(entry, row[:n])
                 "#{head}\n#{(lines.empty? ? [""] : lines)
                               .map { "    #{it}" }.join("\n")}"
             end
@@ -37,6 +42,8 @@ module Ledger
             # An entry's ref names its kind; a word on a piece says it, a
             # picture asked on a card its kind.
             def about(entry)
+                return InboxActionShow.about(entry) if action?(entry)
+
                 ref = entry["ref"]
                 word = given(entry["word"])
                 return "word on #{ref}: #{word}" if word
@@ -67,7 +74,9 @@ module Ledger
                 end
             end
 
-            def body(entry)
+            def body(entry, n)
+                return InboxActionShow.body(entry, n) if action?(entry)
+
                 lines = [*picked(entry), *notes(entry), *picks(entry),
                          *split(entry["text"].to_s)]
                 replaces = given(entry["replaces"])

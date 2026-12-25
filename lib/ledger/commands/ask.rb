@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "ledger/commands/action_take_write"
 require "ledger/commands/ask_by"
 require "ledger/commands/ask_recommend"
 require "ledger/commands/tree_flags"
@@ -29,6 +30,7 @@ module Ledger
         # recommendation when --recommend or --reason is given, else its
         # `--by` link (`relink`, in the command).
         module Existing
+            include ActionTakeWrite
             include TreeFlags
 
             # The flag only an open question takes, as the help says it.
@@ -44,6 +46,14 @@ module Ledger
                                                 @opts.key?("reason")
 
                 recommend(path, ref)
+            end
+
+            # The re-parenting of the open question the viewer sent.
+            def acting(own)
+                return unless tree[:parent] && Tree::REF.match?(own)
+
+                ActionTake::Acting.new(action: "re-parent", item: own,
+                                       fields: { "parent" => tree[:parent] })
             end
 
             def tree_line(result, ref)

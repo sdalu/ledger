@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "ledger/event_rows"
+
 module Ledger
     # What the events say a picture showed: when each picture row was
     # last placed on its item (ms), and the fields a picture shows as
@@ -19,11 +21,7 @@ module Ledger
         PLACES = %w[piece_pictures question_pictures].freeze
 
         def self.read(db, ledger_id)
-            rows = db[:event_rows].join(:events, id: :event_id)
-                                  .where(Sequel[:events][:ledger_id] =>
-                                             ledger_id)
-                                  .order(Sequel[:events][:id],
-                                         Sequel[:event_rows][:rowid])
+            rows = EventRows.of(db, ledger_id)
             history = FIELDS.to_h do |table, names|
                 [table, history(rows, table, names)]
             end
@@ -33,11 +31,11 @@ module Ledger
         # {row id => [[ms, {field => value}]]} of TABLE's rows, in event
         # order, a deletion left out.
         def self.history(rows, table, names)
-            rows.where(tbl: table.to_s).exclude(after: nil)
-                .select(:row_id, :at, *names.map { extract(it) }).all
-                .group_by { it[:row_id] }.transform_values do |writes|
-                    writes.map { [it[:at], it.slice(*names.map(&:to_sym))] }
-                end
+            written = EventRows.only(rows, table.to_s).exclude(after: nil)
+            written.select(:row_id, :at, *names.map { extract(it) }).all
+                   .group_by { it[:row_id] }.transform_values do |writes|
+                writes.map { [it[:at], it.slice(*names.map(&:to_sym))] }
+            end
         end
 
         # [[ms, row id, question id, [label, effect, cost] or nil]] of
@@ -45,14 +43,14 @@ module Ledger
         def self.choices(rows)
             owner = Sequel.lit("json_extract(coalesce(after, before), " \
                                "'$.question_id')").as(:question_id)
-            rows.where(tbl: "question_choices")
-                .select(:row_id, :at, Sequel.lit("after IS NULL").as(:gone),
-                        owner, *CHOICE.map { extract(it) }).all
-                .map do |row|
-                    values = row.values_at(*CHOICE.map(&:to_sym))
-                    [row[:at], row[:row_id], row[:question_id],
-                     (values unless row[:gone] == 1)]
-                end
+            written = EventRows.only(rows, "question_choices")
+            written.select(:row_id, :at, Sequel.lit("after IS NULL").as(:gone),
+                           owner, *CHOICE.map { extract(it) }).all
+                   .map do |row|
+                values = row.values_at(*CHOICE.map(&:to_sym))
+                [row[:at], row[:row_id], row[:question_id],
+                 (values unless row[:gone] == 1)]
+            end
         end
 
         def self.extract(field)
@@ -61,10 +59,10 @@ module Ledger
 
         # {[table, row id] => ms} of the picture rows' last write.
         def self.places(rows)
-            rows.where(tbl: PLACES).exclude(after: nil)
-                .group(:tbl, :row_id)
-                .select(:tbl, :row_id, Sequel.function(:max, :at).as(:at))
-                .all.to_h { [[it[:tbl].to_sym, it[:row_id]], it[:at]] }
+            placed = EventRows.only(rows, PLACES).exclude(after: nil)
+            placed.group(:tbl, :row_id)
+                  .select(:tbl, :row_id, Sequel.function(:max, :at).as(:at))
+                  .all.to_h { [[it[:tbl].to_sym, it[:row_id]], it[:at]] }
         end
 
         def initialize(history: {}, choices: [], places: {})

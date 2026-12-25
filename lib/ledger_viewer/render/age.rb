@@ -13,7 +13,9 @@ module LedgerViewer
         module Age
             OPEN = "\u{E000}"
             CLOSE = "\u{E001}"
-            MARKS = /[#{OPEN}#{CLOSE}]/o
+            # The two characters, as String#delete takes a set: some forty
+            # times faster than a character-class gsub on a page's text.
+            MARKS = "#{OPEN}#{CLOSE}".freeze
             TAG = /(<[^>]*>)/
 
             module_function
@@ -24,17 +26,43 @@ module LedgerViewer
                 text.empty? ? text : "#{OPEN}#{text}#{CLOSE}"
             end
 
-            # HTML with each bracketed age as <span data-age>.
+            # HTML with each bracketed age as <span data-age>; a bracket
+            # inside a tag is dropped. Only the brackets are visited, by
+            # byte offset: a page is megabytes and holds a few hundred.
             def mark(html)
-                html.split(TAG).map do |part|
-                    next strip(part) if part.start_with?("<")
+                return html unless html.include?(OPEN) || html.include?(CLOSE)
 
-                    part.gsub(OPEN, "<span data-age>").gsub(CLOSE, "</span>")
-                end.join
+                out = +""
+                from = 0
+                while (at = next_mark(html, from))
+                    out << html.byteslice(from, at - from)
+                    out << bracket(html, at)
+                    from = at + OPEN.bytesize
+                end
+                out << html.byteslice(from..)
+            end
+
+            # The byte offset of the first bracket from FROM, or nil.
+            def next_mark(html, from)
+                [html.byteindex(OPEN, from),
+                 html.byteindex(CLOSE, from)].compact.min
+            end
+
+            # What the bracket at AT becomes: nothing inside a tag (the
+            # last `<` before it is not closed and a `>` follows), else the
+            # element's tag.
+            def bracket(html, at)
+                opened = html.byterindex("<", at)
+                closed = html.byterindex(">", at)
+                return "" if opened && (closed.nil? || closed < opened) &&
+                             html.byteindex(">", at)
+
+                opening = html.byteslice(at, OPEN.bytesize) == OPEN
+                opening ? "<span data-age>" : "</span>"
             end
 
             # TEXT without the brackets, for a place that holds no markup.
-            def strip(text) = text.to_s.gsub(MARKS, "")
+            def strip(text) = text.to_s.delete(MARKS)
         end
     end
 end

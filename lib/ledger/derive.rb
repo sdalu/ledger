@@ -2,11 +2,13 @@
 
 require "json"
 
+require "ledger/event_rows"
 require "ledger/freshness"
 require "ledger/journal"
 require "ledger/preparing"
 require "ledger/raid"
 require "ledger/ready"
+require "ledger/row_index"
 require "ledger/snapshot"
 require "ledger/text/awaits"
 
@@ -170,8 +172,7 @@ module Ledger
         end
 
         def rows(table, key, owner)
-            snapshot[table].select { it[key] == owner[:id] }
-                           .sort_by { [it[:position], it[:id]] }
+            (@row_index ||= RowIndex.new(snapshot)).of(table, key, owner)
         end
 
         # What the events say of one ledger's rows: when each piece was
@@ -180,27 +181,37 @@ module Ledger
         class Activity
             PIECE_TABLES = Snapshot::PIECE_TABLES.map(&:to_s).freeze
 
+            # The tables whose writes the activity reads: the pieces and
+            # their tables, and the questions (a question's insert is
+            # when it was asked).
+            TABLES = ["pieces", "questions", *PIECE_TABLES].freeze
+
+            # What each write says, extracted by the journal: the JSON
+            # snapshots (a diff's are the size of the diff) stay there.
+            COLUMNS = [
+                Sequel[:event_rows][:row_id], :at, :tbl,
+                Sequel.lit("before IS NULL").as(:inserted),
+                Sequel.lit("json_extract(coalesce(before, after), " \
+                           "'$.piece_id')").as(:piece_id),
+                Sequel.lit("json_extract(before, '$.status')").as(:was),
+                Sequel.lit("json_extract(after, '$.status')").as(:now)
+            ].freeze
+
             def self.read(db, snapshot)
-                rows = db[:event_rows].join(:events, id: :event_id)
-                                      .where(ledger_id: snapshot.ledger_id)
-                                      .order(Sequel[:events][:id])
-                                      .select_map(%i[at tbl row_id before
-                                                     after])
+                rows = EventRows.of(db, snapshot.ledger_id, TABLES)
+                                .select(*COLUMNS).all
                 new(rows)
             end
 
             attr_reader :touched
 
-            # ROWS: [[at, tbl, row_id, before JSON, after JSON]] in event
-            # order.
+            # ROWS: the rows of COLUMNS in event order.
             def initialize(rows)
                 @touched = {}
                 @inserted = {}
                 @settled = {}
                 @ended = {}
-                rows.each do |at, tbl, row_id, before, after|
-                    note(at, tbl, row_id, parse(before), parse(after))
-                end
+                rows.each { note(it) }
             end
 
             def inserted(table, id) = @inserted[[table.to_s, id]]
@@ -234,28 +245,27 @@ module Ledger
                 end.to_h
             end
 
-            def parse(json) = json && JSON.parse(json)
-
-            def note(at, tbl, row_id, before, after)
-                @inserted[[tbl, row_id]] ||= at if before.nil?
-                piece_id = owner(tbl, row_id, before || after)
+            def note(row)
+                at, tbl, row_id = row.values_at(:at, :tbl, :row_id)
+                @inserted[[tbl, row_id]] ||= at if row[:inserted] == 1
+                piece_id = owner(tbl, row_id, row)
                 @touched[piece_id] = at if piece_id
-                settle(at, row_id, before, after) if tbl == "pieces"
+                settle(at, row_id, row) if tbl == "pieces"
             end
 
             def owner(tbl, row_id, row)
                 return row_id if tbl == "pieces"
-                row["piece_id"] if PIECE_TABLES.include?(tbl)
+
+                row[:piece_id] if PIECE_TABLES.include?(tbl)
             end
 
-            def settle(at, row_id, before, after)
-                @settled[row_id] = at if entered?(SETTLED, before, after)
-                @ended[row_id] = at if entered?(Ready::ENDED, before, after)
+            def settle(at, row_id, row)
+                @settled[row_id] = at if entered?(SETTLED, row)
+                @ended[row_id] = at if entered?(Ready::ENDED, row)
             end
 
-            def entered?(statuses, before, after)
-                statuses.include?(after&.fetch("status")) &&
-                    !statuses.include?(before&.fetch("status"))
+            def entered?(statuses, row)
+                statuses.include?(row[:now]) && !statuses.include?(row[:was])
             end
         end
 

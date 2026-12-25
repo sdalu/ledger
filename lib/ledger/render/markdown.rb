@@ -62,7 +62,7 @@ module Ledger
                 raise Unknown, "#{ref} is not an id" unless match
 
                 kind = match[:kind]
-                row = rows(kind).find { it[:n] == match[:n].to_i }
+                row = row_numbered(kind, match[:n].to_i)
                 raise Unknown, "#{ref} is not this ledger's" unless row
 
                 render_row(kind, row)
@@ -133,6 +133,18 @@ module Ledger
                 return @snapshot.questions if kind == "O"
 
                 @snapshot[ITEMS.fetch(kind).first]
+            end
+
+            # The first row of KIND's table numbered N, found by an index
+            # built once per kind: a page asks for every item's line.
+            def row_numbered(kind, number)
+                @numbered ||= {}
+                @numbered[kind] ||= first_by_number(rows(kind))
+                @numbered[kind][number]
+            end
+
+            def first_by_number(rows)
+                rows.each_with_object({}) { |row, out| out[row[:n]] ||= row }
             end
 
             def render_row(kind, row)

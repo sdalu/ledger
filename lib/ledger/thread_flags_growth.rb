@@ -57,8 +57,9 @@ module Ledger
             # Each goal with more than SIDE_GOALS live goals under it.
             def sides(entries, live)
                 goals = entries.values.select { it.id.start_with?("G") }
+                children = children_of(entries)
                 goals.filter_map do |goal|
-                    count = below(entries, live, goal.id)
+                    count = below(children, live, goal.id)
                             .count { it.start_with?("G") }
                     next unless count > SIDE_GOALS
 
@@ -69,20 +70,24 @@ module Ledger
             # Each thread untouched for STALE_MS with a live thread
             # directly under it.
             def stale(entries, live, now)
+                children = children_of(entries)
                 entries.values.filter_map do |entry|
                     next unless idle?(entry, now, STALE_MS)
 
-                    count = below(entries, live, entry.id).size
+                    count = below(children, live, entry.id).size
                     next if count.zero?
 
                     Flag.new("thread-untouched", entry.id, format(STALE, count))
                 end
             end
 
-            # The ids of the live threads directly under ID.
-            def below(entries, live, id)
-                entries.values.select { it.parent == id }.map(&:id)
-                       .select { live.include?(it) }
+            # The entries by the thread they sit under, in the entries' order.
+            def children_of(entries) = entries.values.group_by(&:parent)
+
+            # The ids of the live threads directly under ID, CHILDREN being
+            # children_of the entries.
+            def below(children, live, id)
+                children.fetch(id, []).map(&:id).select { live.include?(it) }
             end
 
             def idle?(entry, now, limit)

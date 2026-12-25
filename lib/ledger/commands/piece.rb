@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "ledger/commands/action_take_write"
 require "ledger/commands/piece_announce"
 require "ledger/commands/piece_builds"
 require "ledger/commands/piece_by"
@@ -58,6 +59,7 @@ module Ledger
         # itself is working a piece out at ('' clears it; any status but
         # out does).
         class Piece < CLI::Command
+            include ActionTakeWrite
             include PieceFlags
             include PieceHandback
             include TreeFlags
@@ -132,6 +134,30 @@ module Ledger
                 landed(result, target)
                 series(result)
                 0
+            end
+
+            # The tree action the viewer sent that this write files: a
+            # piece opened under its parent (OWN nil), parked, done or
+            # moved.
+            def acting(own)
+                return piece_action(own) if own
+
+                act("open-here", tree[:parent]) if tree[:parent]
+            end
+
+            def piece_action(code)
+                case @opts["status"]&.strip
+                when "deferred"
+                    act("park", code, "trigger" => tree[:trigger]) if
+                        tree[:trigger]
+                when "verified" then act("done-and-back", code)
+                else act("re-parent", code, "parent" => tree[:parent]) if
+                    tree[:parent]
+                end
+            end
+
+            def act(action, item, fields = {})
+                ActionTake::Acting.new(action:, item:, fields:)
             end
 
             # `now ready: P<a>, P<b>` after the status line of a landing
