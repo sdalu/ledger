@@ -132,7 +132,7 @@ module Ledger
         # before this one. The outcome failing costs nothing of the write.
         def after_write(journal, result)
             db = journal.db
-            return unless db.table_exists?(:outcomes)
+            return if result.dry || !db.table_exists?(:outcomes)
 
             ledger_id = result.event[:ledger_id]
             return unless shown_since?(db, ledger_id, result.event[:id])

@@ -30,8 +30,9 @@ module Ledger
 
         MECHANISMS = {
             "threads" => Mechanism.new(
-                %w[opened re-parented merged parked resumed-return-point
-                   resumed-trigger resumed-by-hand done dropped flagged],
+                %w[opened re-parented merged not-a-thread parked
+                   resumed-return-point resumed-trigger resumed-by-hand done
+                   dropped flagged wrong-session-matched],
                 %w[resumed-return-point resumed-trigger resumed-by-hand],
                 nil
             ),
@@ -42,20 +43,21 @@ module Ledger
             ),
             "return-points" => Mechanism.new(%w[shown taken ignored],
                                              %w[taken], nil),
-            "triggers" => Mechanism.new(%w[armed fired picked folded-unpicked],
+            "triggers" => Mechanism.new(%w[armed fired picked folded],
                                         %w[picked], nil),
             "replies" => Mechanism.new(
                 %w[waiting-lines-shown code-untitled code-false-positive
-                   detail-inline-viewer-down taken-meanwhile], [], "code"
+                   detail-inline viewer-down taken-meanwhile], [], "code"
             ),
             "page" => Mechanism.new(%w[view-opened card-opened mark-made],
                                     %w[mark-made], nil),
-            "polls" => Mechanism.new(%w[remains-typed status-typed typed], [],
-                                     "poll"),
+            "polls" => Mechanism.new(%w[typed], [], "poll"),
             "freshness" => Mechanism.new(%w[stale-shown write-after-stale],
                                          %w[write-after-stale], "stale"),
-            "words" => Mechanism.new(%w[series-filed series-consumed],
-                                     %w[series-consumed], nil)
+            "words" => Mechanism.new(
+                %w[series-filed series-consumed carried carried-refused],
+                %w[series-consumed carried], nil
+            )
         }.freeze
 
         module_function
@@ -64,7 +66,9 @@ module Ledger
         # item), `detail:` (free text; for a read, the milliseconds since
         # the answer) and the ledger as `ledger_id:`, else `address:` (the
         # live one there); `session:` is CLAUDE_CODE_SESSION_ID by default
-        # (Outcomes).
+        # (Outcomes); `changed: true` writes the row only when its detail
+        # is not that of the last row of its rule for the session and
+        # ledger.
         def record(mechanism:, event:, path:, err: $stderr, **row)
             unless known?(mechanism, event)
                 err&.puts "ledger: threads event not recorded: unknown " \
@@ -73,7 +77,8 @@ module Ledger
             end
 
             ref, detail = fold_ref(row[:ref], row[:detail])
-            where = row.slice(:ledger_id, :address, :session).compact
+            where = row.slice(:ledger_id, :address, :session, :changed)
+                       .compact
             Outcomes.write([{ kind: KIND, rule: rule(mechanism, event), ref:,
                               detail:, **where }], path:, err:)
         end

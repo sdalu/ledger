@@ -57,6 +57,7 @@ class SkillGateTest < HookTest
     def test_read_only_words_pass
         ["bin/ledger show A", "bin/ledger check --peek A",
          "bin/ledger status", "bin/ledger stats", "bin/ledger survey",
+         "bin/ledger match A some words",
          "bin/ledger brief A P1", "bin/ledger help", "bin/ledger inbox",
          "bin/ledger --help"].each do |command|
             assert_nil gate(command, lines: []), command

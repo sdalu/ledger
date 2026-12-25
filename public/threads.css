@@ -48,6 +48,20 @@
     align-items: center;
     margin: 0;
   }
+  /* the threads the ledger flags (its thread rules): a short list above the views, nothing when none */
+  .thr-flags {
+    min-inline-size: 0;
+    padding: var(--space-xs) var(--space-s);
+    border: 1px dotted var(--risk-mid);
+    border-radius: var(--radius);
+    background: var(--panel);
+    font-size: var(--text-s);
+    &[hidden] { display: none; }
+    & .thr-flagh { margin: 0; font-weight: 600; }
+    & ul { display: grid; gap: var(--space-xs); margin: var(--space-xs) 0 0; padding: 0; list-style: none; }
+    & li { display: flex; flex-wrap: wrap; gap: var(--space-xs); align-items: baseline; min-inline-size: 0; }
+    @media (forced-colors: active) { border-color: CanvasText; }
+  }
   .thr-stage { min-inline-size: 0; }
   .thr-view {
     min-inline-size: 0;
@@ -163,6 +177,7 @@
     & .thr-ttl { font-weight: 600; }
     & .thr-t a { color: inherit; text-decoration-color: var(--muted); text-underline-offset: 0.2em; &:hover { text-decoration-color: var(--accent); } }
     & .thr-nx { display: block; font-size: var(--text-s); color: var(--muted); }
+    & .thr-trig { margin-block-start: var(--space-xs); }
     & .thr-meta { display: flex; flex-wrap: wrap; gap: var(--space-xs); justify-content: flex-end; }
     &.is-sel {
       border-inline-start-color: var(--accent);
@@ -405,6 +420,36 @@
     white-space: nowrap;
     color: var(--ink);
     background: color-mix(in oklab, var(--ask) 16%, var(--panel));
+    @media (forced-colors: active) { border-color: CanvasText; }
+  }
+  /* a parked thread's trigger, in words: armed (dashed, waiting for its event) or fired (solid, the event has happened and nobody has taken it up) */
+  .thr-trig {
+    display: inline-block;
+    max-inline-size: 100%;
+    padding: 0.05em 0.55em;
+    border: 1px dashed var(--muted);
+    border-radius: 999px;
+    font: 600 var(--text-xs)/1.5 var(--font-mono);
+    overflow-wrap: anywhere;
+    color: var(--ink);
+    background: var(--panel);
+    &.is-fired {
+      border: 2px solid var(--accent);
+      background: color-mix(in oklab, var(--accent) 16%, var(--panel));
+    }
+    @media (forced-colors: active) { border-color: CanvasText; }
+  }
+  /* a thread the ledger flags, in words: dotted, so it reads apart from a trigger (dashed) and from the state chip */
+  .thr-flag {
+    display: inline-block;
+    max-inline-size: 100%;
+    padding: 0.05em 0.55em;
+    border: 1px dotted var(--risk-mid);
+    border-radius: 999px;
+    font: 600 var(--text-xs)/1.5 var(--font-mono);
+    overflow-wrap: anywhere;
+    color: var(--ink);
+    background: color-mix(in oklab, var(--risk-mid) 14%, var(--panel));
     @media (forced-colors: active) { border-color: CanvasText; }
   }
   .thr-tabs a[aria-current="page"] .thr-unread { color: var(--ink); }

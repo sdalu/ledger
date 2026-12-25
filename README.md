@@ -116,7 +116,8 @@ verified piece without evidence; an empty `done when:`.
 has worked on past that write by more than 20 minutes (`Ledger::Freshness`:
 the newest of its edit record's last change and the delegate calls seen
 for it), `stale since HH:MM`, HH:MM being that write; `check` prints the
-same, a write's own closing line carries neither; `status` also names the
+same, a write's own closing line carries neither; both end with `viewer
+down` when the viewer does not answer its health URL (below); `status` also names the
 open questions (`waiting on you: O1, O2`) and each deferred piece
 with what it waits on (`deferred: P6 (three closures)`); `check
 --final` refuses a finish with pieces still out or deferred, or a
@@ -190,15 +191,125 @@ or an ask is filed in passing and is not gated). Every write of an item,
 or of a row hanging from it, sets the time it was last touched. A parent
 given or changed records `threads.opened` or `threads.re-parented` in the
 journal the command wrote (none for a dry run, or for the parent the item
-has already). `show PATH ID` prints `parent:`, `next-step:`,
+has already). Every write that commits also records the life of the
+threads it changed, in that journal (`Ledger::ThreadsLife`, none for a
+dry run or inside a caller's transaction): `threads.parked` for a piece
+that entered `deferred`; `threads.resumed-trigger` for one that left it
+with its trigger picked by that write, else `threads.resumed-return-point`
+when the write also took its return point, else `threads.resumed-by-hand`;
+`threads.done` for a piece verified or kept, a goal marked done or a
+question closed; `threads.dropped` for a piece dropped or obsolete. A
+return point is `return-points.taken` when its item is written, the point
+unchanged, after a child of it ended (detail `after P7`), and
+`return-points.ignored`, once for each, when the next write finds a child
+ended a day ago and the item still unwritten since. `threads.merged` does
+not exist: no command merges two threads. `show PATH ID` prints `parent:`, `next-step:`,
 `return-point:`, `last-touched:` and the items below it under `children:`,
 two spaces a level; its JSON carries them as the item's `tree`, and the
 ledger's own JSON lists every item's fields under `tree`.
+
+`merge PATH CODE --into CODE` folds a thread into another of the same
+ledger, a piece into a piece or a question into a question, in one write:
+the items under it (`--parent` edges) and the asks filed under it move
+under the target; a piece ends obsolete, obsoleted by the target (the
+pieces that waited after it wait after the target, the questions it built
+are built by the target, its awaited words are dropped), a question is
+closed as answered by a decision by me (`O<n>: merged into O<m>`). It
+records `threads.merged` (ref the merged item, detail `into CODE`) once the
+write is committed, none for a dry run. Refused, nothing written: a code
+that is no piece or question of this ledger (a merge never crosses
+ledgers), the item into itself, into one of its own descendants (rule
+`tree-loop`), a piece and a question together, an item that is done (a
+piece verified, dropped, obsolete or out, a question answered), and a
+target that is verified, dropped, obsolete or answered. `undo` takes the
+whole merge back.
+
+`not-a-thread PATH CODE [--why WORDS] [--quote TEXT]` says an item taken
+for a thread is none, in one write: a planned (or blocked, or deferred)
+piece is dropped, a noticed line `Z<n>` retired. The
+correction is a decision by me, `CODE is not a thread[: WHY][. The user
+said: "QUOTE"]`; `--quote` is checked against the transcript as any quote
+is (`--said-in WHERE` says where it was said otherwise). It records
+`threads.not-a-thread` (ref the item when a piece, detail `--why`) once
+the write is committed. Refused: any item but P and Z (an ask `U<n>` stays in the
+user's words: the refusal points to `user-ask PATH U<n> --by U<m>`, to
+`--acted`, and to `user-ask PATH --not-an-ask QUOTE` for a message that
+was no ask); a piece out,
+back, verified, kept, dropped or obsolete; a noticed line already out of
+the live list.
+
+A parked piece carries the trigger that says when to take it up
+(`--trigger SPEC`, on the same commands; a piece only, others are
+refused; an empty value clears it; docs/journal.md, section 1, The
+trigger). One of: `state P<n> STATE` (that piece reaches the status, `O<n>
+answered` for a question), `peer SESSION` (that session writes in this
+ledger), `session PLACE` (a session other than the one that armed it is
+seen in that directory or under it), `commit` (a commit is recorded on any
+piece) and `date YYYY-MM-DD` (that day, local midnight, a day to come).
+Anything else is refused with that list; a wording of the user's own word
+(`when you say push`) is refused too, since that thread is not parked but
+waiting on you, which `piece --awaits WORD` says; a state the watched item
+is already in is refused. Whether it has fired is derived at every read from
+the journal and never stored or written by a hook: *armed* until the event
+has happened after the arming while the piece is parked, then *fired*,
+*picked* once the piece leaves `deferred`, *folded* when it fired more than a
+day ago and nobody picked it. `show ID` prints `trigger: TEXT (STATE TIME)`;
+the JSON `tree` row carries `trigger: {spec, state, armed_at, fired_at,
+picked_at}`; the status line says `· 1 trigger fired: P7` while a fired
+trigger waits to be picked, then no more once picked or folded; the threads
+page marks the parked piece `trigger armed: commit` or `trigger fired: ...`
+(Outline, Focus, Board, the Map's box, a row of its card). The journal gets
+`triggers.armed` from the arming command, and `triggers.fired`,
+`.picked`, `.folded` from the first command that reads that stage (once for
+each arming; not by a dry run, nor by the viewer).
+
+**The thread rules.** Four check rules flag the tree on itself (the
+design's T5 and T7; `ThreadFlags`), each a `warn` line that never fails:
+not a plain `check`, not `check --final` (a finish does not wait for a
+split or a drop, and closing the ledger settles them), not a write. A
+flag only says; nothing is dropped, split or closed by it. They are
+derived at each read from the rows and the clock, never stored, and none
+is raised on a closed ledger. `unopened-untouched`: a live noticed line
+(`Z<n>`) or a planned piece whose last write is 14 days old or more,
+listed for a drop, or to open. `side-goals`: a goal with more than three
+live side goals, a side goal being a Goal block that sits under it (`goal
+PATH G<n> --parent G<m>`; a later block of the same goal is its revision,
+not a side goal), to split into its own root or close. `thread-untouched`:
+a goal, piece or question untouched for 7 days or more with a live thread
+directly under it by a parent edge (a goal not done, a piece not verified,
+kept, dropped or obsolete, an open question, a live noticed line; an ask
+is no thread), to split or close. `duplicate-goal`: another live ledger at
+the same place whose goal (its latest Goal block under no other goal) has
+the same title, or the same quote, once case, punctuation and spacing are
+set aside; both ledgers are flagged, each on its goal. `status` says `· 2
+flagged: G1, Z3` (each item once); `show PATH ID` prints a `flagged: RULE,
+WHAT TO DO` line for each flag the item carries, and `show PATH` ends with
+`flagged: Z3 unopened-untouched, ...`; the JSON `tree` row carries `flags:
+[{rule, text}]`. A command that prints the status line (`status`, `check`,
+the writes) records `threads.flagged` once for each item, rule and local
+day (ref the item, detail `RULE DAY`; a `G` or `Z` ref, which the column
+does not take, is kept in the detail as `ref G1; RULE DAY`), not for a dry
+run, nor from the viewer. The threads page marks a flagged item with a
+dotted badge in words (`flagged: untouched, drop?`) in the Outline, Board,
+Focus and the Map's box, a `Flagged` row in its card, and lists every flag
+above the views with its code and what to do.
 
 `survey [DIR] [--peer NAME]` is the read for a session with no goal: the
 live ledgers at DIR (the current directory) or under it with their status
 lines and pending entries, and with `--peer` the pieces routed `peer: NAME`
 in any live ledger; it writes nothing and counts no heartbeat.
+
+`match PATH [TEXT...] [--json]` says whether a message typed in the session
+at PATH looks like a thread of another place (TEXT, else standard input).
+The message's significant words (English and French stop words and words
+under three letters dropped, accents folded, plural `s` dropped) are
+counted against the words of each live item of every live ledger: its title,
+its next step and the title of the goal above it. A thread of another place
+is named, `this looks like PLACE's thread CODE (TITLE)`, only when it shares
+at least 2 words, beats the best item at PATH's own place by at least 1 and
+is not tied with a thread of a third place; otherwise nothing is printed. It
+writes no ledger; a line printed is recorded as the outcome
+`threads.wrong-session-matched`. The skill gate lets it pass.
 
 `show PATH` prints the whole ledger as Markdown (PATH an address or
 `L<id>`, which reaches a closed one, its last line `closed: TIME` or
@@ -226,7 +337,7 @@ writer words and hooks, flags on and off, Stop hooks' verdicts, and the
 `practice` rows `close-summary` and `status-label`) counted
 by kind and rule, overall and per ledger (the kind `threads` too, the events of the threads mechanisms, rule `MECHANISM.EVENT`; `threads-report` reads them); and over every ledger a last
 line `closed ledgers: N finished, M abandoned`; it writes nothing. `threads-report [PATH] [--since DATE] [--baseline FILE] [--json]` prints, per mechanism of the threads design over a window, the events fired, those counted as acted on, and the measure the mechanism targets beside the baseline's (`not measured yet` where the window's cannot be computed); the baseline is the table file named by `--baseline FILE` or the environment variable `LEDGER_THREADS_BASELINE`, else the baseline column says `no baseline given`; it writes nothing. `--json` on `check`,
-`status`, `show`, `survey` and `stats` prints JSON v1: one object whose first key
+`status`, `show`, `survey`, `match` and `stats` prints JSON v1: one object whose first key
 is `"schema": 1`, which the viewer and any other reader take and refuse
 in any other number. `check --fix-hints` prints, after each FAIL line, one indented
 `  hint: …` line naming the form expected and the command that fixes it.
@@ -346,6 +457,21 @@ so the file is not followed on to a descendant. The quote of `new --goal`,
 warned of, exit 0, unless `--said-in WHERE` says where it was said
 (stored, shown on the line). No transcript found: a warning, nothing
 checked. `docs/journal.md`, section 4, has the rules.
+A word the user typed to another session, which relayed it, is filed
+with `word PATH P<n> --word W --carried-by SESSION_ID --message ID` (and
+the same with `--series`), which reads it from the carrier's own
+transcript instead of this one's. It holds only when the user said, in
+this session or in the viewer, `@NAME carry my word` (taken back by
+`@NAME stop carrying my word`) before the word; NAME's peer messages
+come, by the journal's `sessions` table, from SESSION_ID; ID is the
+`uuid` of one prompt the user typed in that transcript (never a tool
+result, hook text, subagent or summary record, nor a peer message); it
+names Ledger (or the repository), each piece and each word, as in
+`Ledger: commit P7`; it is newer than the pieces' await and not used
+before for them. Any failure is refused, naming the condition, and
+recorded as a `words.carried-refused` outcome; a filed one is a
+`words.carried` outcome per piece, with the carrier's session id, the
+message id, its time and the transcript's path also in the decision.
 `criterion PATH D<n> (--met EVIDENCE | --unmet WHY | --unmark | --text
 T)` marks a criterion `[x]` with evidence or `[-]` with why, takes the
 mark back to `[ ]` (`--unmark`, its evidence or why cleared), or
@@ -709,7 +835,7 @@ also what the waker needs, registered by the user (The waker, below).
   scanned for the call, stopping at the first hit, and a hit is kept in
   `skill_calls/SESSION_ID` beside the journal. The accepted skills are
   the `ACCEPTED` list of the hook: orchestration and threads. `show`, `check --peek`,
-  `status`, `stats`, `survey`, `brief`, `help` and `inbox` pass, as do a
+  `status`, `stats`, `survey`, `match`, `brief`, `help` and `inbox` pass, as do a
   delegate, a place with no live ledger, an unreadable transcript and
   any other command.
 - **uncommitted** (Stop): the recorded files a git repository still
@@ -895,6 +1021,31 @@ or no longer served* with a link to *All ledgers*, or *Signed out* with
 a *Sign in* link. The status goes by itself once the page follows the
 ledger again. The user starts it; no hook does.
 
+**When it is not running.** Only the user starts the viewer, so a reply
+must not leave its detail only on a page nobody can open. `ledger
+viewer-status PATH` asks the health URL (`GET /health`, which answers `ok`;
+`LEDGER_VIEWER_URL`, Settings and environment, or the first `bind`
+address) with a timeout of 1 s and prints `viewer up` (exit 0), or
+`viewer down (REASON)` (exit 1; the reasons: `connection refused`, `no
+answer within 1 s`, `answered 503, not 200 ok`, or the system's words). It
+asks anew at each run; a probe that finds the viewer down is the outcome
+`replies.viewer-down` of the ledger. The status line, shown by `status`,
+`check`, `survey` and the Stop hook, ends with `viewer down` while the
+probe says so; it reads the last probe, kept in `viewer/probe` beside the
+journal and shared by the sessions, for 30 seconds, and only then asks
+again, so a run of status lines makes one request. The mark says that
+the detail must ride in the reply: `ledger viewer-status PATH
+--detail-inline` says so (it asks anew, records `replies.detail-inline`,
+and is refused while the viewer is up). The mark is a guess the user can
+contradict: when they say the viewer is up, `ledger viewer-status PATH
+--up --quote "the viewer is up"` files their words (the quote is looked for
+in their messages as a goal's is: a warning when it is in none, unless
+`--said-in WHERE` says where) and the viewer counts as up for that session
+alone, in the line and for `--detail-inline`; the word is `viewer/up/ID`,
+and another session, or the same one after seven days of silence, does not
+have it. It writes no ledger item, and, as it writes outcome rows and that
+file, the skill gate treats it as a writer.
+
 **Closed ledgers.** The index head links to *Closed ledgers*, `/closed`:
 a table of every closed ledger, the last closed first, each row its
 `L<n>` and title (the last goal's, else the project's name), project,
@@ -938,7 +1089,8 @@ under the item it sits under, else under the first goal, *waiting* while
 it is asked or answered, *done* once read or acted on, *dropped* when
 another replaced it. Its next step is the one the ledger holds
 (`--next`), else a piece's doing line, else its plan, and its return
-point the one it holds (`--return`). Keys 1 to 5 (and the tabs) switch
+point the one it holds (`--return`); a parked piece's trigger is a badge in
+words, armed or fired. Keys 1 to 5 (and the tabs) switch
 view, one selection is shared by all and kept in the URL's fragment
 (`#focus/P3`, so it survives a reload), any title opens Focus on its
 thread, and *h* goes back to the pin, *you are here*: the item the
@@ -999,7 +1151,8 @@ page's head does (`Render::Written`). The page writes no ledger item: it posts t
 view or a card opened to `/l/ID/threads/seen`, which files an outcome row
 `page.view-opened` (detail: the view) or `page.card-opened` (ref: the
 thread; detail: its kind), and `return-points.shown` (same ref and
-detail) when the card shows a return point, through
+detail) when the card shows a return point; the viewer files `page.mark-made`
+(ref: the ask; detail `read`) once a "Mark read" send is committed, through
 `Ledger::ThreadsEvents`, the same
 origin and token checks as a send, and `threads-report` counts them.
 
@@ -1725,6 +1878,9 @@ Written:
   (commit-record), `status/ID` (status-stop), `dispatches/ID`
   (brief-piece's writing dispatches), `skill_calls/ID` (skill-gate, empty:
   its presence says the skill was invoked), `delegates/ID` (delegate-seen),
+  `viewer/probe` (the last health probe, shared by the sessions) and
+  `viewer/up/ID` (the user's word that the viewer is up, empty; one per
+  session, removed when another is written once untouched for seven days),
   `pushes` (word-gate, one line per repository and remote) and `stamps/REPO` (the
   gate stamps, Tests below). Each is replaced whole through a temporary
   name, except the three a hook appends to, `edits/ID`, `dispatches/ID`
@@ -1823,6 +1979,12 @@ it is unset:
 - `LEDGER_VIEWER_LOCAL`: the viewer's local settings file,
   `~/.config/ledger-viewer/app.local.rb`; `rake check:pre-flight` reads
   it too.
+- `LEDGER_VIEWER_URL`: the viewer's health URL for `viewer-status` and
+  the status line, as given; unset, it is built from the settings (the
+  first `bind` address, `https` when `tls` is set, under `prefix`, then
+  `/health`). `off` asks for no probe: `viewer-status` says `viewer
+  unknown`, the status line says nothing, and the suites set it so that
+  no test reaches a viewer.
 - `LEDGER_MOCKUP_TTL`: seconds a mockup key lives, 3600, read at boot.
 - `CLAUDE_CODE_SESSION_ID`: the session a write is attributed to
   (`session:ID`; unset, the actor is `cli`), the session whose beat

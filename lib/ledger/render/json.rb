@@ -79,7 +79,8 @@ module Ledger
             # asks, tree and series.
             def rows
                 { asks: AskRows.new(@snapshot).call,
-                  tree: TreeRows.new(@snapshot).call,
+                  tree: TreeRows.new(@snapshot, @derive.triggers,
+                                     @derive.flags).call,
                   series: SeriesRows.new(@snapshot, @context.spent).call }
             end
 

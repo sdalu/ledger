@@ -27,7 +27,7 @@ class ThreadsEventsTest < JournalTest
     end
 
     def test_the_ledger_may_be_named_by_its_id
-        Events.record(mechanism: "polls", event: "remains-typed",
+        Events.record(mechanism: "polls", event: "typed",
                       path: @journal.path, ledger_id: @ledger[:id])
 
         ids = rows.map { it[:ledger_id] }

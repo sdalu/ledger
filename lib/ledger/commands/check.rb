@@ -32,12 +32,17 @@ module Ledger
             def run(path)
                 ledger = journal.ledger(path)
                 snapshot = Snapshot.read(journal.db, ledger[:id])
-                results = Checks.run(snapshot,
-                                     final: @opts.fetch(:final, false))
+                results = rules(snapshot)
                 status = beat(ledger, status_line(snapshot, shown: true))
                 record_flags(snapshot)
                 @opts[:json] ? json(results, status) : plain(results, status)
                 results.all? { it[1] } ? 0 : 1
+            end
+
+            # The verdicts, the thread rules read with the journal.
+            def rules(snapshot)
+                Checks.run(snapshot, final: @opts.fetch(:final, false),
+                                     derive: Derive.read(journal.db, snapshot))
             end
 
             # A rule that passes with a detail warns: the line says so and

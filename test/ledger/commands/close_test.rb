@@ -190,7 +190,8 @@ class CloseAfterActionTest < CommandCase
         ok("close", BETA)
 
         assert_equal [["practice", "close-summary", @beta, "5 lines", nil]],
-                     db[:outcomes].select_map(%i[kind rule ledger_id detail
+                     db[:outcomes].exclude(kind: "threads")
+                                  .select_map(%i[kind rule ledger_id detail
                                                  ref])
     end
 

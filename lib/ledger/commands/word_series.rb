@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "ledger/asked_since"
+require "ledger/commands/word_carried"
 require "ledger/commands/word_start"
 require "ledger/series"
 require "ledger/threads_events"
@@ -18,6 +19,7 @@ module Ledger
         # include line keeps Word within its size limit).
         module WordSeries
             include WordStart
+            include WordCarried
 
             PIECE = /\AP[1-9]\d*\z/
             OPTIONS = {
@@ -28,7 +30,7 @@ module Ledger
                 quote: ["--quote TEXT",
                         "with --series, the user's message (the series as " \
                         "filed by default)"]
-            }.freeze
+            }.merge(WordCarried::OPTIONS).freeze
 
             # `word --series` takes no target: its run is this one, the
             # word's own for any other call.
@@ -42,7 +44,7 @@ module Ledger
                 end
             end
 
-            def self.included(base) = base.prepend(Entry)
+            def self.included(base) = base.prepend(WordCarried::Entry, Entry)
 
             private
 
@@ -105,6 +107,8 @@ module Ledger
             # The user's message as --quote gives it, else the series as
             # filed.
             def series_quote(refs, words)
+                return carried_quote if @proof
+
                 given = @opts[:quote]
                 return line(given, "--quote").tap { quoted!(it) } if given
 

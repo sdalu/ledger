@@ -10,7 +10,7 @@ class HookOutcomesTest < HookTest
     VIEWER = { tool_name: "Bash",
                tool_input: { command: "ledger-viewer start" } }.freeze
 
-    def outcomes = db[:outcomes].order(:id).all
+    def outcomes = db[:outcomes].exclude(kind: "threads").order(:id).all
     def columns(*names) = outcomes.map { it.values_at(*names) }
 
     # A finished ledger: one piece verified, its criterion unmarked.

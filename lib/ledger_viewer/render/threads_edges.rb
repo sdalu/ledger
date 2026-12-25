@@ -1,13 +1,35 @@
 # frozen_string_literal: true
 
+require "time"
+
 module LedgerViewer
     module Render
         # What the ledger holds of an item's place in the tree, for the
         # threads tree (ThreadsTree mixes it in): its parent edge, its next
         # step and its return point, read from the `tree` of the document
-        # (`@tree`, by id). An item the ledger gives no parent stands
-        # where the tree puts it for want of one.
+        # (`@tree`, by id), and its trigger. An item the ledger gives no
+        # parent stands where the tree puts it for want of one.
         module ThreadsEdges
+            # `{spec, state, at}` of the trigger of ID (state armed, fired,
+            # picked or folded; `at` the ms of its arming, its fire or its
+            # pick), nil for none.
+            def trigger_of(id)
+                held = own(id, "trigger") or return
+
+                state = held.fetch("state")
+                at = held["picked_at"] || held["fired_at"] || held["armed_at"]
+                { spec: held.fetch("spec"), state:,
+                  at: at && (Time.iso8601(at).to_f * 1000).round }
+            end
+
+            # `[{rule, text}]` the thread rules raise on the item ID
+            # (ThreadFlags), empty for none; the words are the ledger's.
+            def flags_of(id)
+                (own(id, "flags") || []).map do |flag|
+                    { rule: flag.fetch("rule"), text: flag.fetch("text") }
+                end
+            end
+
             private
 
             # The parent the ledger gives the item ID, else nil.

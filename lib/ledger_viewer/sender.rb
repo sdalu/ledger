@@ -2,6 +2,7 @@
 
 require "ledger"
 require "ledger/inbox"
+require "ledger/threads_events"
 
 require_relative "form"
 require_relative "render/next_waiting"
@@ -27,6 +28,10 @@ module LedgerViewer
         Post = Data.define(:lid, :route, :body, :length, :action, :token,
                            :actor)
 
+        # What a send filed: the page it goes back to, the ledger entry
+        # and the bodies.
+        Filed = Data.define(:anchor, :entry, :bodies)
+
         def initialize(ledgers) = @ledgers = ledgers
 
         def call(post)
@@ -34,7 +39,7 @@ module LedgerViewer
                 post.length.between?(1, MAX_BODY)
             form = Form.parse(post.body)
             stale!(form, post)
-            @ledgers.journal.transaction { file(form, post) }
+            marked(@ledgers.journal.transaction { file(form, post) })
         rescue Ledger::Locked
             raise
         rescue Ledger::Refused => e
@@ -49,7 +54,21 @@ module LedgerViewer
             Ledger::Inbox.append(@ledgers.journal, entry.path,
                                  bodies.map { entry_of(it) },
                                  actor: post.actor)
-            "/l/#{post.lid}##{anchor(entry, post.route, bodies.first)}"
+            card = anchor(entry, post.route, bodies.first)
+            Filed.new("/l/#{post.lid}##{card}", entry, bodies)
+        end
+
+        # A `page.mark-made` row for each "Mark read" the send filed, once
+        # the transaction has committed; -> where the page goes back to.
+        def marked(filed)
+            filed.bodies.select { it.fields["read"] }.each do |body|
+                Ledger::ThreadsEvents.record(
+                    mechanism: "page", event: "mark-made", detail: "read",
+                    ref: body.fields["ref"], path: @ledgers.journal.path,
+                    ledger_id: filed.entry.ledger_id, err: nil
+                )
+            end
+            filed.anchor
         end
 
         # The hash Inbox.append files: the fields, then the text.

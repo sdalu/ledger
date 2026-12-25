@@ -8,6 +8,7 @@
 <% tabs.each do |tab| %><a href="#<%= tab.name %>" data-view="<%= tab.name %>"><%= tab.label %> <kbd><%= tab.key %></kbd><% if tab.name == "answers" %><span class="thr-unread" data-unread-count></span><% end %></a>
 <% end %></nav>
 <p class="thr-selbar" data-selbar aria-live="polite"></p>
+<div class="thr-flags" data-flags hidden></div>
 <ul class="thr-legend" aria-label="States">
 <% states.each do |state, word| %><li><span class="thr-chip is-<%= state %>"><%= word %></span></li>
 <% end %><li><span class="thr-pin">&#x25C9; you are here</span></li>

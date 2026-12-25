@@ -8,16 +8,23 @@ require "ledger/freshness"
 require "ledger/hooks/places"
 require "ledger/outcomes"
 require "ledger/render/markdown"
+require "ledger/viewer_state"
 
 module Ledger
     module Hooks
         # One of the session's ledgers as a hook reads it: its address,
         # its Snapshot, and (unless asked not to) its Derive and its
         # Freshness::Mark, which its status line carries.
-        Found = Data.define(:address, :snapshot, :derive, :freshness) do
+        Found = Data.define(:address, :snapshot, :derive, :freshness,
+                            :session) do
             def status_line
-                Derive::StatusLine.new(derive, freshness:).to_s
+                down = ViewerState.down?(journal: Journal.path, session:,
+                                         ledger_id: snapshot.ledger_id)
+                Derive::StatusLine.new(derive, freshness:,
+                                               viewer_down: down).to_s
             end
+
+            def waiting_text = Derive::StatusLine.new(derive).waiting_text
         end
 
         # The session's ledgers (the old `ledgers()` locator): the live
@@ -52,7 +59,8 @@ module Ledger
                 address = Address.of(row)
                 Found.new(address: address.to_s, snapshot:,
                           derive: now && Derive.read(db, snapshot, now:),
-                          freshness: now && mark(db, row[:id], payload))
+                          freshness: now && mark(db, row[:id], payload),
+                          session: Outcomes.session(payload))
             end
 
             # The ledger's last write and stale mark, for the payload's

@@ -9,6 +9,7 @@ require "ledger/derive"
 require "ledger/help"
 require "ledger/read"
 require "ledger/render/markdown"
+require "ledger/shown_line"
 
 module Ledger
     # The command line (docs/journal.md, section 4): `bin/ledger WORD
@@ -25,16 +26,17 @@ module Ledger
     class CLI
         WORDS = %w[new goal check show status close fact constraint
                    decide noticed criterion edit retire piece ask answer word
-                   choice renumber undo restore inbox take mockup survey stats
-                   threads-report waker purge vacuum githook gate-stamp brief
-                   prune-pictures user-ask code-false-positive].freeze
+                   choice renumber undo restore inbox take mockup survey match
+                   stats threads-report waker purge vacuum githook gate-stamp
+                   brief prune-pictures user-ask code-false-positive merge
+                   not-a-thread viewer-status].freeze
         # The words that write to the journal: their refusals are the
         # practice's, recorded in outcomes (RefusalOutcomes).
         WRITERS = %w[new goal fact constraint decide noticed criterion
                      edit retire piece ask answer word choice renumber undo
                      restore
                      take mockup close purge vacuum waker
-                     prune-pictures user-ask].freeze
+                     prune-pictures user-ask merge not-a-thread].freeze
         # Words of other pieces of the build: refused as not built yet.
         NOT_BUILT = [].freeze
 
@@ -282,11 +284,29 @@ module Ledger
 
             # The status line of SNAPSHOT; with `shown:` the line a session
             # reads (`status`, `check`), stamped with the ledger's last
-            # write and its stale mark (Freshness), which is recorded.
+            # write and its stale mark (Freshness), which is recorded. The
+            # triggers it finds fired, picked or folded are recorded too
+            # (Triggers), not by a dry run; the shown line is ShownLine's.
             def status_line(snapshot, shown: false)
                 derive = Derive.read(journal.db, snapshot)
-                mark = shown ? freshness(snapshot) : nil
-                Derive::StatusLine.new(derive, freshness: mark).to_s
+                record_triggers(snapshot, derive) unless @opts[:dry_run]
+                unless @opts[:dry_run]
+                    ThreadFlags.record_for(journal, snapshot, derive, err: @err)
+                end
+                return Derive::StatusLine.new(derive).to_s unless shown
+
+                ShownLine.call(journal, snapshot, derive, freshness(snapshot))
+            end
+
+            # Not inside a transaction of the caller's: its lock would make
+            # the outcome's own write wait out the busy timeout.
+            def record_triggers(snapshot, derive)
+                return if journal.db.in_transaction?
+
+                ledger_id = snapshot.ledger_id
+                Triggers.record(journal.db, derive.triggers, ledger_id:,
+                                                             path: journal.path,
+                                                             err: @err)
             end
 
             def freshness(snapshot)
@@ -308,6 +328,7 @@ require "ledger/commands/goal"
 require "ledger/commands/check"
 require "ledger/commands/show"
 require "ledger/commands/status"
+require "ledger/commands/viewer_status"
 require "ledger/commands/close"
 require "ledger/commands/expiring"
 require "ledger/commands/fact"
@@ -330,9 +351,12 @@ require "ledger/commands/inbox"
 require "ledger/commands/take"
 require "ledger/commands/mockup"
 require "ledger/commands/survey"
+require "ledger/commands/match"
 require "ledger/commands/stats"
 require "ledger/commands/threads_report"
 require "ledger/commands/code_false_positive"
+require "ledger/commands/merge"
+require "ledger/commands/not_a_thread"
 require "ledger/commands/waker"
 require "ledger/commands/purge"
 require "ledger/commands/prune_pictures"

@@ -12,13 +12,14 @@ module Ledger
 
         SECTIONS = {
             "A ledger" => %w[new goal close],
-            "Reading" => %w[check show status survey stats
+            "Reading" => %w[check show status survey match stats
                             threads-report brief],
             "Items" => %w[fact constraint decide noticed criterion
                           edit retire],
             "Pieces and questions" => %w[piece ask choice mockup],
             "The user's asks" => %w[user-ask],
-            "Replies" => %w[code-false-positive],
+            "Threads" => %w[merge not-a-thread],
+            "Replies" => %w[code-false-positive viewer-status],
             "The user's word" => %w[inbox take answer word waker],
             "History" => %w[renumber undo restore purge prune-pictures vacuum],
             "The gate" => %w[gate-stamp githook]

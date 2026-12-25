@@ -4,6 +4,7 @@ require "json"
 
 require "ledger/change_tree"
 require "ledger/freshness"
+require "ledger/threads_life"
 require "ledger/tree_write"
 
 module Ledger
@@ -61,7 +62,7 @@ module Ledger
                 raise Sequel::Rollback if dry?
             end
             record_session(result) unless dry?
-            Freshness.after_write(@journal, result) unless dry?
+            [Freshness, ThreadsLife].each { it.after_write(@journal, result) }
             result
         end
 

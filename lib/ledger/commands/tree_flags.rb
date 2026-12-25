@@ -2,11 +2,13 @@
 
 require "ledger/threads_events"
 require "ledger/tree_write"
+require "ledger/triggers"
 
 module Ledger
     module Commands
-        # `--parent CODE`, `--next TEXT` and `--return TEXT`, the tree
-        # fields of an item (Tree), on a command that writes one. A command
+        # `--parent CODE`, `--next TEXT`, `--return TEXT` and `--trigger
+        # SPEC`, the tree fields of an item (Tree), on a command that writes
+        # one (a trigger only a piece takes, Triggers). A command
         # includes this module and nothing else: the flags are registered
         # with its others, the fields are set in the write the command
         # makes, on the item it writes (the id its block returns, else the
@@ -21,7 +23,9 @@ module Ledger
                 next_step: ["--next TEXT", "the step to take next; '' clears " \
                                            "it"],
                 return_point: ["--return TEXT", "the point to come back to; " \
-                                                "'' clears it"]
+                                                "'' clears it"],
+                trigger: ["--trigger SPEC",
+                          "a piece's trigger: #{Triggers::LIST}; '' clears it"]
             }.freeze
 
             private
@@ -74,16 +78,36 @@ module Ledger
                 value
             end
 
-            # The `threads` event of the parent the write gave: opened for
-            # an item that had none, re-parented when it changed.
+            # The `threads` events of what the write gave: the parent (opened
+            # for an item that had none, re-parented when it changed) and
+            # the trigger armed.
             def tree_record(result)
                 outcome = @tree_outcome
-                return if result.dry || outcome&.event.nil?
+                return if result.dry || outcome.nil?
 
+                parent_event(result, outcome) if outcome.event
+                armed_event(result, outcome) if outcome.armed
+            end
+
+            def parent_event(result, outcome)
                 event = outcome.event == :opened ? "opened" : "re-parented"
                 ThreadsEvents.record(
                     mechanism: "threads", event:, ref: outcome.ref,
                     detail: "under #{outcome.parent}",
+                    ledger_id: result.after.ledger_id, path: journal.path,
+                    err: @err
+                )
+            end
+
+            # Not inside a transaction of the caller's: its lock would make
+            # the outcome's own write wait out the busy timeout.
+            def armed_event(result, outcome)
+                return if journal.db.in_transaction?
+
+                ThreadsEvents.record(
+                    mechanism: "triggers", event: "armed", ref: outcome.ref,
+                    detail: Triggers.detail(outcome.armed,
+                                            result.event[:at]),
                     ledger_id: result.after.ledger_id, path: journal.path,
                     err: @err
                 )

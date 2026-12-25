@@ -66,7 +66,8 @@ class OutcomesOwnJournalTest < JournalTest
         lent("check", BETA)
 
         assert_equal [%w[flag_on pictures-fresh]],
-                     db[:outcomes].select_map(%i[kind rule])
+                     db[:outcomes].exclude(kind: "threads")
+                                  .select_map(%i[kind rule])
         assert_equal 0, @other.db[:outcomes].count
     end
 

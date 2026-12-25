@@ -22,6 +22,8 @@ Minitest.after_run { FileUtils.rm_rf(SANDBOX) }
 # refuse the words the tests file as the user
 ENV["CLAUDE_CONFIG_DIR"] = File.join(SANDBOX, "claude")
 ENV["LEDGER_JOURNAL"] = File.join(SANDBOX, "journal.db")
+# nor the viewer itself: a probe is off unless a test names a stub
+ENV["LEDGER_VIEWER_URL"] = "off"
 
 # The machine's local file and certificate directory are under ~/.config,
 # which the suite never reads or writes: the loader is pointed here.

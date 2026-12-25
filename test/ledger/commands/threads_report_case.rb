@@ -19,7 +19,7 @@ class ThreadsReportCase < CommandCase
     ROWS = [["asks.answered", :beta, SINCE + 1, nil],
             ["asks.read-page", :beta, SINCE + 2, "s1"],
             ["asks.read-word", :beta, SINCE + 3, "s1"],
-            ["polls.remains-typed", :beta, SINCE + 4, "s1"],
+            ["polls.typed", :beta, SINCE + 4, "s1"],
             ["triggers.picked", :alpha, SINCE + 5, nil],
             ["asks.read-page", :beta, SINCE - DAY, nil]].freeze
 

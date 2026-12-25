@@ -14,9 +14,12 @@ module ThreadsPageSupport
     def setup
         super
         @ledger = File.join(@dir, "threads", ".claude", "LEDGER.md")
-        ThreadsFixture.build(@journal, @ledger)
+        threads_fixture.build(@journal, @ledger)
         @lid = Digest::SHA1.hexdigest(@ledger)[0, 10]
     end
+
+    # The fixture whose ledger the page is drawn from.
+    def threads_fixture = ThreadsFixture
 
     # The threads page, signed in (once per test).
     def page

@@ -2,6 +2,9 @@
 
 $LOAD_PATH.unshift File.expand_path("../../lib", __dir__)
 
+# No test reaches the viewer: a probe is off unless a test names a stub.
+ENV["LEDGER_VIEWER_URL"] = "off"
+
 require "fileutils"
 require "minitest/autorun"
 require "tmpdir"

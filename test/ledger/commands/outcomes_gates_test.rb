@@ -13,7 +13,8 @@ class OutcomesGatesTest < CommandCase
                 "--no-picture", "w"].freeze
 
     def columns(*names)
-        db[:outcomes].order(:id).map { it.values_at(*names) }
+        db[:outcomes].exclude(kind: "threads").order(:id)
+                     .map { it.values_at(*names) }
     end
 
     def test_a_close_refused_by_final_records_each_failing_check

@@ -13,6 +13,7 @@ require "ledger/checks/option_pictures"
 require "ledger/checks/pieces"
 require "ledger/checks/prepares_waits"
 require "ledger/checks/sides"
+require "ledger/checks/threads"
 
 module Ledger
     # The check rules of `ledger check` (docs/journal.md, section 5), in
@@ -87,6 +88,7 @@ module Ledger
                  prefix: "no before/after: "),
             warning("pictures-fresh", Fresh),
             warning("pictures-options", OptionPictures),
+            *ThreadFlags::RULES.map { warning(it, Threads.new(it)) },
             rule("titles", ->(d) { Pieces.titles(d) + Open.titles(d) }),
             rule("details", ->(d) { Pieces.details(d) + Open.details(d) }),
             rule("codes", Codes.method(:problems)),
@@ -114,9 +116,10 @@ module Ledger
 
         # -> [[name, ok, detail]] for every rule that runs, in order;
         # FINAL adds the rules of `check --final`. A rule that passes
-        # with a detail warns.
-        def run(snapshot, final: false)
-            derive = Derive.new(snapshot)
+        # with a detail warns. DERIVE is the one the caller read with
+        # the journal (`Derive.read`), which the thread rules need to
+        # see the ledgers beside this one.
+        def run(snapshot, final: false, derive: Derive.new(snapshot))
             RULES.select { final || !it.final }.map do |rule|
                 verdict(rule, derive, final)
             end

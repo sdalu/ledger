@@ -30,6 +30,23 @@ class ReadEntryTest < ViewerTest
         assert_match(/\Aviewer:/, actors.last)
     end
 
+    def test_a_mark_made_is_recorded_as_a_page_event_once_filed
+        say([%w[ref U1]])
+
+        assert_equal [["page.mark-made", nil, "ref U1; read"]], marks
+    end
+
+    def test_a_refused_mark_records_nothing
+        say([%w[ref U4]])
+
+        assert_empty marks
+    end
+
+    def marks
+        @journal.db[:outcomes].where(rule: "page.mark-made")
+                .select_map(%i[rule ref detail])
+    end
+
     def test_the_ask_itself_is_not_changed
         say([%w[ref U1]])
 

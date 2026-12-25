@@ -31,6 +31,34 @@ class StatusStopTest < HookTest
                                         .select_map(:session)
     end
 
+    # What waits on the user is named by the line shown: the row says
+    # what, once.
+    def test_the_waiting_clauses_shown_are_recorded
+        write("import") { piece(it, status: "out") }
+        write("import") { await(it, piece(it)) }
+        stop
+
+        assert_equal [[ID, "your word: P2 (start)"]], waiting
+        refute_nil stop(id: "sess-2").out
+        assert_equal 2, waiting.size
+    end
+
+    def test_a_line_naming_nothing_waiting_writes_no_row
+        write("import") { piece(it, status: "out") }
+        stop
+
+        assert_empty waiting
+    end
+
+    def waiting
+        db[:outcomes].where(rule: "replies.waiting-lines-shown")
+                     .select_map(%i[session detail])
+    end
+
+    def await(change, id)
+        change.insert(:piece_awaits, piece_id: id, position: 0, word: "start")
+    end
+
     # A piece out, written an hour ago, the session editing just now.
     def stale_session
         write("import") { piece(it, status: "out") }

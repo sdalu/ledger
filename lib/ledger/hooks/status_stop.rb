@@ -6,6 +6,7 @@ require "ledger/freshness"
 require "ledger/hooks/edit_record"
 require "ledger/hooks/ledgers"
 require "ledger/outcomes"
+require "ledger/waiting_shown"
 
 module Ledger
     module Hooks
@@ -45,6 +46,7 @@ module Ledger
 
                 remember(id, text)
                 stale_shown(payload, found)
+                waiting_shown(payload, found)
                 through(payload, "status shown")
                 Answer.json(systemMessage: text)
             end
@@ -56,6 +58,18 @@ module Ledger
                 found.each do |ledger|
                     Freshness.shown(ledger.snapshot.ledger_id, ledger.freshness,
                                     path: Journal.path, session:)
+                end
+            end
+
+            # The `replies.waiting-lines-shown` row of each ledger of FOUND
+            # whose line is shown (a piece out or back), in this hook's
+            # journal.
+            def waiting_shown(payload, found)
+                session = Outcomes.session(payload)
+                found.select { live?(it.derive) }.each do |ledger|
+                    WaitingShown.call(ledger.snapshot.ledger_id,
+                                      ledger.waiting_text,
+                                      path: Journal.path, session:)
                 end
             end
 

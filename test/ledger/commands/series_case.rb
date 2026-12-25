@@ -44,7 +44,8 @@ class SeriesCase < DiffCase
     end
 
     def outcomes
-        db[:outcomes].where(kind: "threads").order(:id)
+        db[:outcomes].where(kind: "threads")
+                     .where(Sequel.like(:rule, "words.%")).order(:id)
                      .select_map(%i[rule ref detail])
     end
 end

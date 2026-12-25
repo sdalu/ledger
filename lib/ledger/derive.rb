@@ -263,9 +263,12 @@ module Ledger
         # TITLE is the latest Goal block's title, or the ledger's address
         # when none is set, so that two live ledgers in one session are
         # told apart. With `deferred:` (each piece with its condition),
-        # then `stalled:` after blocked (U14), then `ready, unsent:` (each
-        # piece with its age), then `held:` (each piece with its reason),
-        # then `doing:` (each piece out with the step it is worked at).
+        # then `N trigger(s) fired:` (the parked pieces whose trigger fired
+        # and was not picked), then `N flagged:` (the items the thread
+        # rules flag, ThreadFlags), then `stalled:` after blocked (U14), then
+        # `ready, unsent:` (each piece with its age), then `held:` (each
+        # piece with its reason), then `doing:` (each piece out with the
+        # step it is worked at).
         # With `freshness:` (a Freshness::Mark) `written HH:MM` follows the
         # viewer's clause, then `stale since HH:MM` when the ledger is
         # stale. The beat's `unchanged ×N` is the check command's to
@@ -278,17 +281,23 @@ module Ledger
                 [count, count.zero? ? line : "#{line} · unchanged ×#{count}"]
             end
 
-            def initialize(derive, freshness: nil)
+            def initialize(derive, freshness: nil, viewer_down: false)
                 @derive = derive
                 @freshness = freshness
+                @viewer_down = viewer_down
             end
 
             def to_s
                 parts = [criteria, pieces, *states, *doing, *unsent, *held,
-                         *waiting, *viewer, *Freshness.clauses(@freshness)]
+                         *waiting, *viewer, *Freshness.clauses(@freshness),
+                         *("viewer down" if @viewer_down)]
                 parts << "done: propose close" if done?
                 "Status (#{head}) — #{parts.join(" · ")}"
             end
+
+            # The clauses naming what waits on the user, as the line shows
+            # them; empty when it names none.
+            def waiting_text = waiting.join(" · ")
 
             private
 
@@ -319,7 +328,8 @@ module Ledger
                 [named("out") { it[:status] == "out" },
                  named("back") { it[:status] == "back" },
                  named("blocked") { it[:status] == "blocked" },
-                 deferred,
+                 deferred, Triggers.clause(@derive.triggers),
+                 ThreadFlags.clause(@derive.flags),
                  named("stalled") { @derive.stalled?(it) }].compact
             end
 
@@ -401,3 +411,5 @@ module Ledger
 end
 
 require "ledger/checks/runner"
+require "ledger/derive_flags"
+require "ledger/derive_triggers"

@@ -119,7 +119,7 @@ module Ledger
             end
 
             def decision(change, piece, given, ids)
-                src = " (#{ids.join(", ")}, from the viewer)" if ids.any?
+                src = source(ids)
                 body = "P#{piece[:n]}: \"#{given}\"#{src}"
                 date = @opts.fetch(:date) { Time.now.strftime("%F") }
                 refuse("not a decision line: - #{date} — #{body} — by user") \

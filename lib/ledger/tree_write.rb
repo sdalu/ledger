@@ -2,6 +2,7 @@
 
 require "ledger/tree"
 require "ledger/tree_parent"
+require "ledger/tree_trigger"
 
 module Ledger
     # What a write of an item says of its place in the tree (Tree): the
@@ -13,14 +14,17 @@ module Ledger
     #
     # A parent is a `parent` link edge; an ask's is the item it sits under
     # (`asks.under_kind`, `asks.under_id`), set when it is filed
-    # (UserAsk), so an ask takes no `parent` here.
+    # (UserAsk), so an ask takes no `parent` here. A piece's trigger is
+    # the text of one of Triggers' kinds, kept in its `tree` row.
     class TreeWrite
         include TreeParent
+        include TreeTrigger
 
         # What `apply` did to REF's parent, to PARENT: EVENT is :opened (an
         # item that had none gained one), :re_parented (it changed or was
-        # taken off) or nil (it stayed).
-        Outcome = Data.define(:ref, :parent, :event)
+        # taken off) or nil (it stayed); ARMED the trigger text it gained,
+        # nil when its trigger stayed or was taken off.
+        Outcome = Data.define(:ref, :parent, :event, :armed)
 
         KINDS = Tree::TABLES.invert.freeze
 
@@ -65,16 +69,18 @@ module Ledger
 
         # Sets what is given of REF's tree fields: `next_step` and
         # `return_point` (a value of '' clears it), `parent` (a G<n>, P<n>
-        # or O<n>, `none` to take it off); -> an Outcome.
-        def apply(ref, parent: nil, next_step: nil, return_point: nil)
+        # or O<n>, `none` to take it off) and `trigger` (a piece's, '' takes
+        # it off); -> an Outcome.
+        def apply(ref, parent: nil, next_step: nil, return_point: nil,
+                  trigger: nil)
             kind, row = item(ref)
             if parent && kind == "U"
                 raise Refused, "an ask sits under the item it is filed " \
                                "under: --under"
             end
-            fields(kind, row[:id], next_step:, return_point:)
+            armed = fields(kind, row[:id], next_step:, return_point:, trigger:)
             self.class.touch(@change, Tree::TABLES.fetch(kind), row[:id])
-            Outcome.new(ref:, parent:,
+            Outcome.new(ref:, parent:, armed:,
                         event: (reparent(kind, row, ref, parent) if parent))
         end
 
@@ -92,14 +98,18 @@ module Ledger
             raise Refused, "#{ref} is no item of this ledger"
         end
 
-        def fields(kind, id, next_step:, return_point:)
+        # Sets the fields given of the item KIND, ID; -> the trigger text
+        # it gained, else nil.
+        def fields(kind, id, next_step:, return_point:, trigger:)
             given = { next_step:, return_point: }.compact
+                                                 .transform_values { line(it) }
+            given[:trigger] = trigger_text(kind, trigger) unless trigger.nil?
             return if given.empty?
 
             self.class.mark(@change, kind, id, @change.at)
             row = @change.row(:tree, item_kind: kind, item_id: id)
-            @change.update(:tree, row[:id],
-                           **given.transform_values { line(it) })
+            @change.update(:tree, row[:id], **given)
+            given[:trigger] unless given[:trigger] == row[:trigger]
         end
 
         # A line, or nil for the empty one, which clears the field.

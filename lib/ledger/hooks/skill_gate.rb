@@ -23,7 +23,8 @@ module Ledger
         # The read-only words, no live ledger, a delegate, a missing or
         # unreadable transcript, and any other command pass.
         module SkillGate
-            READ_ONLY = %w[show status stats survey brief help inbox].freeze
+            READ_ONLY = %w[show status stats survey match brief help
+                           inbox].freeze
             # The skills whose invocation lifts the gate.
             ACCEPTED = %w[orchestration threads].freeze
             ONE_OF = ACCEPTED.join("|")

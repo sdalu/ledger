@@ -231,6 +231,7 @@ class AnnounceStatsTest < AnnounceCase
         ok("piece", BETA, "P1", *OUT)
         ok("piece", BETA, "P1", *DONE)
         returned
+        db[:outcomes].delete
     end
 
     def returned

@@ -16,9 +16,18 @@ module ThreadReadings
     end
 
     # The tree fields of item `id`, as the ledger's JSON gives them.
-    def fields(id, parent: nil, step: nil, back: nil)
+    def fields(id, parent: nil, step: nil, back: nil, trigger: nil)
         { "id" => id, "parent" => parent, "next_step" => step,
-          "return_point" => back }
+          "return_point" => back, "trigger" => trigger }
+    end
+
+    # A trigger as the ledger's JSON gives it, in STATE, armed at 12:00
+    # on 2026-12-24 (UTC) and fired then once it has.
+    def trigger(spec, state)
+        at = "2026-12-24T12:00:00+00:00"
+        { "spec" => spec, "state" => state, "armed_at" => at,
+          "fired_at" => (at unless state == "armed"),
+          "picked_at" => (at if state == "picked") }
     end
 
     def goal(id, **fields)

@@ -12,6 +12,7 @@ require "ledger/checks/option_pictures"
 require "ledger/checks/pieces"
 require "ledger/checks/prepares_waits"
 require "ledger/checks/sides"
+require "ledger/checks/threads"
 
 module Ledger
     module Checks
@@ -37,7 +38,7 @@ module Ledger
                 "--replaces O<n>`, `bin/ledger goal PATH --quote … --title " \
                 "… --short …`"
         }.merge(*[Goal, Criteria, Open, Pieces, Links, Loops, PreparesWaits,
-                  Awaits, Sides, Fresh, OptionPictures, Codes, Final]
+                  Awaits, Sides, Fresh, OptionPictures, Threads, Codes, Final]
                     .map { it::HINTS }).freeze
     end
 end

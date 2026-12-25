@@ -38,6 +38,36 @@ class StatusTest < CommandCase
         ENV.delete("CLAUDE_CODE_SESSION_ID")
     end
 
+    # The line names what waits on the user: one row per change of it
+    # for the session, none when it names nothing.
+    def test_the_waiting_clauses_shown_are_recorded_once_per_change
+        ok("status", BETA)
+        assert_empty waiting
+
+        add_await("start")
+        2.times { ok("status", BETA) }
+        assert_equal ["your word: P1 (start)"], waiting
+
+        add_await("commit")
+        ok("status", BETA)
+        assert_equal ["your word: P1 (start)",
+                      "your word: P1 (start, commit)"], waiting
+    end
+
+    def add_await(word)
+        Ledger::Write.run(@journal, BETA, "piece", []) do |change|
+            id = change.row(:pieces, n: 1, ledger_id: @beta)&.fetch(:id) ||
+                 piece(change)
+            change.insert(:piece_awaits, piece_id: id, position: word.size,
+                                         word:)
+        end
+    end
+
+    def waiting
+        db[:outcomes].where(rule: "replies.waiting-lines-shown").order(:id)
+                     .select_map(:detail)
+    end
+
     def rules = db[:outcomes].where(kind: "threads").select_map(:rule)
 
     # The title ahead of the counts leaves the close proposal read.

@@ -20,6 +20,9 @@ module Ledger
             # What a move records: the event of the `asks` mechanism and
             # its detail.
             Moved = Data.define(:event, :detail)
+            # The event of a read, by who gave it.
+            READ_EVENTS = { "page" => "read-page",
+                            "word" => "read-word" }.freeze
             READ_NEEDS = "reading is the user's: give the viewer's read " \
                          "entry (--take N<n>) or their explicit word " \
                          "(--word QUOTE), found in this session's transcript"
@@ -53,7 +56,8 @@ module Ledger
                           "one")
                 end
                 by = ids.any? ? page(change, row, ids) : said(word)
-                Moved.new("read-#{by}", Asks.read(change, row, by:).to_s)
+                Moved.new(READ_EVENTS.fetch(by),
+                          Asks.read(change, row, by:).to_s)
             end
 
             # The read entries of the ask IDS name, taken: "page".

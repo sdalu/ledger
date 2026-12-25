@@ -62,6 +62,15 @@
   const unreadTotal = () => (model.asks || []).filter(a => a.unread).length;
   const badge = n => { const u = unreadIn(n); return u ? `<span class="thr-badge">${u} unread</span>` : ''; };
 
+  // a parked thread's trigger, in words: armed while it waits for its event, fired once the event has happened and nobody has taken the thread up; a picked or folded one says nothing here
+  const trigShown = n => n.trigger && (n.trigger.state === 'fired' || (n.trigger.state === 'armed' && n.state === 'parked'));
+  const trig = n => trigShown(n) ? `<span class="thr-trig is-${n.trigger.state}">trigger ${n.trigger.state}: ${esc(n.trigger.spec)}</span>` : '';
+
+  // the flags the ledger raises on a thread (its thread rules): a badge in words beside the state, the full words in the card and in the list above the views
+  const FLAG_WORD = {"unopened-untouched": "untouched, drop?", "side-goals": "many side goals", "thread-untouched": "idle, live inside", "duplicate-goal": "duplicate goal"};
+  const flagsOf = n => n.flags || [];
+  const flagWord = f => FLAG_WORD[f.rule] || f.rule;
+  const flag = n => flagsOf(n).length ? `<span class="thr-flag">flagged: ${esc(flagsOf(n).map(flagWord).join("; "))}</span>` : "";
   /* what the views are made of */
   const chip = n => `<span class="thr-chip is-${n.state}">${n.state}</span>`;
   const pin = n => n.id === model.here ? '<span class="thr-pin">◉ you are here</span>' : '';
@@ -79,7 +88,7 @@
     const cls = ['thr-node', n.id === sel ? 'is-sel' : '', onPath.has(n.id) && n.id !== sel ? 'is-onpath' : '',
       SETTLED.includes(n.state) && n.id !== sel ? 'is-dim' : '', n.state === 'parked' ? 'is-parked' : '', n.state === 'dropped' ? 'is-dropped' : ''].filter(Boolean).join(' ');
     const cur = n.id === sel ? ' aria-current="true"' : '';
-    const body = `<span class="thr-tw" aria-hidden="true"></span><span class="thr-t">${code(n)} ${pin(n)} ${link(n, `<span class="thr-ttl">${esc(n.title)}</span>`)}<span class="thr-nx">${esc(nextText(n))}</span></span><span class="thr-meta">${badge(n)}${chip(n)}${insideNote(n)}</span>`;
+    const body = `<span class="thr-tw" aria-hidden="true"></span><span class="thr-t">${code(n)} ${pin(n)} ${link(n, `<span class="thr-ttl">${esc(n.title)}</span>`)}<span class="thr-nx">${esc(nextText(n))}</span>${trig(n)}${flag(n)}</span><span class="thr-meta">${badge(n)}${chip(n)}${insideNote(n)}</span>`;
     if (!ch.length) return `<li class="leaf"><div class="${cls}"${cur}>${body}</div></li>`;
     const open = folds.has(n.id) ? folds.get(n.id) : defaultOpen(n, onPath);
     return `<li><details data-id="${n.id}"${open ? ' open' : ''}><summary class="${cls}"${cur}>${body}</summary><ul>${ch.map(c => outlineNode(c, onPath)).join('')}</ul></details></li>`;
@@ -91,7 +100,7 @@
   };
 
   /* B. focus: the path from the root, the thread large, what is inside it, what waits */
-  const miniCard = (n, extra) => `<div class="thr-mini"><span class="thr-mhead">${chip(n)} ${code(n)} ${pin(n)} ${insideNote(n)} ${badge(n)}</span>${link(n, esc(n.title))}<span class="thr-nx">${esc(extra ?? nextText(n))}</span></div>`;
+  const miniCard = (n, extra) => `<div class="thr-mini"><span class="thr-mhead">${chip(n)} ${code(n)} ${pin(n)} ${insideNote(n)} ${badge(n)} ${trig(n)} ${flag(n)}</span>${link(n, esc(n.title))}<span class="thr-nx">${esc(extra ?? nextText(n))}</span></div>`;
   const renderFocus = () => {
     const cur = byId[sel], p = path(sel), parent = byId[cur.parent];
     const mates = (parent ? kids(parent.id) : model.nodes.filter(n => !n.parent)).filter(x => x.id !== cur.id && !SETTLED.includes(x.state));
@@ -103,7 +112,7 @@
       <div class="thr-focus-main">
         <div class="thr-col"><h3>${parent ? 'Also under ' + esc(parent.title) : 'Other goals'}</h3>${mates.slice(0, CAP).map(n => miniCard(n)).join('') || '<p class="thr-nx">none open</p>'}${more > 0 ? `<p class="thr-nx"><a href="#outline/${upTo}" data-go="outline" data-id="${upTo}">+${more} more</a></p>` : ''}</div>
         <div class="thr-col"><h3>Selected thread</h3>
-          <div class="thr-big">${chip(cur)}${insideNote(cur)}${pin(cur)}<span class="thr-bigttl">${esc(cur.title)}</span>
+          <div class="thr-big">${chip(cur)}${trig(cur)}${flag(cur)}${insideNote(cur)}${pin(cur)}<span class="thr-bigttl">${esc(cur.title)}</span>
             <div class="thr-nx">${esc(nextText(cur))}</div>
             ${cur.ret ? `<div class="thr-nx thr-ret">come back to: ${esc(cur.ret)}</div>` : ''}
             ${cur.next && cur.reason ? `<div class="thr-nx">${esc(cur.reason)}</div>` : ''}
@@ -121,7 +130,7 @@
   // STOPGAP for the items the ledger gives no parent: they hang directly under a goal (the first, for a noticed line or an ask that sits under no item), which no screen holds, so the map folds a goal's unparented children under one group node by kind. An item with a parent of its own stands under it, at its real depth; the outline and the board do not group.
   const GROUP = {piece: 'pieces', question: 'questions', noticed: 'noticed', ask: 'asks'};
   let mapById = {};
-  const stateWord = n => n.state + (n.inside ? ` · ${n.inside} live inside` : '');
+  const stateWord = n => n.state + (trigShown(n) ? ` · trigger ${n.trigger.state}` : '') + (n.inside ? ` · ${n.inside} live inside` : '') + (flagsOf(n).length ? ' · flagged' : '');
   const insideNote = n => n.inside ? `<span class="thr-inside">· ${n.inside} live inside</span>` : '';
   const mapModel = () => {
     const roots = new Set(model.nodes.filter(n => !n.parent).map(n => n.id));
@@ -168,7 +177,7 @@
   };
 
   /* D. board: a column per state, each card its code, title and next step; a long column shows CAP and "+k more" */
-  const boardCard = n => `<div class="thr-mini${n.id === sel ? ' is-sel' : ''}"${n.id === sel ? ' aria-current="true"' : ''}><span class="thr-mhead">${code(n)} ${pin(n)} ${insideNote(n)} ${badge(n)}</span>${link(n, esc(n.title))}<span class="thr-nx">${esc(nextText(n))}</span></div>`;
+  const boardCard = n => `<div class="thr-mini${n.id === sel ? ' is-sel' : ''}"${n.id === sel ? ' aria-current="true"' : ''}><span class="thr-mhead">${code(n)} ${pin(n)} ${insideNote(n)} ${badge(n)} ${trig(n)} ${flag(n)}</span>${link(n, esc(n.title))}<span class="thr-nx">${esc(nextText(n))}</span></div>`;
   const renderBoard = () => `<div class="thr-board">${ThreadsLayout.board(model.nodes, STATES, CAP, boardOpen).map(c => `<section class="thr-bcol" aria-label="${c.state}, ${c.items.length}">
       <h3>${chip({state: c.state})} <span class="thr-count">${c.items.length}</span></h3>
       ${c.shown.map(boardCard).join('') || '<p class="thr-nx">none</p>'}
@@ -259,6 +268,15 @@
     if (location.hash === want) render(); else location.hash = want;
   };
 
+  // every thread the ledger flags, above the views: its code, its title, and what to do
+  const renderFlags = () => {
+    const el = root.querySelector("[data-flags]");
+    const list = model.nodes.filter(n => flagsOf(n).length);
+    el.hidden = !list.length;
+    const html = list.length ? `<p class="thr-flagh">Flagged (${list.reduce((sum, n) => sum + flagsOf(n).length, 0)})</p><ul>${list.flatMap(n => flagsOf(n).map(f => `<li>${code(n)} ${link(n, esc(n.title))} <span class="thr-nx">${esc(f.text)}</span></li>`)).join("")}</ul>` : "";
+    // drawn again only when it changed, so focus on a code in it survives every redraw of the views
+    if (el.dataset.sig !== html) { el.innerHTML = html; el.dataset.sig = html; }
+  };
   function draw() {
     parseHash();
     if (!sel) return;
@@ -275,6 +293,7 @@
     for (const a of root.querySelectorAll('.thr-tabs a')) {
       if (a.dataset.view === view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     }
+    renderFlags();
     const unread = unreadTotal();
     root.querySelector('[data-unread-count]').textContent = unread ? `${unread} unread` : '';
     const n = byId[sel], h = here();
@@ -324,6 +343,8 @@
       <dl>
         <dt>Path</dt><dd>${p.map(x => x.id === n.id ? esc(x.title) : link(x, esc(x.title))).join(' › ')}</dd>
         <dt>State</dt><dd>${n.state}${n.reason ? ' — ' + esc(n.reason) : ''}</dd>
+        ${n.trigger ? `<dt>Trigger</dt><dd>${n.trigger.state}: ${esc(n.trigger.spec)}${n.trigger.at ? ', ' + when(n.trigger.at) : ''}</dd>` : ''}
+        ${flagsOf(n).length ? `<dt>Flagged</dt><dd>${flagsOf(n).map(f => esc(f.text)).join('<br>')}</dd>` : ''}
         <dt>Next</dt><dd>${esc(n.next || 'none recorded')}</dd>
         <dt>Return point</dt><dd>${esc(n.ret || 'none recorded')}</dd>
         <dt>Opened</dt><dd>${when(n.opened)}</dd>

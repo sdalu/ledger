@@ -82,9 +82,17 @@ module LedgerViewer
             # on. Nothing in it changes with the clock: a request that finds
             # the ledger as it was draws the same data.
             def self.document(tree)
-                { nodes: tree.nodes.map { node(it) }, here: tree.here&.id,
+                { nodes: tree.nodes.map { with_trigger(it, tree) },
+                  here: tree.here&.id,
                   first: tree.default&.id,
                   asks: tree.answers.map(&:to_h) }
+            end
+
+            # The node, the trigger its thread holds (nil for none) and the
+            # flags the ledger raises on it.
+            def self.with_trigger(node, tree)
+                node(node).merge(trigger: tree.trigger_of(node.id),
+                                 flags: tree.flags_of(node.id))
             end
 
             def self.node(node)

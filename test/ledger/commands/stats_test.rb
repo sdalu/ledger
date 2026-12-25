@@ -26,6 +26,8 @@ class StatsCase < CommandCase
         ok("piece", BETA, "P3", "--status", "planned")
         unrecorded
         ok("piece", BETA, "P5", "--status", "kept: the user does it")
+        # the life of the threads is no outcome these tests count
+        db[:outcomes].delete
     end
 
     def teardown
