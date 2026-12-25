@@ -60,7 +60,9 @@ const [url, which] = process.argv.slice(2);
   await show('4');
   const group = p.locator('section.waiting form.give-all').first();
   await group.locator('summary').click();
-  await Promise.all([p.waitForNavigation(), group.locator('.a-send').click()]);
+  await p.evaluate(() => { window.noReload = true; });
+  await group.locator('.a-send').click();
+  await p.waitForFunction(() => !document.querySelector('section.waiting #p-P2'), null, {timeout: 8000}).catch(() => {});
   const left = await p.evaluate(() => [...document.querySelectorAll('section.waiting .entries > li[id]')].map(l => l.id.replace(/^p-/, '')));
   t('the click gave a word to P2 and P3 only', ['P1', 'P4', 'P5', 'P6'].every(id => left.includes(id))
     && ['P2', 'P3'].every(id => !left.includes(id)), JSON.stringify(left));

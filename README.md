@@ -1344,7 +1344,12 @@ What the page takes, all as inbox entries, of the kinds
   closes it and gives the focus back). The send is one request (`POST
   /l/ID/say-all`: token, Origin and Host as `/say`; refused with 409,
   sending nothing, if any no longer awaits exactly those words or has a
-  word the session has not filed): one word entry per piece. Any piece in
+  word the session has not filed): one word entry per piece. The script
+  sends it with `fetch`, as a card's word: the buttons are held (*Sending…*),
+  the page is drawn from the answer with the pieces marked sent, and a
+  refusal's message shows by the form with *Retry*, the page and its
+  drafts kept; without script the form posts and the 303 brings the page
+  back. Any piece in
   flight can also be dropped, as a request: a trash icon (a 44 px
   target) in its title opens a fold *Ask the session to drop P<n>
   without follow-up*, what it does, an optional reason, *Cancel* (back
@@ -1796,7 +1801,13 @@ take an optional `lid`: a ledger page passes its own and watches that
 ledger's stamp alone, which its `data-stamp` carries too, so a write to
 another ledger leaves it untouched (a ledger closed or unknown answers a
 stamp no live ledger has); the index passes none and watches every
-ledger's. A sent
+ledger's. What a
+stamp or a page reads again and again is read once while it stands: a
+delegate session file (`delegates/SESSION_ID`) only when its size or time
+moved (`lib/ledger/delegates_kept.rb`), and a ledger's journal document
+(`lib/ledger_viewer/documents_kept.rb`) until the ledger's next event or
+60 s, so that a piece's stall, which time alone brings, shows within the
+minute. A sent
 card reads `sent HH:MM · unfiled for N min`, a filed entry reads `filed
 at HH:MM` (the take event's time), and the header reads `Last written
 HH:MM` (the ledger's newest event; the ISO date before the time when it

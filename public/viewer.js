@@ -1449,6 +1449,74 @@
     await land(doc);
     if (unstarted) startAgain(card.id, starts, unstarted, f.action, f.elements.token.value);
   });
+  // a group form's send, the card forms' way: its buttons held while the
+  // send is out (the pressed one says Sending), then the page drawn from
+  // the answer, the pieces it covers showing as sent. A send not taken
+  // says why by the form, with Retry, and the page stays; without script
+  // the form posts as it is and the server's answer is the page.
+  const groupRefused = (f, why, send) => {
+    f.querySelector('.give-all-refused')?.remove();
+    const note = document.createElement('p');
+    note.className = 'give-all-refused';
+    note.setAttribute('role', 'alert');
+    const says = document.createElement('span');
+    says.textContent = why;
+    const act = document.createElement('button');
+    act.type = 'button';
+    act.className = 'a-retry';
+    act.textContent = 'Retry';
+    act.addEventListener('click', () => { note.remove(); f.requestSubmit(send); });
+    note.append(says, ' ', act);
+    f.querySelector('.give-all-fold').after(note);
+    act.focus({preventScroll: true});
+  };
+  document.addEventListener('submit', async e => {
+    const f = e.target;
+    if (!f.matches?.('form.give-all') || !e.submitter?.matches('.a-send')) return;
+    e.preventDefault();
+    if (sending) return;
+    sending = true;
+    f.querySelector('.give-all-refused')?.remove();
+    const send = e.submitter, focused = document.activeElement === send;
+    const body = new URLSearchParams(new FormData(f, send));
+    const text = [...send.childNodes].filter(n => n.nodeType === 3 && n.nodeValue.trim()).pop();
+    const was = text.nodeValue, buttons = [...f.querySelectorAll('button:not(:disabled)')];
+    for (const b of buttons) b.disabled = true;
+    text.nodeValue = 'Sending…';
+    send.setAttribute('aria-busy', 'true');
+    const release = () => {
+      text.nodeValue = was;
+      send.removeAttribute('aria-busy');
+      for (const b of buttons) b.disabled = false;
+      if (focused && f.isConnected) send.focus({preventScroll: true});
+    };
+    let doc = null, why = 'The viewer did not answer, so the send may or may not have landed; a piece already given a word is refused, so Retry sends nothing twice.';
+    try {
+      const r = await fetch(f.action, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+        body,
+      });
+      const page = new DOMParser().parseFromString(await r.text(), 'text/html');
+      if (r.ok && r.redirected && page.querySelector('main') && page.body.dataset.stamp) doc = page;
+      else if (r.status >= 400 && r.status < 500) why = page.querySelector('h1 + p')?.textContent.trim() || 'Refused (' + r.status + ').';
+      else why = 'The viewer answered with an error (' + r.status + '), so the send may or may not have landed.';
+    } catch (err) { /* why stays: no answer */ }
+    release();
+    if (!doc) {
+      sending = false;
+      groupRefused(f, why + ' Your page is kept.', send);
+      return;
+    }
+    await drawRest(doc);
+    sending = false;
+    if (focused && !f.isConnected) {
+      const bar = document.querySelector(giveAll + ' summary');
+      const at = bar || document.querySelector('section.waiting > h2');
+      if (at) { if (!bar) at.tabIndex = -1; at.focus({preventScroll: true}); }
+    }
+  });
   // the start of a piece not sent after its question's answer: a polite
   // line saying why, and a Start button posting the start alone, as the
   // piece's own Start does, through the card's send above

@@ -31,11 +31,14 @@ module Ledger
         TABLES = (LEDGER_TABLES + PIECE_TABLES + QUESTION_TABLES +
                   [:pictures]).freeze
 
-        def self.read(db, ledger_id)
+        # ONLY names the tables a reader needs when it needs few (the
+        # others are not read, and asking a snapshot for one raises).
+        def self.read(db, ledger_id, only: TABLES)
             ledger = db[:ledgers].where(id: ledger_id).first
             raise Unknown, "no ledger L#{ledger_id}" unless ledger
-            tables = TABLES.to_h { [it, rows(db, it, ledger_id)] }
-            new(ledger, tables, stamps: Stamps.read(db, ledger_id))
+            tables = only.to_h { [it, rows(db, it, ledger_id)] }
+            stamps = Stamps.read(db, ledger_id) if only.include?(:pictures)
+            new(ledger, tables, stamps: stamps || Stamps::NONE)
         end
 
         def self.rows(db, table, ledger_id)

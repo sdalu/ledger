@@ -18,7 +18,8 @@ module LedgerViewer
 
         # The Render::ThreadsTree::Facts of the ledger `ledger_id` in `db`.
         def read(db, ledger_id)
-            snapshot = Ledger::Snapshot.read(db, ledger_id)
+            snapshot = Ledger::Snapshot.read(db, ledger_id,
+                                             only: TABLES.keys.map(&:to_sym))
             ids = ids(snapshot)
             rows = rows(db, ledger_id).select { ids.key?(key(it)) }
             Render::ThreadsTree::Facts.new(

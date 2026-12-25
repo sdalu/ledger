@@ -16,6 +16,19 @@ module LedgerViewer
 
             def goals = @data.fetch("goals")
 
+            # The decisions' ids (X<n>), in the order of their lines.
+            def decision_ids
+                @decision_ids ||= @data.fetch("decisions").map { it["id"] }
+            end
+
+            # {id => the links of kind led_to that end at it}, each in the
+            # order of `links`: what a page asks of every piece and
+            # question, so read once.
+            def led_to
+                @led_to ||= links.select { it["kind"] == "led_to" }
+                                 .group_by { it["to"] }
+            end
+
             # {id => the item's tree fields}: its parent, next step and
             # return point, for the items written (JSON v1's `tree`).
             def tree = @tree ||= @data.fetch("tree").to_h { [it["id"], it] }
@@ -64,10 +77,12 @@ module LedgerViewer
             end
 
             # {id => status} of every piece.
-            def statuses = pieces.to_h { [it["id"], it["status"]] }
+            def statuses
+                @statuses ||= pieces.to_h { [it["id"], it["status"]] }
+            end
 
             # {id => whether the piece is settled} of every piece.
-            def settled = pieces.to_h { [it["id"], it["settled"]] }
+            def settled = @settled ||= pieces.to_h { [it["id"], it["settled"]] }
 
             # The questions answered and not filed yet.
             def sent_questions
@@ -109,7 +124,8 @@ module LedgerViewer
 
             # The entries the user sent on `ref` that no session took.
             def unfiled_on(ref)
-                inbox.select { !it["taken"] && it["ref"] == ref }
+                @unfiled ||= inbox.reject { it["taken"] }.group_by { it["ref"] }
+                @unfiled.fetch(ref, [])
             end
 
             # How many entries the user sent that no session took.

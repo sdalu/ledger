@@ -3,6 +3,8 @@
 require "fileutils"
 require "json"
 
+require_relative "delegates_kept"
+
 module Ledger
     # What the hooks see a delegate do, kept beside the journal in
     # `delegates/SESSION_ID`, one tab-separated line each and never in
@@ -69,24 +71,17 @@ module Ledger
 
         # The lines of the session's file, each split in its fields.
         def lines(session, journal: nil)
-            path = file(session, journal)
-            return [] unless File.file?(path)
-
-            File.readlines(path, chomp: true).map { it.split("\t", -1) }
+            Kept.lines(file(session, journal))
         end
 
         # {[address, "P<n>"] => Seen} over the session files touched in the
         # last STALE seconds.
         def read(journal = nil)
-            found = {}
-            Dir.glob(File.join(dir(journal), "*")).each do |path|
-                next if Time.now - File.mtime(path) > STALE
-
-                scan(File.readlines(path, chomp: true), found)
+            Kept.read(dir(journal), STALE) do |files|
+                found = {}
+                files.each { scan(it, found) }
+                found
             end
-            found
-        rescue SystemCallError
-            {}
         end
 
         # The mark of what `read` shows for ADDRESS at NOW, which moves
@@ -108,7 +103,7 @@ module Ledger
         def scan(lines, found)
             bound = {}
             lines.each do |line|
-                kind, ms, *rest = line.split("\t", -1)
+                kind, ms, *rest = line
                 at = Integer(ms.to_s, exception: false) or next
                 case kind
                 when "B" then bind(found, bound, at, rest)

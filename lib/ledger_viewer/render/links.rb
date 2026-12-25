@@ -27,9 +27,7 @@ module LedgerViewer
             # a constraint, and a piece's --by is a led_to edge.
             def decided(id, reading)
                 rows = reading.decision_ids
-                said = reading.links.filter_map do |link|
-                    next unless link["kind"] == "led_to" && link["to"] == id
-
+                said = reading.led_to.fetch(id, []).filter_map do |link|
                     at = rows.index(link["from"]) and
                         "[#{link["from"]}](#dec-#{at})"
                 end

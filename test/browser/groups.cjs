@@ -92,10 +92,12 @@ const [url, which, address] = process.argv.slice(2);
   const cancelled = await p.evaluate(() => { const d = document.querySelectorAll('form.give-all')[1].querySelector('details'); return d.open === false && document.activeElement === d.querySelector('summary'); });
   t('Cancel closes it too, and nothing was sent', cancelled && inbox() === entries);
   await group.locator('summary').click();
-  await Promise.all([p.waitForNavigation(), group.locator('.a-send').click()]);
+  await p.evaluate(() => { window.noReload = true; });
+  await group.locator('.a-send').click();
+  await p.waitForFunction(() => !document.querySelector('section.waiting #p-P4'), null, {timeout: 8000}).catch(() => {});
   const left = await waiting();
-  t('the click sent a word to each piece of its group only', ['P2', 'P3'].every(id => left.includes(id))
-    && ['P1', 'P4', 'P5', 'P6'].every(id => !left.includes(id)), JSON.stringify(left));
+  t('the click sent a word to each piece of its group only, without a reload', ['P2', 'P3'].every(id => left.includes(id))
+    && ['P1', 'P4', 'P5', 'P6'].every(id => !left.includes(id)) && await p.evaluate(() => window.noReload === true), JSON.stringify(left));
   await b.close();
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

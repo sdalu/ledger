@@ -43,14 +43,30 @@ module LedgerViewer
 
             def settled?(id) = find(id)&.fetch("settled", false)
 
-            def find(id) = @reading.pieces.find { it["id"] == id }
+            def find(id) = pieces_by_id[id]
+
+            def pieces_by_id
+                @pieces_by_id ||= @reading.pieces.to_h { [it["id"], it] }
+            end
 
             # The ids of the pieces whose FIELD (an id or a list of ids)
             # names ID.
             def naming(id, field)
-                @reading.pieces.filter_map do |other|
-                    other["id"] if Array(other[field]).include?(id)
+                @named ||= {}
+                @named[field] ||= named_by(field)
+                @named[field].fetch(id, [])
+            end
+
+            # {id => the ids of the pieces whose FIELD names it}, in the
+            # order of the pieces.
+            def named_by(field)
+                named = {}
+                @reading.pieces.each do |other|
+                    Array(other[field]).uniq.each do |id|
+                        (named[id] ||= []) << other["id"]
+                    end
                 end
+                named
             end
 
             def line(parts, ready)

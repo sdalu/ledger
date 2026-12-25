@@ -8,6 +8,7 @@ require "ledger/gate_stamp"
 require "ledger/read"
 require "ledger/waker"
 
+require_relative "documents_kept"
 require_relative "observed"
 require_relative "render/age"
 require_relative "stale_mark"
@@ -70,14 +71,10 @@ module LedgerViewer
             find_closed(lid)&.entry
         end
 
-        # The ledger's JSON v1 document, string keys. The private-use
-        # characters that bracket an age are dropped from its texts here:
-        # only the viewer's own Age.of may bracket one, and a journal's
-        # text holding them would otherwise forge an element.
+        # The ledger's JSON v1 document, string keys, its own to write
+        # into (DocumentsKept holds the journal's part as text).
         def read(entry)
-            document = Ledger::Read.ledger(@journal, entry.ledger_id)
-            document = Render::Age.strip(JSON.generate(document))
-            document = stamped(Ledger::Read.parse(document))
+            document = stamped(Ledger::Read.parse(kept.text(entry.ledger_id)))
             Observed.document(StaleMark.mark(document, @journal, entry),
                               @journal.path, entry.path)
         end
@@ -148,6 +145,8 @@ module LedgerViewer
         def self.url_id(address) = Digest::SHA1.hexdigest(address)[0, 10]
 
         private
+
+        def kept = @kept ||= DocumentsKept.new(@journal)
 
         def live_rows
             db = @journal.db
