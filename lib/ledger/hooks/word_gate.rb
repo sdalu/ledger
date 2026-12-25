@@ -5,6 +5,7 @@ require "open3"
 require "ledger/commit_word"
 require "ledger/hooks/git_commands"
 require "ledger/hooks/ledgers"
+require "ledger/hooks/main"
 require "ledger/hooks/push_word"
 require "ledger/hooks/series_push"
 require "ledger/hooks/tool_input"
@@ -29,7 +30,7 @@ module Ledger
         # No live ledger, a delegate, or any other command passes
         # silently.
         module WordGate
-            GIT = /\bgit\b/
+            GIT = Hooks::CONCERN.fetch("word-gate")
             ENDS = %w[--abort --continue --quit].freeze
             OPTION_VALUE = %w[-m -s -X -F --into-name].freeze
 

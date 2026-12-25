@@ -50,7 +50,8 @@ module Fixture
     # The journal of `dir`, opened as the viewer opens one.
     def self.journal(dir)
         Ledger::Journal.open(File.join(dir, "state", "journal.db"),
-                             busy_ms: LedgerViewer::Accounts::BUSY_MS)
+                             busy_ms: LedgerViewer::Accounts::BUSY_MS,
+                             accounts: true)
     end
 
     # A live ledger at ADDRESS in JOURNAL with its first event, as `new`

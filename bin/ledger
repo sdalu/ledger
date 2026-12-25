@@ -10,7 +10,10 @@
 # `ledger hook heartbeat`, `ledger hook journal-write`, `ledger hook
 # edit-record` and `ledger hook stamp` (which writes through the sqlite3 program) need no bundle:
 # they start with -I lib alone, no bundler, since they run around every
-# Bash call or turn. Every other word starts under the checkout's
+# Bash call or turn. So do `word-gate` and `skill-gate`, which run
+# before every Bash call: they pass at once, no bundle and no library,
+# a command their text test rules out, and set the bundle up themselves
+# for the rest (Ledger::Hooks, CONCERN). Every other word starts under the checkout's
 # bundle. A failure here exits 1, never 2: a hook's 2 would block the
 # session.
 set -u
@@ -55,7 +58,8 @@ fi
 
 if [ "${1:-}" = hook ]; then
     case "${2:-}" in
-        heartbeat|journal-write|stamp|edit-record|viewer-guard)
+        heartbeat|journal-write|stamp|edit-record|viewer-guard|\
+        word-gate|skill-gate)
             exec "$ruby" -I "$root/lib" -r ledger/hooks/main \
                  -e 'exit Ledger::Hooks.main(ARGV)' -- "$2"
             ;;

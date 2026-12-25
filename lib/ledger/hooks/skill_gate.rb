@@ -5,6 +5,7 @@ require "fileutils"
 require "ledger/hooks/edit_record"
 require "ledger/hooks/ledger_commands"
 require "ledger/hooks/ledgers"
+require "ledger/hooks/main"
 require "ledger/hooks/tool_input"
 
 module Ledger
@@ -26,6 +27,7 @@ module Ledger
             READ_ONLY = %w[show status stats survey match brief help
                            inbox].freeze
             # The skills whose invocation lifts the gate.
+            LAUNCHER = Hooks::CONCERN.fetch("skill-gate")
             ACCEPTED = %w[orchestration threads].freeze
             ONE_OF = ACCEPTED.join("|")
             SKILL = /"name"\s*:\s*"Skill"/
@@ -52,7 +54,7 @@ module Ledger
 
             # The ledger commands of COMMAND that write.
             def writers(command)
-                return [] unless command.include?("ledger")
+                return [] unless LAUNCHER.match?(command)
 
                 LedgerCommands.in(command).reject { read_only?(it) }
             end

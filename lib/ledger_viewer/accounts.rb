@@ -6,7 +6,8 @@ require "ledger"
 
 module LedgerViewer
     # Who may sign in: sesam's users, invitations and passkeys, kept in
-    # the journal (sesam's own tables, migrated by Journal.open).
+    # the journal (sesam's own tables, migrated by Journal.open with
+    # `accounts: true`).
     module Accounts
         APP = "ledger-viewer"
 
@@ -16,7 +17,9 @@ module LedgerViewer
 
         # The journal LEDGER_JOURNAL names (else the default), opened for
         # the viewer: a busy one is waited on BUSY_MS.
-        def self.journal = Ledger::Journal.open(busy_ms: BUSY_MS)
+        def self.journal
+            Ledger::Journal.open(busy_ms: BUSY_MS, accounts: true)
+        end
 
         # sesam's store on that journal.
         def self.open(journal) = Sesam::SequelStore.new(journal.db)

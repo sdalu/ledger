@@ -28,8 +28,10 @@ and `STRICT` are all available.
 ## 1. Schema
 
 Two migration sets in one file: sesam's own (`Sesam.migrate(db)`,
-version table `sesam_schema`, run first, as sesam asks) and the
-journal's (`Sequel::Migrator`, version table `ledger_schema`,
+version table `sesam_schema`, run first, as sesam asks, and only by
+`Journal.open(accounts: true)`, which is the viewer's and the user
+tasks': every other command leaves sesam unloaded, a load of about
+0.25 s measured 2026-12-25) and the journal's (`Sequel::Migrator`, version table `ledger_schema`,
 `lib/ledger/migrations/`). No journal table references sesam's; an
 event names a viewer user as text, so deleting a user deletes no
 history.

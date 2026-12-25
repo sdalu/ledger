@@ -33,6 +33,16 @@ module Ledger
                   "titled-codes" => :TitledCodes,
                   "stamp" => :Stamp }.freeze
 
+        # The hooks that decide from the Bash command's text alone whether
+        # the call could concern them, hook word => a pattern the command
+        # must show: a command that does not pass at once, before the
+        # library or the bundle is loaded (word-gate reads git calls,
+        # skill-gate ledger launchers, each by the same text the hook
+        # itself looks for first). Every other command is decided by
+        # the hook, so the test errs only toward loading.
+        CONCERN = { "word-gate" => /\bgit\b/,
+                    "skill-gate" => /ledger/ }.freeze
+
         # What a hook answers: the text for stdout, the text for stderr,
         # the exit status (2 refuses, on the events that take a refusal).
         Answer = Data.define(:out, :err, :status) do
@@ -78,12 +88,30 @@ module Ledger
             payload = JSON.parse(text.force_encoding(Encoding::UTF_8))
             return Answer.pass unless payload.is_a?(Hash)
 
+            return Answer.pass unless concerned?(name, payload)
+
             require "ledger/hooks/#{name.tr("-", "_")}"
             answer = const_get(NAMES.fetch(name)).call(payload)
             denied(name, payload, answer)
             answer
         rescue StandardError, ScriptError
             Answer.pass
+        end
+
+        # Whether the hook has to look at the call: always, but for the
+        # hooks of CONCERN whose pattern the command does not show. The
+        # bundle those need is set up here, only when they do look, since
+        # they start without it (bin/ledger).
+        def concerned?(name, payload)
+            pattern = CONCERN[name]
+            return true unless pattern
+
+            input = payload["tool_input"]
+            command = input.is_a?(Hash) ? input["command"].to_s : ""
+            return false unless pattern.match?(command)
+
+            require "bundler/setup"
+            true
         end
 
         # A PreToolUse deny recorded as a refusal under the hook's name,

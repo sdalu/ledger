@@ -1,10 +1,14 @@
 # frozen_string_literal: true
 
+require "open3"
+require "rbconfig"
 require_relative "helper"
 
 # Opening the journal: the file LEDGER_JOURNAL names, its modes and
 # pragmas, both migration sets, and the address a ledger lives at.
 class JournalOpenTest < JournalTest
+    LIB = File.expand_path("../../lib", __dir__)
+
     def test_the_file_is_the_one_the_variable_names
         assert_equal ENV.fetch("LEDGER_JOURNAL"), @journal.path
         assert_path_exists @journal.path
@@ -30,9 +34,31 @@ class JournalOpenTest < JournalTest
                      db.fetch("PRAGMA busy_timeout").get(:timeout)
     end
 
-    def test_both_migration_sets_run_and_every_table_is_there
-        assert_includes db.tables, :users, "sesam's set"
-        assert_includes db.tables, :sesam_schema
+    def test_a_journal_opened_for_accounts_has_sesams_tables
+        path = File.join(@dir, "accounts", "journal.db")
+        accounts = Ledger::Journal.open(path, accounts: true)
+
+        assert_includes accounts.db.tables, :users, "sesam's set"
+        assert_includes accounts.db.tables, :sesam_schema
+        assert_includes accounts.db.tables, :ledger_schema
+    ensure
+        accounts&.close
+    end
+
+    def test_a_plain_journal_neither_loads_sesam_nor_makes_its_tables
+        refute_includes db.tables, :users
+        refute_includes db.tables, :sesam_schema
+
+        code = "require 'ledger'; Ledger::Journal.open(ARGV.first).close; " \
+               "print $LOADED_FEATURES.grep(/sesam/).size"
+        out, status = Open3.capture2(RbConfig.ruby, "-I", LIB, "-e", code,
+                                     File.join(@dir, "plain.db"))
+
+        assert_predicate status, :success?
+        assert_equal "0", out
+    end
+
+    def test_the_ledger_migration_set_runs_and_every_table_is_there
         assert_includes db.tables, :ledger_schema
         tables = %i[ledgers counters events event_rows]
         missing = Ledger::Snapshot::TABLES + tables - db.tables

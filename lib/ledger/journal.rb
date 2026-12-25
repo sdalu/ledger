@@ -3,7 +3,6 @@
 require "fileutils"
 
 require "sequel"
-require "sesam"
 
 module Ledger
     # The file name a ledger's address ends in.
@@ -29,7 +28,8 @@ module Ledger
     end
 
     # The journal file: opened in WAL mode with foreign keys on, a busy
-    # timeout for writers, and both migration sets run (sesam's first).
+    # timeout for writers, and the ledger migrations run (sesam's too, first,
+    # for a journal opened with accounts).
     class Journal
         DEFAULT = "~/.local/state/orchestration/journal.db"
         BUSY_MS = 10_000
@@ -42,19 +42,22 @@ module Ledger
             ENV.fetch("LEDGER_JOURNAL") { File.expand_path(DEFAULT) }
         end
 
-        def self.open(path = self.path, busy_ms: BUSY_MS)
-            new(path, busy_ms:)
+        # `accounts` also brings sesam's tables (users, passkeys) up to
+        # date, which loads sesam: the viewer and the user commands say
+        # so, no other command needs the library.
+        def self.open(path = self.path, busy_ms: BUSY_MS, accounts: false)
+            new(path, busy_ms:, accounts:)
         end
 
         attr_reader :path, :db
 
-        def initialize(path, busy_ms: BUSY_MS)
+        def initialize(path, busy_ms: BUSY_MS, accounts: false)
             @path = path
             make_directory
             @db = Sequel.sqlite(path, timeout: busy_ms, foreign_keys: true)
             File.chmod(0o600, path)
             @db.run("PRAGMA journal_mode = WAL")
-            migrate
+            migrate(accounts)
         end
 
         def close = db.disconnect
@@ -141,9 +144,12 @@ module Ledger
             FileUtils.mkdir_p(dir, mode: 0o700)
         end
 
-        def migrate
+        def migrate(accounts)
             Sequel.extension :migration
-            Sesam.migrate(db)
+            if accounts
+                require "sesam"
+                Sesam.migrate(db)
+            end
             Sequel::Migrator.run(db, MIGRATIONS, table: SCHEMA_TABLE)
         end
     end
