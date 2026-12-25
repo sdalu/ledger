@@ -7,7 +7,7 @@ What has to be true before a unit of work here is done.
 Run in order, from the checkout. A red gate is answered before anything
 else.
 
-- [ ] `/opt/bin/low-priority bundle exec rake` -- the suite, then
+- [ ] `low-priority bundle exec rake` -- the suite, then
       rubocop; both must pass. `rake gate:partial` while editing is no
       substitute: it runs only the tests that name the changed files.
 - [ ] `bundle exec ruby test/browser_run.rb`, once with `ONLY=chrome`

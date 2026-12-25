@@ -13,7 +13,7 @@ hooks that keep a session to it, and a local viewer.
 
 ## Gate
 
-Gate: `/opt/bin/low-priority bundle exec rake` (the suite, then rubocop),
+Gate: `low-priority bundle exec rake` (the suite, then rubocop),
 and `bundle exec ruby test/browser_run.rb` with `ONLY=chrome` and with
 `ONLY=firefox` when `lib/ledger_viewer/`, `views/` or `public/` changed.
 
