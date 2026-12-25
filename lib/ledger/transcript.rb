@@ -68,6 +68,9 @@ module Ledger
             end
         end
 
+        # [ms, text] of the last thing the user said; nil when nothing.
+        def last_message = messages.last
+
         # Whether the user wrote a message after MS (epoch milliseconds).
         def heard_since?(ms) = messages.any? { |at, _| at > ms }
 

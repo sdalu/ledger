@@ -27,6 +27,7 @@ module Ledger
                   "uncommitted" => :Uncommitted,
                   "session-start" => :SessionStart,
                   "status-stop" => :StatusStop,
+                  "ask-capture" => :AskCapture,
                   "one-list" => :OneList,
                   "viewer-guard" => :ViewerGuard,
                   "stamp" => :Stamp }.freeze

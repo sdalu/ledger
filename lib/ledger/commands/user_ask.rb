@@ -2,6 +2,7 @@
 
 require "ledger/asks"
 require "ledger/commands/user_ask_filing"
+require "ledger/commands/user_ask_marking"
 require "ledger/commands/user_ask_moves"
 require "ledger/commands/tree_flags"
 require "ledger/threads_events"
@@ -12,23 +13,27 @@ module Ledger
         # [--new]` files an ask of the user's, `U<n>`, titled in their
         # words; `user-ask PATH U<n>` with one of `--answer TEXT`,
         # `--read`, `--acted` or `--by U<m>` moves it through its states
-        # (Asks, UserAskMoves). A title that reads as an earlier ask's is
-        # refused with a pointer to it, unless `--new`. Every change
+        # (Asks, UserAskMoves); `user-ask PATH --not-an-ask QUOTE` says a
+        # sentence of the user's is no ask (UserAskMarking). A title that
+        # reads as an earlier ask's is refused with a pointer to it,
+        # unless `--new`. Every change
         # records an `asks` event of the threads mechanisms
         # (ThreadsEvents). `ask` is taken by the questions, and the states
         # are one noun's, so the word is the noun's own, as `piece` is the
         # pieces'.
         class UserAsk < CLI::Command
             include UserAskFiling
+            include UserAskMarking
             include UserAskMoves
             include TreeFlags
 
-            USAGE = "PATH TITLE|U<n>"
+            USAGE = "PATH [TITLE|U<n>]"
             SYNOPSIS = "PATH TITLE --quote TEXT [--under ITEM] | " \
-                       "PATH U<n> --answer TEXT|--read|--acted|--by U<n>"
+                       "PATH U<n> --answer TEXT|--read|--acted|--by U<n> | " \
+                       "PATH --not-an-ask QUOTE"
             SUMMARY = "file an ask of the user's, titled in their words, or " \
                       "move one through its states: answered, read, acted " \
-                      "on, superseded"
+                      "on, superseded; or mark a sentence of theirs as no ask"
             OPTIONS = {
                 quote: ["--quote TEXT", "the user's message the ask came " \
                                         "from, verbatim"],
@@ -39,6 +44,9 @@ module Ledger
                                   "superseded"],
                 word: ["--word QUOTE", "with --read: the user's explicit " \
                                        "word, found in the transcript"],
+                not_an_ask: ["--not-an-ask QUOTE",
+                             "a sentence of the user's last message that " \
+                             "is no ask"],
                 said_in: Heard::SAID_IN
             }.freeze
             MODES = %i[answer read acted by].freeze
@@ -59,7 +67,10 @@ module Ledger
                 dry_run(parser)
             end
 
-            def run(path, subject)
+            def run(path, subject = nil)
+                return mark(path, subject) if @opts[:not_an_ask]
+                subject!(subject)
+
                 modes = MODES.select { @opts.key?(it) }
                 return move(path, subject, modes) if Asks::ID.match?(subject)
 

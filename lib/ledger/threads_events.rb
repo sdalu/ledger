@@ -37,7 +37,7 @@ module Ledger
             ),
             "asks" => Mechanism.new(
                 %w[captured answered read-page read-word superseded acted-on
-                   matched-repeat],
+                   matched-repeat unfiled-held marked-not-ask],
                 %w[read-page read-word acted-on], "repeat"
             ),
             "return-points" => Mechanism.new(%w[shown taken ignored],
@@ -50,7 +50,7 @@ module Ledger
             ),
             "page" => Mechanism.new(%w[view-opened card-opened mark-made],
                                     %w[mark-made], nil),
-            "polls" => Mechanism.new(%w[remains-typed status-typed], [],
+            "polls" => Mechanism.new(%w[remains-typed status-typed typed], [],
                                      "poll"),
             "freshness" => Mechanism.new(%w[stale-shown write-after-stale],
                                          %w[write-after-stale], "stale"),

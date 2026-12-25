@@ -158,12 +158,19 @@ is refused. Each change records an `asks.EVENT` row of kind `threads`
 in the journal it wrote (`captured`, `answered`, `read-page`,
 `read-word` with the milliseconds since the answer in its detail,
 `acted-on`, `superseded`, and `matched-repeat` when a repeat was
-refused); its ref is the item the ask sits under when a piece or a
-question. `show` lists the open asks (asked, or answered and not read)
+refused, `unfiled-held` and `marked-not-ask`, below); its ref is the item
+the ask sits under when a piece or a question. `show` lists the open asks (asked, or answered and not read)
 under their item as `  - U3 title — state`, those under none in an
 `Asks:` block, and its JSON carries every ask under `asks`; `show PATH
 U<n>` prints one. The codes check knows `U` as one of a ledger's own
 kinds.
+
+`user-ask PATH --not-an-ask QUOTE` says a sentence of the user's last
+message is no ask (a question put to no one, a thing said in passing). It
+writes no ledger and no event: it records an `asks.marked-not-ask` row (the
+quote its detail, the session's) in the journal, and warns, as for any quote,
+when no message of the user's holds the quote. The `ask-capture` hook reads
+these marks (below).
 
 Every item is a thread of the work and carries its place in the tree
 (migration 033; docs/journal.md, section 1): `--parent CODE`, `--next
@@ -617,6 +624,21 @@ also what the waker needs, registered by the user (The waker, below).
   not held) that is ready: exit 2 naming it, until it goes out or is
   held with `piece --hold`; otherwise exit 0, nothing when unchanged or
   without a ledger. The retry (`stop_hook_active`) goes through.
+- **ask-capture** (Stop): the user's last typed message, read from the
+  session's transcript, is cut into candidate asks: a sentence ending in
+  `?`, and a sentence of three words or more that opens (after an optional
+  "please") with an imperative verb of a short English and French list
+  (`lib/ledger/hooks/ask_candidates.rb` holds the rules; fenced code and `>`
+  quoted lines are skipped; a sentence that is only a poll such as
+  `remains?` is no candidate, and a message holding one records a
+  `polls.typed` row once). A candidate is settled when an ask filed after
+  the message quotes it or a span of it (`user-ask --quote`), or when the
+  session marked it with `user-ask PATH --not-an-ask QUOTE`. While one is
+  unsettled the stop is sent back (exit 2) listing each, with the two
+  commands, and recorded as an `asks.unfiled-held` row; the retry
+  (`stop_hook_active`), a session with no live ledger, no readable
+  transcript or no candidate goes through. It gates and never writes a
+  ledger.
 - **one-list** (PreToolUse, TaskCreate|TodoWrite): while the session has
   a live ledger, a task list is refused, the reason pointing to
   `bin/ledger piece PATH new ...`. A call whose payload carries `agent_id`
@@ -699,7 +721,7 @@ also what the waker needs, registered by the user (The waker, below).
 
 Every Stop hook lets its retry (`stop_hook_active`) through: `finish`,
 `inbox`, `status-stop` and `uncommitted` send a stop back at most once
-per state, and `stamp` never refuses.
+per state, `ask-capture` holds only until its retry, and `stamp` never refuses.
 
 The session's ledgers are the live ones whose address is directly in
 the session's directory, its `.claude/` or its scratch directory.
@@ -1715,7 +1737,7 @@ Read only:
   command and the output in the hook payload.
 - `delegate-seen` reads and appends its session's `delegates/ID` and
   opens no journal.
-- `brief-constraints`, `brief-piece`, `finish`, `inbox`, `status-stop`, `one-list` and
+- `brief-constraints`, `brief-piece`, `finish`, `inbox`, `status-stop`, `ask-capture`, `one-list` and
   `session-start` open the
   journal read-only (a missing file means no ledgers, and the hook
   passes) and read the live ledgers whose address is directly under the
