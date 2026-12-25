@@ -18,6 +18,7 @@ module Ledger
                           edit retire],
             "Pieces and questions" => %w[piece ask choice mockup],
             "The user's asks" => %w[user-ask],
+            "Replies" => %w[code-false-positive],
             "The user's word" => %w[inbox take answer word waker],
             "History" => %w[renumber undo restore purge prune-pictures vacuum],
             "The gate" => %w[gate-stamp githook]

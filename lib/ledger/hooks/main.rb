@@ -30,6 +30,7 @@ module Ledger
                   "ask-capture" => :AskCapture,
                   "one-list" => :OneList,
                   "viewer-guard" => :ViewerGuard,
+                  "titled-codes" => :TitledCodes,
                   "stamp" => :Stamp }.freeze
 
         # What a hook answers: the text for stdout, the text for stderr,

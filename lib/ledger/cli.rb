@@ -27,7 +27,7 @@ module Ledger
                    decide noticed criterion edit retire piece ask answer word
                    choice renumber undo restore inbox take mockup survey stats
                    threads-report waker purge vacuum githook gate-stamp brief
-                   prune-pictures user-ask].freeze
+                   prune-pictures user-ask code-false-positive].freeze
         # The words that write to the journal: their refusals are the
         # practice's, recorded in outcomes (RefusalOutcomes).
         WRITERS = %w[new goal fact constraint decide noticed criterion
@@ -332,6 +332,7 @@ require "ledger/commands/mockup"
 require "ledger/commands/survey"
 require "ledger/commands/stats"
 require "ledger/commands/threads_report"
+require "ledger/commands/code_false_positive"
 require "ledger/commands/waker"
 require "ledger/commands/purge"
 require "ledger/commands/prune_pictures"

@@ -45,7 +45,7 @@ module Ledger
             "triggers" => Mechanism.new(%w[armed fired picked folded-unpicked],
                                         %w[picked], nil),
             "replies" => Mechanism.new(
-                %w[waiting-lines-shown code-without-title-refused
+                %w[waiting-lines-shown code-untitled code-false-positive
                    detail-inline-viewer-down taken-meanwhile], [], "code"
             ),
             "page" => Mechanism.new(%w[view-opened card-opened mark-made],

@@ -639,6 +639,21 @@ also what the waker needs, registered by the user (The waker, below).
   (`stop_hook_active`), a session with no live ledger, no readable
   transcript or no candidate goes through. It gates and never writes a
   ledger.
+- **titled-codes** (Stop): the session's last reply is read from its
+  transcript (the text blocks of the main thread after the user's last
+  message; no tool calls) and a code of an item of the session's live
+  ledgers (`G P O U Z`, and `D X F`, titled by the head of their text)
+  that stands without its title is sent back once (exit 2), each listed
+  with its title. The title must be in the code's sentence (a sentence
+  ends at `. `, `! `, `? ` or a line break) or in brackets right after
+  it: the whole title, its first three words, or any four consecutive
+  words of it, case and spacing folded. A code in backticks or a fenced
+  block, a number that names no item and an inbox entry (`N`, which has
+  no title) are not read; with two ledgers the code is read in each and
+  one title is enough. Each code refused is a `replies.code-untitled`
+  outcome; `ledger code-false-positive PATH CODE [WHY]` records a wrong
+  refusal as `replies.code-false-positive` (it writes no ledger item).
+  The retry goes through.
 - **one-list** (PreToolUse, TaskCreate|TodoWrite): while the session has
   a live ledger, a task list is refused, the reason pointing to
   `bin/ledger piece PATH new ...`. A call whose payload carries `agent_id`
@@ -720,8 +735,9 @@ also what the waker needs, registered by the user (The waker, below).
   overrides).
 
 Every Stop hook lets its retry (`stop_hook_active`) through: `finish`,
-`inbox`, `status-stop` and `uncommitted` send a stop back at most once
-per state, `ask-capture` holds only until its retry, and `stamp` never refuses.
+`inbox`, `status-stop`, `titled-codes` and `uncommitted` send a stop
+back at most once per state, `ask-capture` holds only until its retry,
+and `stamp` never refuses.
 
 The session's ledgers are the live ones whose address is directly in
 the session's directory, its `.claude/` or its scratch directory.
