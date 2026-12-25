@@ -25,14 +25,14 @@ module Ledger
         module SkillGate
             READ_ONLY = %w[show status stats survey brief help inbox].freeze
             # The skills whose invocation lifts the gate.
-            ACCEPTED = %w[orchestration].freeze
+            ACCEPTED = %w[orchestration threads].freeze
             ONE_OF = ACCEPTED.join("|")
             SKILL = /"name"\s*:\s*"Skill"/
             NAMED = /"skill"\s*:\s*"(?:[^"]*:)?(?:#{ONE_OF})"/
             SLASH = %r{<command-name>/?(?:[^<]*:)?(?:#{ONE_OF})</command-name>}
-            REASON = "Refused: the orchestration skill must be invoked " \
-                     "with the Skill tool before a ledger write; invoke " \
-                     "it, then retry the command."
+            REASON = "Refused: the orchestration or threads skill must " \
+                     "be invoked with the Skill tool before a ledger " \
+                     "write; invoke it, then retry the command."
 
             module_function
 

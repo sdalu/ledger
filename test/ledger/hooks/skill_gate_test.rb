@@ -1,47 +1,19 @@
 # frozen_string_literal: true
 
-require "fileutils"
-
 require_relative "helper"
+require_relative "skill_gate_case"
 
 # skill-gate: in the main session, a bin/ledger writer waits for the
 # orchestration skill's invocation, found in the session's transcript.
 class SkillGateTest < HookTest
-    SESSION = "s-skill-1"
-    SKILL_CALL = '{"type":"tool_use","name":"Skill",' \
-                 '"input":{"skill":"orchestration"}}'
-
-    def transcript(*lines)
-        path = File.join(@dir, "transcript.jsonl")
-        File.write(path, lines.map { "#{it}\n" }.join)
-        path
-    end
-
-    def gate(command, lines: [], cwd: PLACE, **extra)
-        path = lines.nil? ? File.join(@dir, "none.jsonl") : transcript(*lines)
-        answer = hook("skill-gate", cwd:, session_id: SESSION,
-                                    transcript_path: path,
-                                    tool_name: "Bash",
-                                    tool_input: { command: }, **extra)
-        answer.out && json(answer)["hookSpecificOutput"]
-    end
-
-    def kept
-        File.join(File.dirname(ENV.fetch("LEDGER_JOURNAL")), "skill_calls",
-                  SESSION)
-    end
-
-    def teardown
-        FileUtils.rm_f(kept)
-        super
-    end
+    include SkillGateCase
 
     def test_a_writer_without_the_skill_call_is_refused
         out = gate("bin/ledger piece #{ADDRESS} P1 --status out",
                    lines: ['{"type":"user"}'])
 
         assert_equal "deny", out["permissionDecision"]
-        assert_match(/orchestration skill must be invoked with the Skill tool/,
+        assert_match(/orchestration or threads skill must be invoked with/,
                      out["permissionDecisionReason"])
         assert_match(/retry the command/, out["permissionDecisionReason"])
         refute_path_exists kept

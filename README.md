@@ -671,8 +671,7 @@ also what the waker needs, registered by the user (The waker, below).
   low-priority, env, `sh -c` and `sh bin/ledger`. The transcript is
   scanned for the call, stopping at the first hit, and a hit is kept in
   `skill_calls/SESSION_ID` beside the journal. The accepted skills are
-  the `ACCEPTED` list of the hook: orchestration now; the threads skill
-  will be added to it when it exists. `show`, `check --peek`,
+  the `ACCEPTED` list of the hook: orchestration and threads. `show`, `check --peek`,
   `status`, `stats`, `survey`, `brief`, `help` and `inbox` pass, as do a
   delegate, a place with no live ledger, an unreadable transcript and
   any other command.
