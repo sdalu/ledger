@@ -21,7 +21,7 @@ class PictureRequestTest < ViewerTest
     def request(*sent) = say(%w[ref picture text].zip(sent))
 
     def card(anchor)
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
         last_response.body[%r{<li[^>]* id="#{anchor}".*?</li>}m]
     end
 
@@ -111,7 +111,7 @@ class PictureRequestTest < ViewerTest
     def test_your_messages_names_the_kind
         sign_in
         request("O1", "screenshot", "the page")
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
 
         assert_includes last_response.body, "picture asked for O1 (screenshot)"
     end

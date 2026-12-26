@@ -63,7 +63,7 @@ class ReadEntryTest < ViewerTest
 
     def test_the_inbox_page_names_it
         say([%w[ref U3]])
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
 
         assert_includes last_response.body, "answer U3 marked read"
         refute_includes last_response.body, "malformed line"

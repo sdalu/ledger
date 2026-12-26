@@ -2,6 +2,7 @@
 
 require "ledger/checks/codes"
 require "ledger/checks/criteria"
+require "ledger/checks/criterion_goal"
 require "ledger/checks/final"
 require "ledger/checks/fresh"
 require "ledger/checks/goal"
@@ -91,6 +92,7 @@ module Ledger
             warning("pictures-options", OptionPictures),
             *ThreadFlags::RULES.map { warning(it, Threads.new(it)) },
             warning(ParentClosed::RULE, ParentClosed.new),
+            warning(CriterionGoal::RULE, CriterionGoal.new),
             rule("titles", ->(d) { Pieces.titles(d) + Open.titles(d) }),
             rule("details", ->(d) { Pieces.details(d) + Open.details(d) }),
             rule("codes", Codes.method(:problems)),

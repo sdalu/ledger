@@ -28,7 +28,7 @@ class SentTileTest < ViewerTest
     end
 
     def tile
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
         last_response.body[%r{<nav class="tiles".*?</nav>}m]
     end
 

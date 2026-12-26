@@ -59,7 +59,7 @@ class GoalSectionTest < ViewerTest
     # The page's Goal section, from its heading to the note's fold.
     def section
         sign_in
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
         body = last_response.body
         body[(body.index('<div class="ledger-main">')...
               body.index('<details class="comment-fold note-fold"'))]

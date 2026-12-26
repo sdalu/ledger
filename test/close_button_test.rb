@@ -14,7 +14,7 @@ class CloseButtonTest < ViewerTest
 
     def test_a_ledger_not_ready_offers_no_close_and_refuses_one
         sign_in
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
 
         refute_includes last_response.body, %(<details class="close-fold")
         say([%w[ref close]])
@@ -27,7 +27,7 @@ class CloseButtonTest < ViewerTest
     def test_a_ready_ledger_offers_the_close_behind_a_confirmation
         finish
         sign_in
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
         page = last_response.body
 
         assert_includes page, "Ready to close."
@@ -41,7 +41,7 @@ class CloseButtonTest < ViewerTest
     def test_a_done_ledger_says_ready_with_nothing_pending
         finish
         sign_in
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
         page = last_response.body
 
         assert_includes page, "Ready for <code>bin/ledger close</code>."
@@ -52,7 +52,7 @@ class CloseButtonTest < ViewerTest
         finish
         sign_in
         say([%w[ref], %w[text later]])
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
         page = last_response.body
 
         assert_includes page, "Not yet: an entry from you waits to be " \
@@ -76,7 +76,7 @@ class CloseButtonTest < ViewerTest
         finish
         sign_in
         say([%w[ref close]])
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
         page = last_response.body
 
         assert_includes page, "close asked"
@@ -90,7 +90,7 @@ class CloseButtonTest < ViewerTest
         finish
         sign_in
         say([%w[ref close]])
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
 
         assert_match(/<span class="meta">close asked · /, last_response.body)
         refute_includes last_response.body, "malformed line"
@@ -104,7 +104,7 @@ class CloseButtonTest < ViewerTest
 
         assert_match(/\Aafter action:\n(?:.*\n)*closed: /, out)
         refute_nil @journal.db[:inbox_entries].get(:taken_id)
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
 
         assert_equal 404, last_response.status
     end

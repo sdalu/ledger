@@ -1,0 +1,118 @@
+# frozen_string_literal: true
+
+require_relative "../say_tree_items"
+require_relative "pane_entries"
+require_relative "pane_forms"
+require_relative "pane_kinds"
+require_relative "pane_stands"
+require_relative "pane_text"
+require_relative "text"
+
+module LedgerViewer
+    module Render
+        # The pane of one item of the ledger page (GET /l/ID/pane/ITEM): a
+        # fragment, drawn for every kind of item (goal, piece, question,
+        # ask, noticed line), that the page puts beside the views (under
+        # them on a phone). The case, the answer or the choices come
+        # first, then where the item stands, then the folds, the comment
+        # and the tree actions. Every form in it posts to /say; its
+        # state (sent, filed) is the ledger's inbox's, so a reload
+        # finds it as it was. Read only: it changes nothing.
+        class ThreadsPane
+            include PaneKinds
+
+            KIND_NAMES = { goal: "goal", piece: "piece", question: "question",
+                           ask: "ask", noticed: "noticed line" }.freeze
+
+            # `reading` the ledger's Reading, `tree` its ThreadsTree, `ids`
+            # the ledger's `lid`, the form `token` and `files`, where a
+            # picture is served from.
+            def initialize(views, scope, reading, tree, ids)
+                @views = views
+                @scope = scope
+                @reading = reading
+                @tree = tree
+                @lid = ids.fetch(:lid)
+                @token = ids.fetch(:token)
+                @files = ids[:files]
+                @text = PaneText.new(->(code) { !@tree[code].nil? })
+            end
+
+            # The fragment for item `id`, or nil when the ledger has none.
+            def html(id)
+                node = @tree[id] or return
+                @node = node
+                @row = row_of(node)
+                @entries = PaneEntries.of(@reading.inbox, id)
+                @empties = []
+                @forms = PaneForms.new(@views, @scope, @reading, @tree,
+                                       ids(node))
+                @views.render("ledger/pane", @scope, locals, verbatim: true)
+            end
+
+            private
+
+            def ids(node)
+                { lid: @lid, token: @token, node:, row: @row,
+                  entries: @entries, text: @text, done: done?(node) }
+            end
+
+            def locals
+                kind = @node.kind
+                { id: @node.id, kind:, state: @node.state,
+                  kind_name: KIND_NAMES.fetch(kind), title: @node.title,
+                  owes:, marks:, lead:, sections:, after:,
+                  stands: PaneStands.new(@views, @scope, @tree, @text, @row)
+                                    .html(@node),
+                  folds:, empties: @empties, comment: @forms.comment,
+                  tree: @forms.tree }
+            end
+
+            # Who owes what, in words; the fired trigger's included.
+            def owes
+                words = @node.reason.to_s
+                words = "the session's turn: #{words}" if live_ask?
+                @text.html(words)
+            end
+
+            def live_ask? = @node.kind == :ask && @row["state"] == "asked"
+
+            def marks
+                list = []
+                list << "&#x2731; unread" if @node.unread
+                sent = @entries.reject(&:taken)
+                list << "&#x25B2; #{sent.length} sent, not filed" unless
+                    sent.empty?
+                list + @tree.flags_of(@node.id).map do |flag|
+                    "&#x2691; #{Text.escape(flag[:text])}"
+                end
+            end
+
+            def row_of(node)
+                id = node.id
+                rows = { goal: @reading.goals, piece: @reading.pieces,
+                         question: [*@reading.questions,
+                                    *@reading.closed_questions],
+                         ask: @reading.asks }.fetch(node.kind, [])
+                rows.find { it["id"] == id } ||
+                    { "id" => id, "line" => node.title }
+            end
+
+            # Whether the tool takes no action on it (SayTreeItems):
+            # a piece settled or given up, a question answered, a goal
+            # done, an ask replaced.
+            def done?(node)
+                case node.kind
+                when :ask then node.state == :dropped
+                when :noticed then false
+                when :piece then settled?
+                else %i[done dropped].include?(node.state)
+                end
+            end
+
+            def settled?
+                @row["settled"] || SayTreeItems::GONE.include?(@row["status"])
+            end
+        end
+    end
+end

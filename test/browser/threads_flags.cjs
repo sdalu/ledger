@@ -16,7 +16,7 @@ const pw = require(process.env.PLAYWRIGHT_CORE);
 const path = require('path');
 const { execFileSync } = require('child_process');
 const [url, which, address] = process.argv.slice(2);
-const page = url + '/threads';
+const page = url;
 
 (async () => {
   let fails = 0;

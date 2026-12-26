@@ -180,7 +180,7 @@ const page = new URL(url).pathname;
     && await p.evaluate(() => !document.querySelector('.live-state')), await where('q-O2'));
 
   // the links page: its parts drawn in place
-  await open(url + '/why/P1');
+  await open(url.replace(/\/cards$/, '') + '/why/P1');
   t('the links page is a page of parts', await p.evaluate(() => document.body.dataset.page === 'links'));
   run('piece', 'P1', '--title', 'the first piece, renamed');
   ok = await until(() => /renamed/.test(document.querySelector('.links-head').textContent));
@@ -213,7 +213,7 @@ const page = new URL(url).pathname;
   ok = await until(lid => !!document.querySelector('section.ledgers tbody a[href="/l/' + lid + '"]'), lid2);
   t('a new ledger on the index is drawn in place as a row, no navigation', ok && await marked()
     && await p.evaluate(n => document.querySelectorAll('section.ledgers tbody th a').length === n + 1, rowsWas));
-  await open(base + '/l/' + lid2);
+  await open(base + '/l/' + lid2 + '/cards');
   runAt(second, 'close', '--abandon');
   ok = await until(() => document.querySelector('.live-state')?.dataset.live === 'closed');
   t('the ledger closed while its page is open: the page stays, a status in place links to the index', ok && await marked()

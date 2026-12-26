@@ -16,8 +16,8 @@ class InboxActionsRefusedTest < CommandCase
 
     def test_an_unknown_action_or_a_wrong_item_is_refused
         refused("action is re-parent", action: "move", item: "P1")
-        refused("item is P<n>, O<n>, Z<n>", action: "re-parent",
-                                            item: "U1", parent: "P1")
+        refused("item is G<n>, P<n>, O<n>, Z<n>", action: "re-parent",
+                                                  item: "U1", parent: "P1")
         refused("item goes with its action", item: "P1")
     end
 

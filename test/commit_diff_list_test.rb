@@ -19,7 +19,7 @@ class CommitDiffListTest < ViewerTest
         ledger("piece", *args)
         ledger("piece", "P2", "--diff")
         sign_in
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
         last_response.body[%r{<li[^>]* id="p-P2".*?</section>}m]
     end
 

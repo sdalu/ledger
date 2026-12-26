@@ -31,6 +31,8 @@ module LedgerViewer
         end
 
         def do_re_parent(fields)
+            return if fields["parent"] == "none"
+
             live!(fields["parent"], "The parent")
             looped!(fields["item"], fields["parent"])
         end

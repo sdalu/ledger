@@ -91,7 +91,7 @@ class PiecePicturesTest < ViewerTest
     def test_an_html_tile_has_an_expand_beside_its_link_out
         place("page.html" => "<p>hi</p>")
         sign_in
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
         tile = last_response.body[%r{<figure class="mock-tile">.*?</figure>}m]
 
         caption = tile[/<figcaption>.*/m]
@@ -106,7 +106,7 @@ class PiecePicturesTest < ViewerTest
     def test_an_image_tile_has_no_caption_expand
         place("one.svg" => "<svg/>")
         sign_in
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
         tile = last_response.body[%r{<figure class="mock-tile">.*?</figure>}m]
 
         refute_includes tile[/<figcaption>.*/m], "a-expand"

@@ -78,7 +78,7 @@ class MockupRouteTest < ViewerTest
 
     def test_a_directory_with_an_index_is_drawn_by_it
         sign_in
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
         body = last_response.body
 
         assert_includes body, %(data-src="#{keyed}/deck/index.html")
@@ -89,7 +89,7 @@ class MockupRouteTest < ViewerTest
 
     def test_a_directory_with_one_image_is_drawn_as_that_image
         sign_in
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
 
         assert_includes last_response.body,
                         %(<img src="#{keyed}/sub/b.png")
@@ -108,7 +108,7 @@ class MockupRouteTest < ViewerTest
         place("two/a.html" => "<p>a</p>")
         second_page("two")
         sign_in
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
 
         assert_includes last_response.body,
                         "mockup two: placed as a directory, not drawn here"

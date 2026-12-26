@@ -39,11 +39,11 @@ class WhyRouteTest < ViewerTest
 
         assert_includes body, %(#{all} / <a href="/l/#{@lid}">)
         assert_includes body,
-                        %(Why <a class="id-link" href="/l/#{@lid}#piece-P1">)
+                        %(Why <a class="id-link" href="/l/#{@lid}#outline/P1">)
         https why("X1")
 
         assert_includes last_response.body,
-                        %(Why <a class="id-link" href="/l/#{@lid}#dec-0">)
+                        %(Why <a class="id-link" href="/l/#{@lid}#record">)
     end
 
     def test_the_page_carries_the_links_stylesheet_after_the_viewers
@@ -58,7 +58,7 @@ class WhyRouteTest < ViewerTest
 
     def test_the_ledger_page_links_each_piece_and_decision_to_its_page
         sign_in
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
 
         assert_includes last_response.body, %(href="#{why("P1")}")
         assert_includes last_response.body, %(href="#{why("X1")}")

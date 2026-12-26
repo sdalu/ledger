@@ -2,6 +2,7 @@
 
 require "ledger/checks/codes"
 require "ledger/checks/criteria"
+require "ledger/checks/criterion_goal"
 require "ledger/checks/final"
 require "ledger/checks/fresh"
 require "ledger/checks/goal"
@@ -40,7 +41,7 @@ module Ledger
                 "… --short …`"
         }.merge(*[Goal, Criteria, Open, Pieces, Links, Loops, PreparesWaits,
                   Awaits, Sides, Fresh, OptionPictures, Threads, ParentClosed,
-                  Codes, Final]
+                  CriterionGoal, Codes, Final]
                     .map { it::HINTS }).freeze
     end
 end

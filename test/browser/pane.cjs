@@ -8,7 +8,7 @@
 const pw = require(process.env.PLAYWRIGHT_CORE);
 const crypto = require('crypto');
 const [base, ledger, which] = process.argv.slice(2);
-const page = '/l/' + crypto.createHash('sha1').update(ledger).digest('hex').slice(0, 10);
+const page = '/l/' + crypto.createHash('sha1').update(ledger).digest('hex').slice(0, 10) + '/cards';
 
 (async () => {
   let fails = 0;

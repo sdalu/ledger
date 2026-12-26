@@ -59,7 +59,7 @@ class NextWaitingTest < ViewerTest
         %w[O1 O3 O2].each { answer(it) }
 
         assert_equal "/l/#{@lid}#q-O2", last_response.headers["Location"]
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
         receipt = last_response.body[%r{<li[^>]* id="q-O2".*?</li>}m]
 
         assert_includes receipt, "Nothing left waiting on you in this ledger"
@@ -83,7 +83,7 @@ class NextWaitingTest < ViewerTest
 
     # The anchor the receipt of the card ANCHOR links to.
     def link(anchor)
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
         card = last_response.body[%r{<li[^>]* id="#{anchor}".*?</li>}m]
         card[/<a class="next-waiting" href="#([^"]+)"/, 1]
     end

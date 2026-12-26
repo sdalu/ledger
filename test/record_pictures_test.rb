@@ -46,7 +46,7 @@ class RecordPicturesTest < ViewerTest
 
     def live
         sign_in
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
         last_response.body
     end
 

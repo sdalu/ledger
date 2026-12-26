@@ -99,13 +99,14 @@ class LedgerIndexTest < JsonCase
     end
 
     NO_RELATIONS = { parent: nil, related: [], children: [] }.freeze
+    UNSEEN = { seen_at: nil }.freeze
 
     def entry(who, what, times, rest)
         id, address, project = who
         title, short = what
         { id:, address:, project:, title:, short:,
           created_at: "2023-11-14T23:13:20+01:00", **times, **NO_RELATIONS,
-          **rest }
+          **rest, **UNSEEN }
     end
 
     def test_the_index_is_one_whole_document_live_ledgers_first
@@ -143,7 +144,7 @@ class LedgerIndexTest < JsonCase
 
         assert_equal %i[id address project title short created_at updated_at
                         closed_at parent related children status waiting
-                        words pending], keys
+                        words pending seen_at], keys
     end
 
     def test_a_journal_without_ledgers_has_an_empty_index

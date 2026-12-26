@@ -11,7 +11,7 @@ class RecommendChangedCardTest < ViewerTest
 
     def card
         sign_in
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
         last_response.body[%r{<li[^>]* id="q-O1".*?</li>}m]
     end
 

@@ -1,0 +1,9 @@
+<section class="thr-psec" data-section="reading"><h3>Reading</h3>
+<% if sent %><p class="thr-sent" data-entry="<%= sent.id %>">Mark read sent, not filed (<%= sent.id %>).</p>
+<% elsif unread %><form class="thr-form" method="post" action="/l/<%= lid %>/say" data-form="read" data-ref="<%= id %>">
+<input type="hidden" name="token" value="<%= token %>"><input type="hidden" name="ref" value="<%= id %>">
+<p class="thr-btns"><button type="submit" class="thr-btn">Mark read</button></p>
+<p class="thr-fmsg" role="alert" hidden></p>
+<p class="thr-hint">Opening this pane did not mark it read; only this button does.</p>
+</form><% else %><p class="thr-hint">Nothing to mark: it is <%= state %>.</p><% end %>
+</section>

@@ -4,6 +4,8 @@ require "json"
 
 require "ledger/derive"
 require "ledger/event_rows"
+require "ledger/ledger_seen"
+require "ledger/moved_since"
 require "ledger/render/json"
 require "ledger/series"
 
@@ -30,9 +32,10 @@ module Ledger
         ].freeze
 
         # REF is an address (a live ledger) or an Integer (a ledger id).
-        def ledger(journal, ref, now: Write.now)
+        # SINCE (ms) adds `moved_since`: what moved after it (MovedSince).
+        def ledger(journal, ref, now: Write.now, since: nil)
             row = ref.is_a?(Integer) ? by_id(journal, ref) : journal.ledger(ref)
-            document(journal.db, row[:id], now:)
+            document(journal.db, row[:id], now:, since:)
         end
 
         # The index document: every ledger of the journal, live and closed.
@@ -45,15 +48,38 @@ module Ledger
                     updated_at: updated_at(db, snapshot)
                 )
             end
-            Render::Json.index(parts)
+            seen(db, Render::Json.index(parts))
+        end
+
+        # INDEX with each ledger's `seen_at`.
+        def seen(db, index)
+            seen = LedgerSeen.all(db)
+            ledgers = index[:ledgers].map do |entry|
+                entry.merge(seen_at: Render::Json.time(seen[entry[:id]]))
+            end
+            index.merge(ledgers:)
         end
 
         def by_id(journal, id) = journal.ledger_by_id(id)
 
-        def document(db, ledger_id, now: Write.now)
+        def document(db, ledger_id, now: Write.now, since: nil)
             snapshot = Snapshot.read(db, ledger_id)
             derive = Derive.read(db, snapshot, now:)
-            Render::Json.ledger(snapshot, derive, context(db, snapshot))
+            doc = Render::Json.ledger(snapshot, derive, context(db, snapshot))
+            seen = Render::Json.time(LedgerSeen.at(db, ledger_id))
+            doc = doc.merge(ledger: doc[:ledger].merge(seen_at: seen))
+            return doc unless since
+
+            doc.merge(moved_since: moved(db, snapshot, since))
+        end
+
+        # What moved after SINCE (ms), the times as the document gives them.
+        def moved(db, snapshot, since)
+            found = MovedSince.read(db, snapshot, since)
+            { since: Render::Json.time(since),
+              **found.transform_values do |items|
+                  items.map { it.merge(at: Render::Json.time(it[:at])) }
+              end }
         end
 
         # A document's text as a Hash; Refused when its schema is not

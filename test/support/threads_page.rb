@@ -24,7 +24,7 @@ module ThreadsPageSupport
     # The threads page, signed in (once per test).
     def page
         @signed ||= sign_in
-        https "/l/#{@lid}/threads"
+        https "/l/#{@lid}"
         last_response.body
     end
 

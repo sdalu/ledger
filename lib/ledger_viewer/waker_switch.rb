@@ -13,7 +13,7 @@ module LedgerViewer
         def self.registered(app)
             app.helpers Helpers
             app.post(%r{/l/([0-9a-f]{10})/waker}) do |lid|
-                redirect to(switch_waker(lid), false), 303
+                redirect to(back_to(switch_waker(lid)), false), 303
             end
         end
 

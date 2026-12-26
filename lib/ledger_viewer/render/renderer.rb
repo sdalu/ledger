@@ -11,6 +11,7 @@ require_relative "page"
 require_relative "reading"
 require_relative "stamp"
 require_relative "threads_page"
+require_relative "threads_pane"
 require_relative "views"
 require_relative "why"
 
@@ -34,21 +35,39 @@ module LedgerViewer
                 @dir = File.dirname(config.stylesheet)
             end
 
-            # The page of the ledger `entry` (Ledgers::Entry), for the
-            # form token `token`; its stamp is that ledger's alone, which
-            # /stamp and /events answer for its lid.
-            def ledger(entry, token)
-                @ledger.html(entry, @ledgers.read(entry), Stamp.of([entry]),
-                             token)
-            end
-
-            # The threads page of the ledger `entry`, for the form token
-            # `token` its use is recorded with; its stamp is that
-            # ledger's alone, as the ledger page's.
+            # The page of the live ledger `entry` (Ledgers::Entry): the
+            # tree in six views, the band, the pane, the record. Its
+            # forms and its use are noted with the form token `token`; its
+            # stamp is that ledger's alone, which /stamp and /events answer
+            # for its lid.
             def threads(entry, token)
                 reading = Reading.new(@ledgers.read(entry))
                 threads_page.html(entry, reading, @ledgers.threads_facts(entry),
                                   Stamp.of([entry]), token)
+            end
+
+            # The Record tab of the ledger `entry`, a fragment: its own
+            # controls and its record.
+            def record(entry, token)
+                @ledger.record(entry, @ledgers.read(entry), token)
+            end
+
+            # The cards page of the live ledger `entry`: the old ledger page,
+            # its forms and cards as they were; its stamp is the ledger's
+            # alone, as the page's.
+            def cards(entry, token)
+                @ledger.html(entry, @ledgers.read(entry), Stamp.of([entry]),
+                             token)
+            end
+
+            # The pane of item `id` of the ledger `entry`, a fragment, or
+            # nil when the ledger has no such item.
+            def pane(entry, id, token)
+                reading = Reading.new(@ledgers.read(entry))
+                tree = ThreadsTree.new(reading, @ledgers.threads_facts(entry))
+                ids = { lid: entry.id, token:,
+                        files: @ledger.files_path(entry.id) }
+                ThreadsPane.new(@views, @scope, reading, tree, ids).html(id)
             end
 
             # The index page: every live ledger's document.

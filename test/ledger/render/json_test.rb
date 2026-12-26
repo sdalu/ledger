@@ -130,15 +130,16 @@ end
 class JsonTest < JsonCase
     TOP = %i[schema kind ledger goals criteria constraints facts
              decisions links closed_questions pictures pieces questions refs
-             asks tree series noticed inbox asked status fails].freeze
-    PIECE = %i[id status kept_reason until route route_text title detail
+             asks tree series noticed noticed_items inbox asked status
+             fails].freeze
+    PIECE = %i[id parent status kept_reason until route route_text title detail
                context done_when evidence commits after for awaits scope
                problem risk plan verified_by claim irreversible step_risk
                work_risk ready hold doing ready_since unsent
                stalled touched_at settled brief criteria returns assessments
                gates report diff pictures no_picture picture_pending builds
                chosen_in obsoleted_by series line].freeze
-    QUESTION = %i[id title detail problem risk recommend recommend_change
+    QUESTION = %i[id parent title detail problem risk recommend recommend_change
                   choices items by see pictures preparing preparing_status
                   held_by asked_since line].freeze
 
@@ -147,8 +148,9 @@ class JsonTest < JsonCase
         ledger: { id: 1, address: "/work/alpha/LEDGER.md",
                   place: "/work/alpha", name: "", project: "alpha",
                   url_id: "e1cd342a1d", updated_at: "2023-11-14T23:13:20+01:00",
-                  closed_at: nil, parent: nil, related: [], children: [] },
-        goals: [{ id: "G1", stamp: "2026-11-19, verbatim",
+                  closed_at: nil, parent: nil, related: [], children: [],
+                  seen_at: nil },
+        goals: [{ id: "G1", parent: nil, stamp: "2026-11-19, verbatim",
                   date: "2026-11-19", revised: false, title: nil, short: nil,
                   context: nil, quote: "the user's words", said_in: nil,
                   done: false, done_evidence: nil }],
@@ -159,7 +161,7 @@ class JsonTest < JsonCase
         tree: [{ id: "G1", parent: nil, next_step: nil, return_point: nil,
                  touched_at: "2023-11-14T23:13:20+01:00", trigger: nil,
                  flags: [] }],
-        series: [], noticed: [], inbox: [], asked: {},
+        series: [], noticed: [], noticed_items: [], inbox: [], asked: {},
         status: "Status (/work/alpha/LEDGER.md) — criteria 0/0 · " \
                 "pieces 0/0 verified",
         fails: []
@@ -216,7 +218,7 @@ class JsonTest < JsonCase
                        url_id: "e1cd342a1d",
                        updated_at: "2023-11-14T23:15:20+01:00",
                        closed_at: nil, parent: nil, related: [],
-                       children: [] }, document[:ledger])
+                       children: [], seen_at: nil }, document[:ledger])
     end
 end
 

@@ -4,6 +4,7 @@ require "json"
 
 require "ledger/abandon"
 require "ledger/commands/show_history"
+require "ledger/commands/show_since"
 require "ledger/commands/show_tree"
 require "ledger/commands/show_relations"
 
@@ -16,10 +17,12 @@ module Ledger
         # A fact or noticed line that is done or retired is left out of
         # both; `--all` keeps it in the Markdown, marked. A ledger under
         # another, or related to others, names them in a block under the
-        # header (`under:`, `related:`).
+        # header (`under:`, `related:`). `--json --since WHEN` adds
+        # `moved_since`: what moved after WHEN (MovedSince).
         class Show < CLI::Command
             include ShowHistory
             include ShowTree
+            include ShowSince
 
             USAGE = "PATH [ID]"
             LEDGER = /\AL([1-9]\d*)\z/
@@ -45,8 +48,7 @@ module Ledger
             end
 
             def run(path, ref = nil)
-                refuse("--all is for the whole ledger's Markdown") if
-                    @opts[:all] && (ref || @opts[:json])
+                refuse_flags(ref)
                 id = row(path)[:id]
                 snapshot = Snapshot.read(journal.db, id)
                 return ledger(id, snapshot) unless ref
@@ -66,7 +68,7 @@ module Ledger
 
             def ledger(id, snapshot)
                 if @opts[:json]
-                    @out.puts Render::Json.generate(Read.ledger(journal, id))
+                    @out.puts ledger_json(id)
                 else
                     @out.print markdown(snapshot)
                     closed = Abandon.line(journal.db, snapshot.ledger)

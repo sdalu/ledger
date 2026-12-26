@@ -55,7 +55,7 @@ class AgePageTest < ViewerTest
                "--no-picture", "a commit has no look")
     end
 
-    def page(path = "/l/#{@lid}")
+    def page(path = "/l/#{@lid}/cards")
         sign_in
         https path
         last_response.body

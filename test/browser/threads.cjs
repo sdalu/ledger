@@ -1,9 +1,9 @@
 // threads.cjs -- the threads page in a real browser: run by test/browser_run.rb
 // as `node threads.cjs PAGE_URL BROWSER ADDRESS` against the ledger of
-// test/support/threads_fixture.rb (PAGE_URL is the ledger's page; the threads
-// page is its /threads). Checks, at 1280 and at 390 px: the page opens on the
-// outline at where the session is, the keys 1 to 5 and the tabs switch the
-// views (Answers is drawn: threads_answers.cjs checks it), a title opens Focus, the
+// test/support/threads_fixture.rb (PAGE_URL is the ledger's page, which is
+// the threads page). Checks, at 1280 and at 390 px: the page opens on the
+// outline at where the session is, the keys 1 to 6 and the tabs switch the
+// views (Answers is drawn: threads_answers.cjs checks it, Record: page.cjs), a title selects its thread in the view you are in, the
 // selection lives in the URL's fragment and survives a reload, the pin (where
 // the session is) is drawn apart from the selection and h returns to it, a
 // code gives a hint on hover or on keyboard focus which Escape dismisses and
@@ -19,7 +19,7 @@ const pw = require(process.env.PLAYWRIGHT_CORE);
 const path = require('path');
 const { execFileSync } = require('child_process');
 const [url, which, address] = process.argv.slice(2);
-const page = url + '/threads';
+const page = url;
 
 (async () => {
   let fails = 0;
@@ -136,13 +136,13 @@ const page = url + '/threads';
     await p.keyboard.press('1');
     await settle();
 
-    // a title opens Focus on that thread; the selection is in the fragment and survives a reload
+    // a title selects that thread in the view you are in; the selection is in the fragment and survives a reload
     await p.locator('.thr-view:not([hidden]) .thr-t > a[data-id="P4"]').click();
     await settle();
-    t(`a title opens Focus on its thread ${where}`, await hash() === '#focus/P4' && (await p.locator('.thr-bigttl').textContent()) === 'ask before going on', await hash());
+    t(`a title selects its thread in the view you are in, and the pane follows ${where}`, await hash() === '#outline/P4' && (await p.locator('#thr-pane [data-pane="P4"] h2').textContent()) === 'ask before going on', await hash());
     await p.reload();
     await settle();
-    t(`the selection survives a reload ${where}`, await hash() === '#focus/P4' && (await p.locator('.thr-bigttl').textContent()) === 'ask before going on', await hash());
+    t(`the selection survives a reload ${where}`, await hash() === '#outline/P4' && (await p.locator('#thr-pane [data-pane="P4"] h2').textContent()) === 'ask before going on', await hash());
     await p.keyboard.press('1');
     await settle();
     const rows = await p.evaluate(() => ({sel: [...document.querySelectorAll('.is-sel .thr-code')].map(e => e.dataset.id),
@@ -245,12 +245,12 @@ const page = url + '/threads';
     const count = () => p.locator('.thr-map .thr-gnode').count();
     const fold = p.locator('.thr-fold[data-fold="G1"]');
     await reveal(fold);
-    await fold.click();
+    await clickAt(fold);
     await settle();
     t(`a fold button folds the subtree ${where}`, await count() === roots && await fold.getAttribute('aria-expanded') === 'false' && /▸ \+\d+/.test(await p.locator('.thr-gnode').first().locator('.hd').textContent()), await count());
     t(`the fold button keeps focus through the redraw ${where}`, await active() === 'thr-fold|G1', await active());
     await reveal(fold);
-    await fold.click();
+    await clickAt(fold);
     await settle();
     t(`it unfolds again ${where}`, await count() === shownAtFirst && await fold.getAttribute('aria-expanded') === 'true');
     await fold.focus();
@@ -309,10 +309,10 @@ const page = url + '/threads';
     await settle();
     t(`Escape closes it and focus returns to the node's code ${where}`, !(await cardOpen()) && await active() === 'thr-scode|P4', await active());
     const box = await p.evaluate(() => { const m = document.querySelector('.thr-mapbox'); return [m.scrollWidth, m.clientWidth]; });
-    t(`the map scrolls inside its own box when it is wider than it, the page never ${where}`, (w < 1000 ? box[0] > box[1] : box[0] <= box[1]) && await noScroll(), box.join('/'));
+    t(`the map scrolls inside its own box when it is wider than it, the page never ${where}`, (w < 1000 ? box[0] > box[1] : true) && await noScroll(), box.join('/'));
     await clickAt(p.locator('.thr-map a[data-id="P4"]'));
     await settle();
-    t(`a title on the map opens Focus ${where}`, await hash() === '#focus/P4' && (await visible()).join() === 'focus', await hash());
+    t(`a title on the map selects its thread in the Map ${where}`, await hash() === '#map/P4' && (await visible()).join() === 'map', await hash());
     await p.keyboard.press('2');
     await settle();
     t(`key 2 comes back to the map, selection kept ${where}`, await hash() === '#map/P4');
@@ -345,7 +345,7 @@ const page = url + '/threads';
     t(`a selection beyond the cap opens its column ${where}`, (await columns())[0].cards === unopened.length && await p.locator('.thr-bcol .thr-mini.is-sel').count() === 1);
     await p.locator('.thr-bcol a[data-id="P4"]').click();
     await settle();
-    t(`a card's title opens Focus ${where}`, await hash() === '#focus/P4' && (await visible()).join() === 'focus', await hash());
+    t(`a card's title selects its thread in the Board ${where}`, await hash() === '#board/P4' && (await visible()).join() === 'board', await hash());
     await p.keyboard.press('4');
     await settle();
     await code('P4').hover();

@@ -11,7 +11,7 @@ class WakerPageTest < ViewerTest
     include Sends
 
     def head
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
         last_response.body[%r{<header class="ledger-head">.*?</header>}m]
     end
 

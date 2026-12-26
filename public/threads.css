@@ -108,13 +108,13 @@
     --c: var(--muted);
     display: inline-block;
     padding: 0.05em 0.5em;
-    border: 1px solid color-mix(in oklab, var(--c) 45%, var(--panel));
+    border: 1px solid var(--c);
     border-radius: 0.375em;
     font: 600 var(--text-xs)/1.5 var(--font-mono);
     letter-spacing: 0.03em;
     white-space: nowrap;
     color: var(--c);
-    background: color-mix(in oklab, var(--c) 12%, var(--panel));
+    background: transparent;
     &.is-live { --c: var(--accent); }
     &.is-waiting { --c: var(--ask); }
     &.is-done { --c: var(--ok); }
@@ -173,12 +173,18 @@
     color: var(--ink);
     &:hover { background: var(--inset); }
     & .thr-tw { padding-block-start: 0.15rem; font: var(--text-xs) var(--font-mono); color: var(--muted); }
-    & .thr-t { min-inline-size: 0; overflow-wrap: anywhere; }
+    & .thr-t { min-inline-size: 0; overflow-wrap: break-word; }
     & .thr-ttl { font-weight: 600; }
     & .thr-t a { color: inherit; text-decoration-color: var(--muted); text-underline-offset: 0.2em; &:hover { text-decoration-color: var(--accent); } }
     & .thr-nx { display: block; font-size: var(--text-s); color: var(--muted); }
     & .thr-trig { margin-block-start: var(--space-xs); }
     & .thr-meta { display: flex; flex-wrap: wrap; gap: var(--space-xs); justify-content: flex-end; }
+    /* on a phone the state and the badges go under the title, which then has the whole row */
+    @media (max-width: 40rem) {
+      grid-template-columns: 1rem minmax(0, 1fr);
+      & .thr-meta { grid-column: 2; justify-content: flex-start; }
+    }
+    & .thr-owes { display: block; font-size: var(--text-s); font-weight: 600; color: var(--ask); }
     &.is-sel {
       border-inline-start-color: var(--accent);
       background: color-mix(in oklab, var(--accent) 12%, var(--panel));
@@ -419,9 +425,11 @@
     font: 600 var(--text-xs)/1.5 var(--font-mono);
     white-space: nowrap;
     color: var(--ink);
-    background: color-mix(in oklab, var(--ask) 16%, var(--panel));
+    background: transparent;
     @media (forced-colors: active) { border-color: CanvasText; }
   }
+  /* the tab's count sits on the current tab's fill: it brings its own ground */
+  .thr-unread { background: var(--panel); }
   /* a parked thread's trigger, in words: armed (dashed, waiting for its event) or fired (solid, the event has happened and nobody has taken it up) */
   .thr-trig {
     display: inline-block;
@@ -544,5 +552,29 @@
     cursor: pointer;
     &[aria-disabled="true"] { color: var(--ink); background: var(--panel); border-color: var(--edge); cursor: default; }
     &:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  }
+}
+
+/* the Answers view: asks grouped by the thread they sit under, an answer clamped to three lines */
+@layer components {
+  .thr-answers { display: grid; gap: var(--space-s); min-inline-size: 0; }
+  .thr-asum, .thr-order { margin: 0; }
+  .thr-agroup { display: grid; gap: var(--space-xs); & h3 { margin: var(--space-xs) 0 0; font-size: var(--text-s); & a { color: var(--ink); } } }
+  .thr-acard {
+    display: grid;
+    gap: var(--space-xs);
+    min-inline-size: 0;
+    padding: var(--space-s);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--panel);
+    overflow-wrap: break-word;
+    & > * { margin: 0; }
+    &.is-sel { border-color: var(--accent); border-inline-start-width: 3px; }
+    & .thr-atitle { font-weight: 600; & a { color: var(--ink); } }
+    & .thr-clamp { display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; }
+    & .thr-full { white-space: pre-line; }
+    & .thr-expand { justify-self: start; min-block-size: 2rem; padding: 0 var(--space-s); border: 0; background: none; font: inherit; font-size: var(--text-s); color: var(--accent); text-decoration: underline; cursor: pointer; }
+    & .thr-mark { min-block-size: 2rem; padding: 0.15rem var(--space-s); border: 1px solid var(--edge); border-radius: var(--radius); font: inherit; font-size: var(--text-s); font-weight: 600; color: var(--ink); background: var(--panel); cursor: pointer; &[aria-disabled="true"] { opacity: 0.7; cursor: default; } }
   }
 }

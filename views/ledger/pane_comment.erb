@@ -1,0 +1,8 @@
+<% if sent %><section class="thr-psec" data-section="comment"><h3>Comment</h3><p class="thr-sent" data-entry="<%= sent.id %>"><%= sent.what.capitalize %> sent, not filed (<%= sent.id %>).</p></section>
+<% else %><form class="thr-form thr-compact" method="post" action="/l/<%= lid %>/say" data-form="comment" data-ref="<%= id %>" data-required="text"<% unless ref %> data-prefix="On <%= id %>: "<% end %>>
+<input type="hidden" name="token" value="<%= token %>"><% if ref %><input type="hidden" name="ref" value="<%= id %>"><% end %><% if question %><input type="hidden" name="comment" value="1"><% end %>
+<label for="f-<%= id %>-comment-text"><%= label %></label>
+<textarea id="f-<%= id %>-comment-text" name="text" rows="2" maxlength="4000"></textarea>
+<p class="thr-btns"><button type="submit" class="thr-btn"><%= button %></button></p>
+<p class="thr-fmsg" role="alert" hidden></p>
+</form><% end %>

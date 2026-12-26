@@ -109,9 +109,9 @@ class ChecksRunnerTest < CheckCase
                 open-described open-picker self-routed links question-loop
                 prepares-waits pieces-awaits pictures pictures-fresh
                 pictures-options unopened-untouched side-goals
-                thread-untouched duplicate-goal parent-closed titles details
-                codes pieces-order criteria-pieces case-rated
-                verified-by].freeze
+                thread-untouched duplicate-goal parent-closed
+                criterion-goal-done titles details codes pieces-order
+                criteria-pieces case-rated verified-by].freeze
     FINAL = %w[final-pieces final-deferred final-awaits
                final-criteria final-commits].freeze
 
@@ -141,15 +141,16 @@ class ChecksRunnerTest < CheckCase
     # text, sorted.
     HINT_KEYS = %w[
         case-rated codes criteria
-        criteria-pieces details duplicate-goal final-awaits final-commits
-        final-criteria final-deferred final-pieces goal-revision goal-titled
+        criteria-pieces criterion-goal-done details duplicate-goal
+        final-awaits final-commits final-criteria final-deferred
+        final-pieces goal-revision goal-titled
         links open-choices open-described open-picker parent-closed pictures
         pictures-fresh pictures-options pieces-awaits pieces-order
         prepares-waits question-loop self-routed side-goals thread-untouched
         titles unopened-untouched verified-by
     ].freeze
     HINT_DIGEST =
-        "1508b2a03c77a807df3a4e894f042579b5b3e83c0060ac21e39d8d1994896f7b"
+        "ac4ec44840604de3429a2f2741a7e9369538c0cab322c6f307daa72ef04bb864"
 
     def test_the_hints_cover_exactly_the_rules_runner_defines
         hints = Ledger::Checks::HINTS

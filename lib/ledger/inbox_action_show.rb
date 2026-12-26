@@ -11,7 +11,8 @@ module Ledger
     #     # => ["ledger merge PATH P3 --into P5 --take N7"]
     module InboxActionShow
         # The command that re-parents an item, by its letter.
-        REPARENT = { "P" => "piece", "O" => "ask", "Z" => "edit" }.freeze
+        REPARENT = { "G" => "goal", "P" => "piece", "O" => "ask",
+                     "Z" => "edit" }.freeze
         # What a session does after filing a done-and-back.
         BACK = ["then write its parent: the return point is taken once " \
                 "the parent is written after it"].freeze
@@ -67,9 +68,18 @@ module Ledger
         def open_here(entry, take)
             title = quote(entry["text"])
             parent = entry["item"]
-            ["piece PATH new --title #{title} --parent #{parent} " \
+            where = place(entry)
+            ["piece PATH new --title #{title} --parent #{parent}#{where} " \
              "--route ROUTE #{take}",
-             "noticed PATH #{title} --parent #{parent} #{take}"]
+             "noticed PATH #{title} --parent #{parent}#{where} #{take}"]
+        end
+
+        # ` --next TEXT --return TEXT` of an open-here that gave them.
+        def place(entry)
+            %w[next return].filter_map do |name|
+                " --#{name} #{quote(entry[name])}" unless
+                    entry[name].to_s.empty?
+            end.join
         end
 
         def done(entry, take)

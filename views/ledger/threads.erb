@@ -1,7 +1,10 @@
-<div id="threads" class="threads" data-lid="<%= lid %>" data-token="<%= token %>" data-record="/l/<%= lid %>/threads/seen" data-say="/l/<%= lid %>/say">
+<div id="threads" class="threads" data-lid="<%= lid %>" data-token="<%= token %>" data-record="/l/<%= lid %>/threads/seen" data-say="/l/<%= lid %>/say" data-pane-url="/l/<%= lid %>/pane/" data-record-url="/l/<%= lid %>/record">
+<header class="thr-band" id="thr-band" aria-label="Where you are and what waits on you"></header>
+<div class="thr-shell">
+<div class="thr-main">
 <header class="thr-head">
-<p class="crumbs"><a href="/">All ledgers</a> / <a href="/l/<%= lid %>"><%= name %></a> / Threads</p>
-<h1>Threads <span class="thr-name"><%= name %></span></h1>
+<p class="crumbs"><a href="/">All ledgers</a> / <%= name %></p>
+<h1><%= name %></h1>
 <p class="thr-where"><span class="thr-label">Place</span> <code><%= place %></code></p>
 <p class="thr-stamp" data-stamp-slot><%== written %></p>
 <nav class="thr-tabs" aria-label="Views">
@@ -21,6 +24,12 @@
 <div class="thr-body" data-body></div>
 </section>
 <% end %></div>
+</div>
+<aside class="thr-pane" id="thr-pane" aria-label="Selected item" data-sheet="half">
+<div class="thr-pane-bar"><span class="thr-pane-title" data-pane-title>Selected item</span><span class="thr-sheet-ctl" role="group" aria-label="Pane height"><button type="button" data-sheet-set="min" aria-pressed="false">Min</button><button type="button" data-sheet-set="half" aria-pressed="true">Half</button><button type="button" data-sheet-set="full" aria-pressed="false">Full</button></span></div>
+<div class="thr-pane-scroll" data-pane-body></div>
+</aside>
+</div>
 <script type="application/json" data-threads-data><%== json %></script>
 </div>
 <div id="thr-tip" popover="manual" role="tooltip"></div>

@@ -52,7 +52,7 @@ const [base, which] = process.argv.slice(2);
   // the ledger that holds the directory mockup, whatever order the index lists the ledgers in
   const deck = p.locator('iframe[src$="/deck/index.html"]');
   for (const page of pages) {
-    await p.goto(base + page);
+    await p.goto(base + page + '/cards');
     if (await deck.count() === 1) break;
   }
   t('a directory mockup is drawn in a tile', await deck.count() === 1);

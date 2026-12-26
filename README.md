@@ -262,6 +262,16 @@ goal, goal_title, goal_done}`); `check` says `parent-closed` (a warning,
 never a failure) for a live ledger whose parent has closed since. Purging
 a ledger removes the links that point at it.
 
+The export names the tree: each goal, piece, question, ask and noticed
+line (`noticed_items`) carries `parent`, the id it sits under or null.
+`show PATH --json --since WHEN` (a time, `YYYY-MM-DD[ HH:MM]`, or `seen`)
+adds `moved_since` (docs/journal.md, section 6): what moved in the
+ledger after WHEN, read from the events and not from `touched_at`, each
+item once with its code, title and one phrase, in `for_you` (a question
+asked, an ask answered, a trigger fired, a piece put to the user's word,
+each still owed) or `moved` (everything else). The ledger header's
+`seen_at` is the user's last mark of the ledger as seen.
+
 A parked piece carries the trigger that says when to take it up
 (`--trigger SPEC`, on the same commands; a piece only, others are
 refused; an empty value clears it; docs/journal.md, section 1, The
@@ -502,10 +512,10 @@ recorded as a `words.carried-refused` outcome; a filed one is a
 `words.carried` outcome per piece, with the carrier's session id, the
 message id, its time and the transcript's path also in the decision.
 `criterion PATH D<n> (--met EVIDENCE | --unmet WHY | --unmark | --text
-T)` marks a criterion `[x]` with evidence or `[-]` with why, takes the
+T | --goal G<n>)` marks a criterion `[x]` with evidence or `[-]` with why, takes the
 mark back to `[ ]` (`--unmark`, its evidence or why cleared), or
 rewords it, and
-`criterion PATH new --text T` adds one; `edit PATH ID --text T` rewords
+`criterion PATH new --text T` adds one; a criterion is tied to a goal of its ledger (migration 036): a new one to the latest goal not done, or the goal `--goal G<n>` names, and `criterion PATH D<n> --goal G<n>` ties an existing one to another; `show` and the JSON export say `goal`, and `check` warns (`criterion-goal-done`, never a failure) of a criterion not met whose goal is done; `edit PATH ID --text T` rewords
 a fact (its pointer with `--pointer`), constraint, decision, question detail or noticed line (`Z<n>`),
 or the latest Goal's title, In short and Context (`edit PATH goal
 --text T --short S --context C`, any of them; the quote stays the
@@ -1096,17 +1106,24 @@ the pictures of a closed ledger are served under the same signed keys as a
 live one's, `/m/k/TOKEN/L<n>/NAME`. Nothing is posted to a closed ledger:
 there is no route for it.
 
-**Threads page.** The ledger page's crumbs link to `/l/ID/threads`, the
-ledger as a tree of threads in five views (`public/threads.js`,
-`public/threads_layout.js`, `public/threads.css`, all inline in the page):
-*Outline*, *Map*, *Focus*, *Board* and *Answers*.
+**The ledger page.** `/l/ID` of a live ledger is one page: the ledger as
+a tree of threads in six views (`public/threads.js`,
+`public/threads_layout.js`, `public/threads_pane.js`, `public/threads.css`,
+`public/threads_pane.css`, all inline in the page): *Outline*, *Map*,
+*Focus*, *Board*, *Answers* and *Record*, with the band above them and the
+pane of the selected item beside them (under them, as a sheet, on a phone).
+`/l/ID/threads`, the address of the page before the two were one, answers
+301 to `/l/ID`, the fragment (the view and the item) kept by the browser.
+The sections below that describe the old ledger page's cards, sent forms
+and sections describe the closed ledgers' pages, which keep that layout
+read-only; a live ledger's words, answers, comments and tree actions are
+the pane's (described last in this section).
 The tree is derived from the same document the ledger page reads and
 never stored (`Render::ThreadsTree`): goals are the roots; an item hangs
 under its parent, the edge the ledger holds (`--parent`), at its real
 depth; one with none hangs under a goal, as before: a piece and a
 question under the goal their criteria serve, else under the first goal
-(no field names a criterion's goal yet, so every such item is under the
-first), a noticed line under the first goal. Each thread's state is
+(a criterion's goal is stored since migration 036, `criteria.goal_id`, but the page still draws from the first), a noticed line under the first goal. Each thread's state is
 derived from its own status and shown as a word, a colour and, for
 parked, a dashed edge: a piece is *dropped* (dropped, obsolete),
 *parked* (deferred), *waiting* (awaiting a word, or blocked), *done*
@@ -1120,10 +1137,10 @@ and not read (the only ask state that waits on you), *done* once read or
 acted on, *dropped* when another replaced it. Its next step is the one the ledger holds
 (`--next`), else a piece's doing line, else its plan, and its return
 point the one it holds (`--return`); a parked piece's trigger is a badge in
-words, armed or fired. Keys 1 to 5 (and the tabs) switch
+words, armed or fired. Keys 1 to 6 (and the tabs) switch
 view, one selection is shared by all and kept in the URL's fragment
-(`#focus/P3`, so it survives a reload), any title opens Focus on its
-thread, and *h* goes back to the pin, *you are here*: the item the
+(`#focus/P3`, so it survives a reload), a title selects its thread in the view you are in (the
+pane follows; the *Open in* buttons of its card change view), and *h* goes back to the pin, *you are here*: the item the
 session (not the viewer) wrote last, from the journal's events, drawn
 apart from the selection. Hovering or focusing a code gives a hint (title,
 state, next step, age; Escape dismisses it), clicking it a card (path,
@@ -1182,9 +1199,51 @@ view or a card opened to `/l/ID/threads/seen`, which files an outcome row
 `page.view-opened` (detail: the view) or `page.card-opened` (ref: the
 thread; detail: its kind), and `return-points.shown` (same ref and
 detail) when the card shows a return point; the viewer files `page.mark-made`
-(ref: the ask; detail `read`) once a "Mark read" send is committed, through
+(ref: the ask; detail `read`) once a "Mark read" send is committed, and `page.ledger-seen` when the user marks a ledger seen (a POST to `/l/ID/seen` with the page's token, the viewer's actor in the row's `session`; `Ledger::LedgerSeen` reads the last one back, the export's `seen_at`), through
 `Ledger::ThreadsEvents`, the same
 origin and token checks as a send, and `threads-report` counts them.
+
+**Band, pane, Record.** The *band* is fixed at the top: where the session
+is (`◉`, its goal first), what is selected (`▸`), `⚑ N triggers fired` and
+`▲ N not filed` when there are any, and *Waiting on you N · M in flight*,
+which opens a panel: what waits on you (each with its owes line; a fired
+trigger with *Pick up*), the entries sent and not filed, the pieces in
+flight with their doing line, the shape checks failing and the counts that
+were the old page's tiles (pieces verified, kept, criteria met, answers
+unread). The *pane* is GET `/l/ID/pane/ITEM`, a fragment the script fetches
+on each selection and again when the page's data moves (`rev`), keeping
+what was typed (by field id), the radio picked, the folds opened, the
+scroll and the focus. For every kind (goal, piece, question, ask, noticed
+line) the case or the answer comes first (a piece awaiting a word: *Your
+approval*, a button per word with its step risk, *Push*, *Merge* and
+*Deploy* asking to confirm; a question: its choices and the answer form; an
+ask: the answer, your words and *Mark read*; a piece with a fired trigger:
+*Pick up*), then the words (context, plan, problem, risk, done when,
+evidence, the staged diff and the gates), *Where it stands* (parent, inside
+it, next step, return point, return path, trigger, route, commits), the
+folds (asks under it, criteria, decisions about it, pictures, the inbox
+entries sent about it, each *sent, not filed* or *filed by SESSION*), a
+comment and the *Tree actions*. At 390 px the pane is a sheet at the foot
+(Min, Half, Full). Every form posts to `/l/ID/say`, one inbox entry, and a
+session files it; the page says *sent, not filed* from the inbox itself, so
+a reload finds it so, a sent action's form is replaced by that line (no
+second send, and `Say` refuses one in any case), and a refusal (409) is said
+in the form with what was typed kept. The tree actions are those of
+`Ledger::InboxAction` with exactly its fields: `re-parent` (`parent`; a
+piece, a question or a noticed line), `park` (`trigger`, composed by the
+script from its kind and argument, and the plan as text; a piece),
+`merge` (`into`, the same kind; a piece or a question), `not-a-thread`
+(text, why; a piece or a noticed line), `open-here` (text, the title; a
+goal, a piece or a question), `done-and-back` (a piece) and `supersede`
+(`by`, another ask; an ask); one the item does not take is disabled and
+says why. Each form names the commands a session files it with
+(`Ledger::InboxActionShow`), `PATH` in each. *Pick up* is a note to the
+session (no `ref`; its text begins `Pick up ID:`), on the row, the card,
+the band's panel and the pane. The *Record* tab is GET `/l/ID/record`:
+the ledger's own controls (the waker's switch, a note to the session, close,
+abandon, the proposed order of the planned pieces), then the old page's
+record (criteria marked, pieces settled, constraints, facts, decisions,
+what was left out of scope).
 
 A ledger page reads, top to bottom and in the tab order: crumbs, the
 title, the goal's short line, the next step (the id, then `Your word:
@@ -1750,18 +1809,18 @@ network only where every device on it is the user's.
 
 The routes. Open to anyone: `GET /health` (answers `ok`), `/sign-in`,
 `/invite` and the files of `public/` (`/viewer.css`, `/viewer.js`,
-`/threads.css`, `/threads.js`, `/threads_layout.js`), with
+`/threads.css`, `/threads_pane.css`, `/threads.js`, `/threads_pane.js`, `/threads_layout.js`), with
 sesam's JSON routes. Behind the
 sign-in: `/` (the index), `/l/ID` (a ledger's page; ID is ten hex
 digits), `/l/ID/why/P<n>` or `/l/ID/why/X<n>` (the links page of a piece
 or a decision: what led to it, what it led to; an id the ledger does not
-hold is a 404), `/l/ID/threads` (the threads page), `/closed` (the closed ledgers, below), `/closed/L<n>` and
+hold is a 404), `/l/ID/threads` (301 to `/l/ID`), `/l/ID/pane/ITEM` and `/l/ID/record` (the fragments of the page's pane and Record tab), `/closed` (the closed ledgers, below), `/closed/L<n>` and
 `/closed/L<n>/why/P<n>` or `/closed/L<n>/why/X<n>` (a closed ledger's page
 and its links page; `L<n>` is its row id, and a live ledger's or one the
 journal lacks is a 404), `/m/ID/NAME[/PATH]` and
 `/m/k/TOKEN/ID/NAME[/PATH]` (the pictures; ID is a live ledger's or a
 closed one's `L<n>`), `/stamp` and `/events`, and the POSTs `/l/ID/say`,
-`/l/ID/say-all`, `/l/ID/say-batch`, `/l/ID/waker` and `/l/ID/threads/seen`. A browser
+`/l/ID/say-all`, `/l/ID/say-batch`, `/l/ID/waker`, `/l/ID/threads/seen` and `/l/ID/seen`. A browser
 navigating (a GET accepting HTML) without a session is sent to
 `/sign-in`; a program is refused. A request outside these is a 404 page,
 a 422 has its own page, a journal still locked after 2 s a 503 page, any

@@ -3,10 +3,10 @@
 // BROWSER ADDRESS` against the ledger of test/support/threads_answers_fixture.rb
 // (the threads fixture and seven asks, three of them unread answers). Checks,
 // at 1280 and at 390 px: key 5 and the tab show the view, the tab counts the
-// unread answers, the asks are listed settled first then oldest first, the
-// one chosen is read in full and ends with "You also asked:" and the other
-// unread ones by title, a replaced ask says so, opening an answer marks
-// nothing, the asks hang under their item in the Outline, the Map and the
+// unread answers, the asks are grouped by the thread they sit under (those
+// with unread answers first), each once, with one Mark read per unread answer
+// outside the one open in the pane and a "Mark all N read", a replaced ask or
+// one not answered says so, opening an answer marks nothing, the asks hang under their item in the Outline, the Map and the
 // Board with their unread badges and are listed on a thread's Focus card, no
 // sideways scroll, and every chip, badge and text at 4.5:1 in both schemes.
 // At 1280 px: "Mark read" posts a read entry on the ask (and nothing else),
@@ -18,7 +18,7 @@ const pw = require(process.env.PLAYWRIGHT_CORE);
 const path = require('path');
 const { execFileSync } = require('child_process');
 const [url, which, address] = process.argv.slice(2);
-const page = url + '/threads';
+const page = url;
 
 (async () => {
   let fails = 0;
@@ -39,7 +39,7 @@ const page = url + '/threads';
   const hash = () => p.evaluate(() => decodeURIComponent(location.hash));
   const visible = () => p.evaluate(() => [...document.querySelectorAll('.thr-view')].filter(s => !s.hidden).map(s => s.dataset.view));
   const text = sel => p.locator(sel).first().evaluate(e => e.textContent.replace(/\s+/g, ' ').trim());
-  const ids = () => p.evaluate(() => [...document.querySelectorAll('.thr-view[data-view="answers"] .thr-pick')].map(e => e.dataset.id));
+  const ids = () => p.evaluate(() => [...document.querySelectorAll('.thr-view[data-view="answers"] .thr-acard .thr-atitle a')].map(e => e.dataset.id));
   const unreadTab = () => text('[data-unread-count]');
   const reader = () => p.locator('.thr-view[data-view="answers"] .thr-reader').first();
   const noScroll = () => p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
@@ -57,8 +57,8 @@ const page = url + '/threads';
     };
     const lum = c => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
     const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
-    const sels = ['.thr-chip', '.thr-badge', '.thr-unread', '.thr-tabs a', '.thr-aq', '.thr-pick', '.thr-nx', '.thr-order', '.thr-reader h3', '.thr-reader h4', '.thr-reader p',
-      '.thr-lbl', '.thr-full', '.thr-yours q', '.thr-reader a', '.thr-reader .thr-mark', '.thr-answers ol a', '.thr-error'];
+    const sels = ['.thr-chip', '.thr-badge', '.thr-unread', '.thr-tabs a', '.thr-nx', '.thr-order', '.thr-asum', '.thr-atitle a', '.thr-yours q', '.thr-clamp',
+      '.thr-full', '.thr-agroup h3 a', '.thr-acard .thr-mark', '.thr-expand', '.thr-error', '.thr-owes'];
     const worst = {};
     let checked = 0;
     for (const sel of sels) for (const el of document.querySelectorAll(sel)) {
@@ -102,32 +102,20 @@ const page = url + '/threads';
     const tab = await p.evaluate(() => document.querySelector('.thr-tabs a[aria-current="page"]')?.dataset.view);
     t(`key 5 shows the answers alone ${where}`, (await visible()).join() === 'answers' && tab === 'answers' && (await hash()).startsWith('#answers/'), await hash());
     t(`the tab counts the unread answers ${where}`, await unreadTab() === '3 unread', await unreadTab());
-    t(`the asks are listed settled first, then oldest first ${where}`, (await ids()).join() === ORDER.join(), (await ids()).join());
-    const settled = await p.evaluate(() => [...document.querySelectorAll('.thr-view[data-view="answers"] .thr-answers ol > li')].map(li => /settled/.test(li.textContent)));
-    t(`the settled ones say so ${where}`, settled.join() === [true, true, true, true, false, false, false].join(), settled.join());
-    t(`a replaced ask says so in the list ${where}`, /superseded/.test(await text('.thr-pick[data-id="U5"]')));
-
-    // the thread selected holds U1: it is read in full, ending with the others unread
-    const r1 = await text('.thr-view[data-view="answers"] .thr-reader');
-    t(`the ask of the selected thread is read in full ${where}`, /How do the tabs work\?/.test(r1) && /Tabs switch views\./.test(r1) && /how do the tabs work and why/.test(r1), r1);
-    const also = await p.locator('.thr-reader h4 ~ ul a').allTextContents();
-    t(`the answer ends with "You also asked:" and the other unread ones by title ${where}`,
-      /You also asked:\s*$/.test(await text('.thr-reader h4')) || (await text('.thr-reader h4')) === 'You also asked:', await text('.thr-reader h4'));
-    t(`the other unread ones are listed by title ${where}`, also.join('|') === [TITLES.U3, TITLES.U6].join('|'), also.join('|'));
-    const lastChild = await reader().evaluate(e => e.lastElementChild.tagName);
-    t(`"You also asked:" is the last thing of the answer ${where}`, lastChild === 'UL', lastChild);
-
-    await p.locator('.thr-pick[data-id="U5"]').click();
-    await settle();
-    const r5 = await text('.thr-view[data-view="answers"] .thr-reader');
-    t(`opening a replaced ask names the one that replaced it ${where}`, (await hash()) === '#answers/U5' && /Superseded by The old layout, shorter/.test(r5) && /Here is the old one\./.test(r5), r5);
-    t(`a replaced ask has no mark read button ${where}`, await p.locator('.thr-view[data-view="answers"] .thr-mark').count() === 0);
-    await p.locator('.thr-pick[data-id="U4"]').click();
-    await settle();
-    t(`an ask not answered says so ${where}`, /Not answered yet\./.test(await text('.thr-view[data-view="answers"] .thr-reader')));
-    await p.locator('.thr-pick[data-id="U2"]').click();
-    await settle();
-    t(`a read answer has no mark read button ${where}`, await p.locator('.thr-view[data-view="answers"] .thr-mark').count() === 0 && /The h key\./.test(await text('.thr-reader')));
+    const cards = await ids();
+    t(`every ask is drawn once ${where}`, [...cards].sort().join() === ['U1', 'U2', 'U3', 'U4', 'U5', 'U6', 'U7'].join(), cards.join());
+    const groups = await p.evaluate(() => [...document.querySelectorAll('.thr-view[data-view="answers"] .thr-agroup')].map(g => ({head: g.querySelector('h3').textContent.replace(/\s+/g, ' ').trim(), unread: g.querySelectorAll('.thr-acard.is-unread').length})));
+    t(`the asks are grouped by the thread they sit under, those with unread answers first ${where}`, groups.length >= 3 && groups.every(g => /^Under /.test(g.head)) && groups[0].unread > 0 && groups.every((g, i) => i === 0 || g.unread <= groups[i - 1].unread), JSON.stringify(groups));
+    t(`there is no reader column repeating the pane ${where}`, await p.locator('.thr-view[data-view="answers"] .thr-reader').count() === 0);
+    const unreadCards = await p.locator('.thr-view[data-view="answers"] .thr-acard.is-unread').count();
+    const buttons = await p.locator('.thr-view[data-view="answers"] .thr-acard .thr-mark').count();
+    const open = await p.locator('.thr-view[data-view="answers"] .thr-acard.is-sel.is-unread').count();
+    t(`one Mark read per unread answer, none on the one the pane holds ${where}`, unreadCards === 3 && buttons === unreadCards - open, `${unreadCards} unread, ${buttons} buttons, ${open} open`);
+    const all = await p.locator('[data-markall]').allTextContents();
+    t(`a "Mark all N read" counts what is left to mark ${where}`, all.length === 1 && /^Mark all 3 read$/.test(all[0].trim()), all.join());
+    t(`a replaced ask says so, with its chip ${where}`, /dropped|superseded/.test(await text('.thr-acard:has(a[data-id="U5"])')) && await p.locator('.thr-acard:has(a[data-id="U5"]) .thr-mark').count() === 0);
+    t(`an ask not answered yet says whose turn it is ${where}`, /session's turn/.test(await text('.thr-acard:has(a[data-id="U4"])')));
+    t(`a read answer has no mark read button ${where}`, await p.locator('.thr-acard:has(a[data-id="U2"]) .thr-mark').count() === 0 && /The h key\./.test(await text('.thr-acard:has(a[data-id="U2"])')));
     t(`opening answers marks nothing ${where}`, /nothing pending/.test(await pending()) && posts.length === 0, pending() + posts.join());
 
     // the asks in the tree, with their badges
@@ -156,7 +144,8 @@ const page = url + '/threads';
     t(`Focus lists the asks of the thread apart from what is inside it ${where}`, card.length === 1 && /How do the tabs work\?/.test(card[0]) && /Read the answer/.test(card[0]), card.join('|'));
     await p.locator('.thr-view[data-view="focus"] .thr-ask a').click();
     await settle();
-    t(`its link opens that answer ${where}`, (await hash()) === '#answers/U1' && /Tabs switch views\./.test(await text('.thr-reader')), await hash());
+    await p.waitForSelector('#thr-pane [data-pane="U1"]', {timeout: 8000}).catch(() => {});
+    t(`its link opens that answer, in the pane ${where}`, (await hash()) === '#answers/U1' && /Tabs switch views\./.test(await text('#thr-pane')), await hash());
     t(`no sideways scroll in the answers view ${where}`, await noScroll());
     await contrastBoth(where);
     if (process.env.THREADS_SHOTS && which === 'chrome') {
@@ -169,40 +158,47 @@ const page = url + '/threads';
 
   // Mark read: a read entry, nothing else; the session files it, then the page shows it read
   await p.setViewportSize({width: 1280, height: 900});
-  await p.goto(page + '#answers/U3');
+  await p.goto(page + '#answers/U1');
   await settle();
-  t('before the mark, U3 is an unread answer with its button', (await text('.thr-reader .thr-mark')) === 'Mark read' && (await unreadTab()) === '3 unread');
+  const markU3 = '.thr-acard:has(a[data-id="U3"]) .thr-mark';
+  t('before the mark, U3 is an unread answer with its button', (await text(markU3)) === 'Mark read' && (await unreadTab()) === '3 unread');
   await p.evaluate(() => { window.__same = 1; });
-  await p.locator('.thr-reader .thr-mark').click();
-  await p.waitForFunction(() => /Marked read/.test(document.querySelector('.thr-reader .thr-mark')?.textContent || ''), null, {timeout: 12000}).catch(() => {});
+  await p.locator(markU3).click();
+  await p.waitForFunction(() => /Marked read/.test(document.querySelector('.thr-acard .thr-mark[data-mark="U3"]')?.textContent || ''), null, {timeout: 12000}).catch(() => {});
   await settle();
   const sent = new URLSearchParams(posts[0] || '');
   t('the mark is one post of the ask and the token, no text', posts.length === 1 && sent.get('ref') === 'U3' && sent.get('token') && !sent.get('text') && [...sent.keys()].sort().join() === 'ref,token', posts.join());
-  t('the button says it was sent and keeps the focus', (await text('.thr-reader .thr-mark')) === 'Marked read: the session files it' && (await active()) === 'thr-mark|U3', await active());
-  t('the button is then disabled to a second click', await p.locator('.thr-reader .thr-mark').getAttribute('aria-disabled') === 'true');
+  t('the button says it was sent and keeps the focus', (await text(markU3)) === 'Marked read: the session files it' && (await active()) === 'thr-mark|U3', await active());
+  t('the button is then disabled to a second click', await p.locator(markU3).getAttribute('aria-disabled') === 'true');
   const waiting = await pending();
   t('the entry waits in the inbox as an answer marked read', /answer U3 marked read/.test(waiting), waiting);
   const u3 = asks().find(a => a.id === 'U3');
   t('the ask itself is not changed: still answered, unread, counted', u3.state === 'answered' && u3.read_at === null && (await unreadTab()) === '3 unread', JSON.stringify(u3));
-  await p.locator('.thr-reader .thr-mark').click({force: true});
+  await p.locator(markU3).click({force: true});
   await settle();
   t('a second click sends nothing', posts.length === 1);
 
   // the session files it: the page draws U3 read, in place, the focus kept on the same ask
-  await p.locator('.thr-pick[data-id="U1"]').focus();
+  await p.locator('.thr-acard a[data-id="U1"]').focus();
   const entry = /^N(\d+) /m.exec(waiting)[1];
   ledger('user-ask', address, 'U3', '--read', '--take', 'N' + entry);
   await p.waitForFunction(() => document.querySelector('[data-unread-count]').textContent === '2 unread', null, {timeout: 12000}).catch(() => {});
   await settle();
   t('the tab counts one less once the session filed it', await unreadTab() === '2 unread', await unreadTab());
   t('the page was drawn in place, not reloaded', await p.evaluate(() => window.__same) === 1);
-  t('the focus stays on the same ask through the redraw', await active() === 'thr-pick|U1', await active());
-  await p.locator('.thr-pick[data-id="U3"]').click();
-  await settle();
-  const r3 = await text('.thr-view[data-view="answers"] .thr-reader');
-  t('U3 is drawn read, with no button', /read/.test(r3) && await p.locator('.thr-view[data-view="answers"] .thr-mark').count() === 0, r3);
+  t('the focus stays on the same ask through the redraw', await active() === 'A|U1', await active());
+  const r3 = await text('.thr-acard:has(a[data-id="U3"])');
+  t('U3 is drawn read, with no button', /read/.test(r3) && await p.locator(markU3).count() === 0, r3);
   const filed = asks().find(a => a.id === 'U3');
   t('the journal says it was read by the page', filed.state === 'read' && filed.read_by === 'page', JSON.stringify(filed));
+
+  // Mark all: one entry for each answer still to mark, in the order shown
+  const before = posts.length;
+  await p.locator('[data-markall]').click();
+  await p.waitForFunction(n => window.__posts_n >= n, before + 2, {timeout: 3000}).catch(() => {});
+  await settle();
+  const refs = posts.slice(before).map(b => new URLSearchParams(b).get('ref')).sort();
+  t('Mark all sends one read for each answer left, and no more', refs.join() === 'U1,U6', refs.join());
 
   t('no script error', errors.length === 0, errors.join('; '));
   await b.close();

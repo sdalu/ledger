@@ -1,0 +1,45 @@
+<details class="thr-fold-d" data-key="tree"><summary>Tree actions</summary><div class="thr-fold-b">
+<div class="thr-btns"><% actions.each do |action| %><% if action.reason %><button type="button" class="thr-btn is-small" data-tree="<%= action.name %>" aria-disabled="true" title="<%= action.label %>: <%= action.reason %>"><%= action.label %></button><% else %><button type="button" class="thr-btn is-small" data-tree="<%= action.name %>" aria-pressed="false"><%= action.label %><% if sent.key?(action.name) %> (sent)<% end %></button><% end %>
+<% end %></div>
+<% actions.each do |action| %><% if action.reason %><p class="thr-hint"><%= action.label %>: <%= action.reason %>.</p><% end %><% end %>
+<p class="thr-hint" data-tree-hint>Pick a tree action. Each one is sent to the inbox; a session files it.</p>
+<% actions.each do |action| %><% next if action.reason %><div class="thr-treeform" data-action="<%= action.name %>" hidden>
+<% if sent.key?(action.name) %><p class="thr-sent" data-entry="<%= sent[action.name].id %>"><%= action.label %> sent, not filed: <%= sent[action.name].what %> (<%= sent[action.name].id %>).</p>
+<% else %><form class="thr-form" method="post" action="/l/<%= lid %>/say" data-form="tree" data-action="<%= action.name %>" data-confirm="<%= action.confirm %>" data-required="<%= required.fetch(action.name, "") %>" novalidate>
+<input type="hidden" name="token" value="<%= token %>"><input type="hidden" name="action" value="<%= action.name %>"><input type="hidden" name="item" value="<%= id %>">
+<% if action.name == "re-parent" %><label for="f-<%= id %>-re-parent-parent">New parent (a goal, piece or question; never an ask or a noticed line)</label>
+<select id="f-<%= id %>-re-parent-parent" name="parent"><% if current %><option value="none">none: take its parent off</option><% end %><% parents.each do |value, label| %><option value="<%= value %>"<% if value == current %> selected<% end %>><%= label %></option><% end %></select>
+<% elsif action.name == "park" %><label for="f-<%= id %>-park-kind">Trigger: what picks it up again</label>
+<select id="f-<%= id %>-park-kind" data-trigger-kind><% triggers.each do |value, label| %><option value="<%= value %>"><%= label %></option><% end %></select>
+<input type="hidden" name="trigger" value="">
+<div class="thr-tkind" data-kind="state"><label for="f-<%= id %>-park-state-item">Item</label><select id="f-<%= id %>-park-state-item" data-trigger-item><% watched.each do |value, label| %><option value="<%= value %>"><%= label %></option><% end %></select>
+<label for="f-<%= id %>-park-state-status">Reaches the status</label><select id="f-<%= id %>-park-state-status" data-trigger-status><% statuses.each do |value, only| %><option value="<%= value %>" data-for="<%= only %>"><%= value %></option><% end %></select></div>
+<div class="thr-tkind" data-kind="commit" hidden><p class="thr-hint">Fires when a commit is recorded on a piece of this ledger.</p></div>
+<div class="thr-tkind" data-kind="peer" hidden><label for="f-<%= id %>-park-peer-name">Peer session</label><input id="f-<%= id %>-park-peer-name" type="text" autocomplete="off" data-trigger-arg placeholder="session name"></div>
+<div class="thr-tkind" data-kind="session" hidden><label for="f-<%= id %>-park-session-place">Place (an absolute path)</label><input id="f-<%= id %>-park-session-place" type="text" autocomplete="off" data-trigger-arg placeholder="/home/you/Repos/project"></div>
+<div class="thr-tkind" data-kind="date" hidden><label for="f-<%= id %>-park-date-day">Date (YYYY-MM-DD)</label><input id="f-<%= id %>-park-date-day" type="text" autocomplete="off" data-trigger-arg placeholder="2027-01-05"></div>
+<label for="f-<%= id %>-park-text">Plan: what picks it up again (optional)</label>
+<textarea id="f-<%= id %>-park-text" name="text" rows="2" maxlength="4000"></textarea>
+<p class="thr-hint">A trigger names a status as the ledger writes it (state P24 verified). Your own word is not a trigger: such a piece shows as waiting, not parked.</p>
+<% elsif action.name == "merge" %><label for="f-<%= id %>-merge-into">Merge into (a live <%= kind_name %>)</label>
+<select id="f-<%= id %>-merge-into" name="into"><% same.each do |value, label| %><option value="<%= value %>"><%= label %></option><% end %></select>
+<% elsif action.name == "not-a-thread" %><label for="f-<%= id %>-not-a-thread-text">Why it is not a thread</label>
+<textarea id="f-<%= id %>-not-a-thread-text" name="text" rows="2" maxlength="4000"></textarea>
+<% elsif action.name == "open-here" %><label for="f-<%= id %>-open-here-text">Title of the new thread (one line)</label>
+<input id="f-<%= id %>-open-here-text" name="text" type="text" autocomplete="off" maxlength="200">
+<label for="f-<%= id %>-open-here-next">Its next step (optional)</label>
+<input id="f-<%= id %>-open-here-next" name="next" type="text" autocomplete="off" maxlength="200">
+<label for="f-<%= id %>-open-here-return">Its return point: where it comes back to (here by default)</label>
+<input id="f-<%= id %>-open-here-return" name="return" type="text" autocomplete="off" maxlength="200" value="<%= id %>">
+<p class="thr-hint">A session files it as a piece or as a noticed line under <%= id %>.</p>
+<% elsif action.name == "done-and-back" %><p class="thr-hint"><%= id %> is marked done with its evidence and the session goes back to its parent<% if return_point %> (<%== return_point %>)<% end %>.</p>
+<% elsif action.name == "supersede" %><label for="f-<%= id %>-supersede-by">Replaced by (another ask)</label>
+<select id="f-<%= id %>-supersede-by" name="by"><% asks.each do |value, label| %><option value="<%= value %>"><%= label %></option><% end %></select>
+<% end %>
+<p class="thr-btns"><button type="submit" class="thr-btn is-primary"><%= action.label %>: send to the inbox</button></p>
+<p class="thr-fmsg" role="alert" hidden></p>
+<p class="thr-hint">A session files it with <% action.command.each_with_index do |line, at| %><% if at > 0 %> or <% end %><code><%= line %></code><% end %>. Until then the item shows "sent, not filed".</p>
+</form><% end %>
+</div>
+<% end %>
+</div></details>

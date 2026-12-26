@@ -26,7 +26,7 @@ module Sends
 
     def token
         https "/l/#{@lid}"
-        last_response.body[/name="token" value="([^"]*)"/, 1]
+        last_response.body[/data-token="([^"]*)"/, 1]
     end
 
     # The headers of a form a page of this viewer posts.

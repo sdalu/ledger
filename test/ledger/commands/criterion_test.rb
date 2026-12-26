@@ -59,9 +59,9 @@ class CriterionTest < CommandCase
         assert_refused("criterion", BETA, "D1", "--text", "t", "--met", "x",
                        "--text goes alone, without --met or --unmet")
         assert_refused("criterion", BETA, "new", "--text", "t", "--met", "x",
-                       "new takes --text alone")
+                       "new takes --text, and --goal")
         assert_refused("criterion", BETA, "D1", "--met", "x", "--unmet", "y",
-                       "give one of --met, --unmet, --unmark, --text")
+                       "give one of --met, --unmet, --unmark, --text, --goal")
     end
 
     def marks = db[:criteria].first.values_at(:mark, :evidence, :why)
@@ -85,10 +85,10 @@ class CriterionTest < CommandCase
     def test_unmark_goes_alone
         %w[--met --unmet --text].each do |flag|
             assert_refused("criterion", BETA, "D1", "--unmark", flag, "x",
-                           "give one of --met, --unmet, --unmark, --text")
+                           Ledger::Commands::Criterion::ONE)
         end
         assert_refused("criterion", BETA, "new", "--text", "t", "--unmark",
-                       "new takes --text alone")
+                       "new takes --text, and --goal")
     end
 
     def test_a_met_criterion_while_its_piece_is_unfinished_is_refused

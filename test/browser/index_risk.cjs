@@ -8,7 +8,7 @@
 const pw = require(process.env.PLAYWRIGHT_CORE);
 const [url, which] = process.argv.slice(2);
 
-const HIGHEST = ['p-P2', 'q-O1', 'p-P5', 'p-P4', 'p-P7', 'p-P1', 'p-P6', 'p-P3'];
+const HIGHEST = ['outline/P2', 'outline/O1', 'outline/P5', 'outline/P4', 'outline/P7', 'outline/P1', 'outline/P6', 'outline/P3'];
 
 (async () => {
   let fails = 0;
@@ -46,7 +46,7 @@ const HIGHEST = ['p-P2', 'q-O1', 'p-P5', 'p-P4', 'p-P7', 'p-P1', 'p-P6', 'p-P3']
 
   // each row draws the ledger page's meter
   const meters = await p.evaluate(lid => {
-    const li = [...document.querySelectorAll('ol.queue > li')].find(l => l.querySelector('a.answer').getAttribute('href') === '/l/' + lid + '#p-P2');
+    const li = [...document.querySelectorAll('ol.queue > li')].find(l => l.querySelector('a.answer').getAttribute('href') === '/l/' + lid + '#outline/P2');
     return {lit: li.querySelectorAll('.rating .meter > span.is-on').length, label: li.querySelector('.rating').getAttribute('aria-label')};
   }, lid);
   t('a row draws its risk as the meter', meters.lit === 9 && meters.label === 'risk 9 out of 10', JSON.stringify(meters));
@@ -65,20 +65,20 @@ const HIGHEST = ['p-P2', 'q-O1', 'p-P5', 'p-P4', 'p-P7', 'p-P1', 'p-P6', 'p-P3']
 
   // Risk 7+ hides what is below and the unrated; the unrated are counted apart
   await choose('Risk 7+');
-  t('Risk 7+ shows the rows rated 7 or more', same(await mine(), ['p-P2', 'q-O1', 'p-P5']), (await mine()).join(' '));
+  t('Risk 7+ shows the rows rated 7 or more', same(await mine(), ['outline/P2', 'outline/O1', 'outline/P5']), (await mine()).join(' '));
   const said = await status();
   t('Risk 7+ says how many are hidden and how many of them are unrated',
     /^\d+ hidden by the risk filter \(\d+ unrated\) Show all$/.test(said), said);
   const hiddenMine = (await mine(false)).length - (await mine()).length;
   t('the rows hidden are this ledger\'s five and the others', hiddenMine === 5 && parseInt(said, 10) >= 5, said);
   await choose('Risk 4+');
-  t('Risk 4+ shows the rows rated 4 or more', same(await mine(), ['p-P2', 'q-O1', 'p-P5', 'p-P4', 'p-P7']), (await mine()).join(' '));
+  t('Risk 4+ shows the rows rated 4 or more', same(await mine(), ['outline/P2', 'outline/O1', 'outline/P5', 'outline/P4', 'outline/P7']), (await mine()).join(' '));
 
   // the choice is the ledger pages' own, kept and survives a reload
   t('the choice is kept in one key', await stored() === JSON.stringify({order: 'risk', show: '4'}), await stored());
   await p.reload();
   t('the choice survives a reload', await p.getByRole('radio', {name: 'Highest risk'}).isChecked()
-    && same(await mine(), ['p-P2', 'q-O1', 'p-P5', 'p-P4', 'p-P7']), (await mine()).join(' '));
+    && same(await mine(), ['outline/P2', 'outline/O1', 'outline/P5', 'outline/P4', 'outline/P7']), (await mine()).join(' '));
 
   // Show all restores every row
   await p.getByRole('button', {name: 'Show all'}).click();

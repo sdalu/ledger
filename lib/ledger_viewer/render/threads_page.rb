@@ -5,19 +5,26 @@ require "json"
 require_relative "clock"
 require_relative "helpers"
 require_relative "reading"
+require_relative "threads_band"
 require_relative "threads_tree"
 require_relative "written"
 
 module LedgerViewer
     module Render
-        # A ledger's threads page: the ledger as a tree (ThreadsTree) in
-        # five views behind one tab bar, the selection shared by all of
-        # them and kept in the URL's fragment (`#focus/P3`). The server
-        # draws the header, the tabs and the data, a JSON document of the
-        # nodes; the script (public/threads.js, with the geometry of the map
-        # and the board in public/threads_layout.js) draws the views from
-        # it and draws them again when the data changes. A page that writes
-        # nothing but the outcome rows of its own use.
+        # A live ledger's page, GET /l/ID: the ledger as a tree
+        # (ThreadsTree) in six views behind one tab bar (the Record tab,
+        # which the script fills from /l/ID/record, is the sixth), the
+        # selection shared by all of them and kept in the URL's fragment
+        # (`#focus/P3`). Above them the band (where the session is, what
+        # waits on you, what is in flight), beside them the pane of the
+        # selected item (public/threads_pane.js, filled from
+        # /l/ID/pane/ITEM). The server draws the header, the tabs and the
+        # data, a JSON document of the nodes and the band; the script
+        # (public/threads.js, with the geometry of the map and the board
+        # in public/threads_layout.js) draws the views from it and draws
+        # them again when the data changes. A page that sends only
+        # entries to the ledger's inbox, and writes the outcome rows of
+        # its own use.
         class ThreadsPage
             # name: what the fragment and the tab say; key: the keyboard's;
             # why: what the view is for.
@@ -26,7 +33,8 @@ module LedgerViewer
             # [name, label], in tab order; the key is the place in the
             # list, from 1.
             VIEWS = [%w[outline Outline], %w[map Map], %w[focus Focus],
-                     %w[board Board], %w[answers Answers]].freeze
+                     %w[board Board], %w[answers Answers],
+                     %w[record Record]].freeze
             WHY = {
                 "outline" => "The whole tree, indented: the path to the " \
                              "selected thread is underlined, the thread " \
@@ -46,7 +54,11 @@ module LedgerViewer
                              "reading back: asks whose thread is done " \
                              "first, then the rest, oldest first. Opening " \
                              "an answer never marks it read; only the " \
-                             "button does."
+                             "button does.",
+                "record" => "What is on record: decisions, facts, " \
+                            "constraints, the criteria marked, the " \
+                            "pieces settled and the questions decided; " \
+                            "the ledger's own controls first."
             }.freeze
             TABS = VIEWS.each_with_index.map do |(name, label), at|
                 Tab.new(name, label, at + 1, WHY.fetch(name))
@@ -63,7 +75,8 @@ module LedgerViewer
                 waiting: "waits on you; an ask waits only as an answer unread"
             }.freeze
 
-            # `dir` holds threads.css, threads_layout.js and threads.js.
+            # `dir` holds threads.css, threads_layout.js, threads.js and
+            # threads_pane.js.
             def initialize(views, scope, page, dir)
                 @views = views
                 @scope = scope
@@ -76,24 +89,26 @@ module LedgerViewer
             # token its use is noted with.
             def html(entry, reading, facts, stamp, token)
                 tree = ThreadsTree.new(reading, facts)
-                name = Helpers.project_name(entry.project, entry.path)
-                body = @views.render("ledger/threads", @scope,
-                                     locals(entry, tree, name, token, reading),
+                shown = locals(entry, tree, token, reading, stamp)
+                body = @views.render("ledger/threads", @scope, shown,
                                      verbatim: true)
-                @page.html(title: "Threads #{name}", body:, stamp:,
-                           threads: true, styles: [file(".css")],
-                           scripts: [file("_layout.js"), file(".js")])
+                @page.html(title: "Ledger #{shown[:name]}", body:, stamp:,
+                           threads: true,
+                           styles: [file(".css"), file("_pane.css")],
+                           scripts: [file("_layout.js"), file(".js"),
+                                     file("_pane.js")])
             end
 
             # The tree as the document the script reads: `nodes` in the
             # outline's order, `here` and `first` the ids the views centre
             # on. Nothing in it changes with the clock: a request that finds
             # the ledger as it was draws the same data.
-            def self.document(tree)
+            def self.document(tree, reading, stamp)
                 { nodes: tree.nodes.map { with_trigger(it, tree) },
                   here: tree.here&.id,
                   first: tree.default&.id,
-                  asks: tree.answers.map(&:to_h) }
+                  asks: tree.answers.map(&:to_h),
+                  rev: stamp, band: ThreadsBand.of(reading) }
             end
 
             # The node, the trigger its thread holds (nil for none) and the
@@ -122,11 +137,13 @@ module LedgerViewer
 
             private
 
-            def locals(entry, tree, name, token, reading)
+            def locals(entry, tree, token, reading, stamp)
+                doc = self.class.document(tree, reading, stamp)
+                name = Helpers.project_name(entry.project, entry.path)
                 { lid: entry.id, name:, place: Clock.short(entry.path),
                   written: Written.html(reading.updated, reading.stale_since),
                   token:, tabs: TABS, states: STATE_WORDS, hints: STATE_HINTS,
-                  json: self.class.script_json(self.class.document(tree)) }
+                  json: self.class.script_json(doc) }
             end
 
             # public/threadsTAIL, read once.

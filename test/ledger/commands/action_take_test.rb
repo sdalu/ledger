@@ -15,6 +15,26 @@ class ActionTakeTest < ActionCase
         assert_equal "P1", under("P3")
     end
 
+    def test_a_piece_takes_its_parent_off_on_its_entry
+        id = send_action("re-parent", "P3", parent: "none")
+        out = ok("piece", BETA, "P3", "--parent", "none", "--take", id)
+
+        assert_filed(out)
+        assert_nil under("P3")
+    end
+
+    def test_an_action_may_name_a_goal_and_an_open_here_its_place
+        Ledger::InboxAction.check!("action" => "re-parent", "item" => "G1",
+                                   "parent" => "P1", "text" => "")
+        Ledger::InboxAction.check!("action" => "open-here", "item" => "P1",
+                                   "text" => "look", "next" => "read it",
+                                   "return" => "P1")
+        assert_raises(Ledger::Refused) do
+            Ledger::InboxAction.check!("action" => "open-here", "item" => "P1",
+                                       "text" => "look", "next" => "a\nb")
+        end
+    end
+
     def test_a_question_is_re_parented_on_its_entry
         id = send_action("re-parent", "O1", parent: "P1")
         out = ok("ask", BETA, "O1", "--parent", "P1", "--take", id)

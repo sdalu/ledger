@@ -15,7 +15,7 @@ class AbandonButtonTest < ViewerTest
     FOLD = %r{<details class="abandon-fold".*?</details>}m
 
     def page
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
         last_response.body
     end
 
@@ -104,7 +104,7 @@ class AbandonButtonTest < ViewerTest
 
         assert_match(/\Aafter action:.*\n(?:.*\n)*abandoned: /, out)
         refute_nil @journal.db[:inbox_entries].get(:taken_id)
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
 
         assert_equal 404, last_response.status
     end

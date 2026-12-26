@@ -1,0 +1,11 @@
+<section class="thr-psec thr-pickup" data-section="pickup"><h3>Trigger fired</h3>
+<p class="thr-owes"><%= spec %> has fired and nobody has picked <%= id %> up.</p>
+<% if sent %><p class="thr-sent" data-entry="<%= sent.id %>">Pick up sent, not filed (<%= sent.id %>).</p>
+<% else %><form class="thr-form" method="post" action="/l/<%= lid %>/say" data-form="pickup" data-ref="<%= id %>">
+<input type="hidden" name="token" value="<%= token %>">
+<input type="hidden" name="text" value="<%= note %>">
+<p class="thr-btns"><button type="submit" class="thr-btn is-primary">Pick up</button></p>
+<p class="thr-fmsg" role="alert" hidden></p>
+<p class="thr-hint">A note to the session, which takes <%= id %> up with <code><%= command %></code><% if return_point %> and goes back to <%== return_point %> when it is done<% end %>.</p>
+</form><% end %>
+</section>

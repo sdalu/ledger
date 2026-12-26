@@ -35,7 +35,7 @@ module LedgerFixture
     # The ledger's page, signed in.
     def page
         sign_in
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
         last_response.body
     end
 

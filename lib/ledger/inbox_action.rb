@@ -15,6 +15,13 @@ module Ledger
     #                        "into" => "P5", "text" => "")
     module InboxAction
         PARENT = /\A[GPO][1-9]\d*\z/
+        # A new parent: a thread, or `none`, which takes the parent off.
+        NEW_PARENT = /\A(?:[GPO][1-9]\d*|none)\z/
+        # What an action may carry besides: a one-line next step and return
+        # point of the thread an open-here opens.
+        LINE = /\A[^\r\n]*\z/
+        OPTIONAL = { "open-here" => { "next" => LINE, "return" => LINE } }
+                   .freeze
         THREAD = /\A[PO][1-9]\d*\z/
         ASK = /\AU[1-9]\d*\z/
         ITEM = /\A([GPOUZ])[1-9]\d*\z/
@@ -27,7 +34,8 @@ module Ledger
         Kind = Data.define(:items, :fields, :text, :verb)
 
         KINDS = {
-            "re-parent" => Kind.new(%w[P O Z], { "parent" => PARENT }, nil,
+            "re-parent" => Kind.new(%w[G P O Z], { "parent" => NEW_PARENT },
+                                    nil,
                                     "re-parent %<item>s under %<parent>s"),
             "park" => Kind.new(%w[P], { "trigger" => :trigger }, :why?,
                                "park %<item>s until %<trigger>s"),
@@ -44,7 +52,8 @@ module Ledger
                                     "%<item>s is superseded by %<by>s")
         }.freeze
         # Every field an action may hold, whichever it is.
-        FIELDS = KINDS.values.flat_map { it.fields.keys }.uniq.freeze
+        FIELDS = [*KINDS.values.flat_map { it.fields.keys },
+                  *OPTIONAL.values.flat_map(&:keys)].uniq.freeze
         # What a text is called in a refusal.
         TEXTS = { title: "the title of the new thread",
                   why: "why it is no thread", why?: "why it is parked" }.freeze
@@ -74,12 +83,20 @@ module Ledger
         end
 
         def own_fields!(kind, fields)
-            (FIELDS - kind.fields.keys).each do |name|
-                next unless fields.key?(name)
-
-                raise Refused, "#{name} is not a field of #{fields["action"]}"
-            end
+            extra = OPTIONAL.fetch(fields["action"], {})
+            strays!(fields, kind.fields.keys + extra.keys)
             kind.fields.each { |name, rule| value!(name, rule, fields[name]) }
+            extra.each do |name, rule|
+                value!(name, rule, fields[name]) if fields.key?(name)
+            end
+        end
+
+        # Refused when FIELDS holds a field the action does not have.
+        def strays!(fields, own)
+            stray = (FIELDS - own).find { fields.key?(it) }
+            return unless stray
+
+            raise Refused, "#{stray} is not a field of #{fields["action"]}"
         end
 
         def value!(name, rule, value)

@@ -1,0 +1,81 @@
+# frozen_string_literal: true
+
+require_relative "text"
+
+module LedgerViewer
+    module Render
+        # "Where it stands" in an item's pane: its parent, what is inside
+        # it, its next step, its return point and the path of return
+        # points it leads to, its trigger, and the facts its own row adds
+        # (a piece's route and commits).
+        class PaneStands
+            INSIDE = 5
+            # How far a path of return points is followed.
+            DEPTH = 8
+            THREADS = %i[piece question noticed].freeze
+
+            def initialize(views, scope, tree, text, row)
+                @views = views
+                @scope = scope
+                @tree = tree
+                @text = text
+                @row = row
+            end
+
+            def html(node)
+                @views.render("ledger/pane_stands", @scope, locals(node),
+                              verbatim: true)
+            end
+
+            private
+
+            def locals(node)
+                { thread: THREADS.include?(node.kind), facts: facts,
+                  next_step: node.next_step, path: path(node),
+                  return_point: point(node.return_point),
+                  trigger: @tree.trigger_of(node.id), **around(node) }
+            end
+
+            # The parent and what is inside, as links.
+            def around(node)
+                kids = @tree.children(node)
+                parent = @tree.parent(node)
+                { parent: parent && link(parent), parented: node.parented,
+                  inside: kids.first(INSIDE).map { link(it) },
+                  more: [kids.length - INSIDE, 0].max }
+            end
+
+            def link(node)
+                title = Text.escape(Text.shorten(node.title, 46))
+                "#{@text.link(node.id)} #{title}"
+            end
+
+            def point(id) = id && @tree[id] && link(@tree[id])
+
+            # The return points of the return points, each a link.
+            def path(node)
+                out = []
+                at = node
+                while (id = at.return_point) && @tree[id] &&
+                      out.length < DEPTH && !out.include?(id)
+                    out << id
+                    at = @tree[id]
+                end
+                return "" if out.empty?
+
+                [node.id, *out].map { @text.link(it) }.join(" &rarr; ")
+            end
+
+            def facts
+                route = @row["route_text"].to_s
+                commits = Array(@row["commits"])
+                [(["Route", Text.escape(route)] unless route.empty?),
+                 (["Commits", codes(commits)] unless commits.empty?)].compact
+            end
+
+            def codes(list)
+                list.map { "<code>#{Text.escape(it)}</code>" }.join(" ")
+            end
+        end
+    end
+end

@@ -49,8 +49,10 @@ module Ledger
                 %w[waiting-lines-shown code-untitled code-false-positive
                    detail-inline viewer-down taken-meanwhile], [], "code"
             ),
-            "page" => Mechanism.new(%w[view-opened card-opened mark-made],
-                                    %w[mark-made], nil),
+            "page" => Mechanism.new(
+                %w[view-opened card-opened mark-made ledger-seen],
+                %w[mark-made], nil
+            ),
             "polls" => Mechanism.new(%w[typed], [], "poll"),
             "freshness" => Mechanism.new(%w[stale-shown write-after-stale],
                                          %w[write-after-stale], "stale"),

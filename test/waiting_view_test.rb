@@ -94,7 +94,7 @@ class WaitingViewEmptyTest < ViewerTest
 
     def test_nothing_waiting_leaves_the_control_out
         sign_in
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
 
         refute_includes last_response.body, '<div class="waiting-view"'
     end

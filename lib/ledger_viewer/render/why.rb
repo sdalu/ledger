@@ -30,13 +30,21 @@ module LedgerViewer
                     "#{ledger}</p>"
             end
 
-            # Where `id` stands on its ledger's page: a piece's card, a
-            # decision's row in the record (its place among `decisions`,
-            # the ids in row order).
+            # Where `id` stands on its ledger's page: a live ledger's page
+            # selects the piece, or opens the Record tab for a decision; a
+            # closed one's has a piece's card and a decision's row in the
+            # record (its place among `decisions`, the ids in row order).
             def card(lid, id, decisions)
+                return live_card(lid, id) unless CLOSED.match?(lid)
+
                 at = "piece-#{id}"
                 at = "dec-#{decisions.index(id)}" if id.start_with?("X")
                 "#{base(lid)}##{at}"
+            end
+
+            def live_card(lid, id)
+                at = id.start_with?("X") ? "record" : "outline/#{id}"
+                "/l/#{lid}##{at}"
             end
 
             # The icon beside an id chip that leads to its links page, the

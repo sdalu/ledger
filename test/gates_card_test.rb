@@ -26,7 +26,7 @@ class GatesCardTest < ViewerTest
 
     def card
         sign_in
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
         last_response.body[/<li[^>]* id="piece-P1".*/m]
     end
 
@@ -56,7 +56,7 @@ class GatesCardTest < ViewerTest
         ledger("piece", "P1", "--status", "verified", "--verified-by", "me",
                "--evidence", "suite green")
         sign_in
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
 
         refute_includes last_response.body, %(class="gates")
         refute_includes last_response.body, %(class="report")

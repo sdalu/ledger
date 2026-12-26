@@ -1,0 +1,11 @@
+<dl class="thr-facts">
+<dt>Parent</dt><dd><% if parent %><%== parent %><% unless parented %> <span class="thr-mtag">none filed</span><% end %><% else %>none: a goal<% end %></dd>
+<dt>Inside it</dt><dd><% if inside.empty? %>nothing<% else %><% inside.each do |link| %><%== link %><br><% end %><% if more > 0 %>and <%= more %> more<% end %><% end %></dd>
+<% if thread %><dt>Next step</dt><dd><%= next_step || "none filed" %></dd>
+<dt>Return point</dt><dd><% if return_point %><%== return_point %><% else %>none filed<% end %></dd>
+<% unless path.empty? %><dt>Return path</dt><dd><%== path %></dd><% end %>
+<dt>Trigger</dt><dd><% if trigger %><b><%= trigger.fetch(:state) %></b>: <%= trigger.fetch(:spec) %><% else %>none: not parked<% end %></dd>
+<% end %>
+<% facts.each do |name, html| %><dt><%= name %></dt><dd><%== html %></dd>
+<% end %>
+</dl>

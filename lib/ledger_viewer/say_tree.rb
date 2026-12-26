@@ -49,6 +49,17 @@ module LedgerViewer
                 refuse(409, "#{fields["action"]} needs its #{name}.") if
                     fields[name].empty?
             end
+            optional_fields(fields)
+        end
+
+        # What an action may carry besides (InboxAction::OPTIONAL), when
+        # the form filled it.
+        def optional_fields(fields)
+            Ledger::InboxAction::OPTIONAL.fetch(fields["action"], {})
+                                         .each_key do |name|
+                value = @form[name].strip
+                fields[name] = value unless value.empty?
+            end
         end
 
         def check_action(kind, fields)

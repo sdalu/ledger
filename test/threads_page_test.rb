@@ -21,7 +21,7 @@ class ThreadsPageTest < ViewerTest
         body = page
 
         assert_predicate last_response, :ok?
-        assert_includes body, "<h1>Threads"
+        assert_includes body, "<h1>threads</h1>"
         assert_includes body, "threads/.claude/LEDGER.md"
         assert_includes body, 'data-page="threads"'
         assert_includes last_response.headers["Content-Type"], "text/html"
@@ -36,16 +36,46 @@ class ThreadsPageTest < ViewerTest
         assert_equal 404, last_response.status
     end
 
-    def test_the_ledger_page_links_to_it
+    def test_the_old_threads_address_leads_to_the_page
         @signed ||= sign_in
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/threads"
 
-        assert_includes last_response.body, %(<a href="/l/#{@lid}/threads">)
+        assert_equal 301, last_response.status
+        assert_equal "/l/#{@lid}", last_response.headers["Location"]
+    end
+
+    def test_the_page_holds_the_band_the_pane_and_their_addresses
+        body = page
+
+        assert_includes body, 'id="thr-band"'
+        assert_includes body, 'id="thr-pane"'
+        assert_includes body, %(data-pane-url="/l/#{@lid}/pane/")
+        assert_includes body, %(data-record-url="/l/#{@lid}/record")
+        assert_includes body, %(data-say="/l/#{@lid}/say")
+    end
+
+    def test_the_record_tab_is_the_old_pages_record
+        @signed ||= sign_in
+        https "/l/#{@lid}/record"
+
+        assert_predicate last_response, :ok?
+        assert_includes last_response.body, "Done and on record"
+        assert_includes last_response.body, "The ledger and its session"
+    end
+
+    def test_the_data_carries_the_band_and_its_revision
+        band = document["band"]
+
+        assert_equal %w[fails figures flight pickups sent],
+                     band.keys.sort
+        assert_includes band["flight"].map { it["id"] }, "P2"
+        assert_match(/\A\w+/, document["rev"])
     end
 
     def test_a_tab_for_each_view_with_its_key
         assert_equal [%w[outline Outline 1], %w[map Map 2], %w[focus Focus 3],
-                      %w[board Board 4], %w[answers Answers 5]],
+                      %w[board Board 4], %w[answers Answers 5],
+                      %w[record Record 6]],
                      page.scan(TAB)
     end
 

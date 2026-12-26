@@ -11,6 +11,7 @@ require "ledger/render/json_gates"
 require "ledger/render/json_relations"
 require "ledger/render/json_route"
 require "ledger/render/json_risks"
+require "ledger/render/json_parents"
 require "ledger/render/json_tree"
 require "ledger/render/markdown"
 require "ledger/text/picker"
@@ -65,13 +66,15 @@ module Ledger
                 @derive = derive
                 @context = context
                 @markdown = Markdown.new(snapshot)
+                @parents = Parents.new(snapshot)
             end
 
             def ledger
                 { schema: SCHEMA, kind: "ledger", ledger: header,
                   goals: goals, **items, links: links,
-                  closed_questions: questions.closed, pictures: pictures,
-                  pieces: pieces, questions: questions.open, refs: refs,
+                  closed_questions: @parents.call(questions.closed),
+                  pictures: pictures, pieces: @parents.call(pieces),
+                  questions: @parents.call(questions.open), refs: refs,
                   **rows, **tail }
             end
 
@@ -79,15 +82,16 @@ module Ledger
 
             # asks, tree and series.
             def rows
-                { asks: AskRows.new(@snapshot).call,
+                { asks: @parents.call(AskRows.new(@snapshot).call),
                   tree: TreeRows.new(@snapshot, @derive.triggers,
                                      @derive.flags).call,
                   series: SeriesRows.new(@snapshot, @context.spent).call }
             end
 
-            # noticed, inbox, asked, status and fails.
+            # noticed, its items, inbox, asked, status and fails.
             def tail
                 { noticed: @snapshot.live_noticed.map { it[:line] },
+                  noticed_items: @parents.noticed,
                   inbox: inbox, asked: asked, status: status_line,
                   fails: fails }
             end
@@ -104,10 +108,10 @@ module Ledger
             end
 
             def goals
-                @snapshot.goals.map do |row|
+                @parents.call(@snapshot.goals.map do |row|
                     { id: "G#{row[:n]}", **row.slice(*GOAL),
                       done: !row[:done_at].nil?, **row.slice(:done_evidence) }
-                end
+                end)
             end
 
             def items = Items.new(@snapshot, @markdown).call
@@ -174,7 +178,7 @@ module Ledger
 
                 def call
                     { criteria: lined("D", :criteria,
-                                      %i[mark text evidence why]),
+                                      %i[mark text evidence why]) { goal(it) },
                       constraints: lined("C", :constraints, CONSTRAINT,
                                          &Text::Pointer.method(:of_constraint)),
                       facts: lined("F", :facts, %i[text pointer],
@@ -184,6 +188,12 @@ module Ledger
                 end
 
                 private
+
+                # The goal a criterion is tied to, `G<n>`; null for none.
+                def goal(row)
+                    number = @snapshot.goals.find { it[:id] == row[:goal_id] }
+                    { goal: ("G#{number[:n]}" if number) }
+                end
 
                 # The kind of its pointer, and what it says of its expiry.
                 def fact(row)

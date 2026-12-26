@@ -1,0 +1,18 @@
+<article class="thr-pb" data-pane="<%= id %>" data-kind="<%= kind %>" data-state="<%= state %>">
+<header class="thr-ph">
+<p class="thr-pline"><span class="thr-pcode"><%= id %></span> <span class="thr-chip is-<%= state %>"><%= state %></span> <span class="thr-pkind"><%= kind_name %></span></p>
+<h2 id="thr-pane-h" tabindex="-1"><%= title %></h2>
+<% unless owes.empty? %><p class="thr-owes"><%== owes %></p><% end %>
+<% unless marks.empty? %><p class="thr-marks"><% marks.each do |mark| %><span class="thr-mtag"><%== mark %></span> <% end %></p><% end %>
+</header>
+<%== lead %>
+<% sections.each do |section| %><section class="thr-psec" data-section="<%= section.key %>"><h3><%= section.title %></h3><%== section.html %></section>
+<% end %>
+<%== after %>
+<section class="thr-psec" data-section="stands"><h3>Where it stands</h3><%== stands %></section>
+<% folds.each do |fold| %><details class="thr-fold-d" data-key="<%= fold.key %>"<% if fold.open %> open<% end %>><summary><%= fold.title %> (<%= fold.count %>)</summary><div class="thr-fold-b"><%== fold.html %></div></details>
+<% end %>
+<% unless empties.empty? %><p class="thr-hint">Not filed: <%= empties.join(", ") %>.</p><% end %>
+<%== comment %>
+<%== tree %>
+</article>

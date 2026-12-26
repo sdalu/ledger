@@ -88,7 +88,7 @@ class MockupKeyTest < ViewerTest
     end
 
     def test_a_signed_out_page_carries_no_key
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
 
         assert_equal 401, last_response.status
         refute_includes last_response.body, "/m/k/"

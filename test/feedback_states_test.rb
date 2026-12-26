@@ -25,7 +25,7 @@ class FeedbackStatesTest < ViewerTest
     end
 
     def card(anchor)
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
         last_response.body[%r{<li[^>]* id="#{anchor}".*?</li>}m]
     end
 
@@ -63,7 +63,7 @@ class FeedbackStatesTest < ViewerTest
     end
 
     def head
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
         last_response.body[%r{<header class="ledger-head">.*?</header>}m]
     end
 

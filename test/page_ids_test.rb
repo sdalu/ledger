@@ -12,7 +12,7 @@ class PageIdsTest < ViewerTest
     ROUTE = ["--route", "sonnet, effort: low"].freeze
 
     def page_ids
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
         last_response.body.scan(/\sid="([^"]+)"/).flatten
     end
 

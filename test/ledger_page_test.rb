@@ -10,7 +10,7 @@ class LedgerPageTest < ViewerTest
     include LedgerFixture
 
     def test_a_program_without_a_session_is_refused_the_page
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
 
         assert_equal 401, last_response.status
         refute_includes last_response.body, "Which one"
@@ -18,7 +18,7 @@ class LedgerPageTest < ViewerTest
 
     def test_the_page_after_sign_in_is_the_ledgers
         sign_in
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
         body = last_response.body
 
         assert_predicate last_response, :ok?
@@ -32,7 +32,7 @@ class LedgerPageTest < ViewerTest
     # drops the title the line carries.
     def test_the_details_status_line_has_no_title
         sign_in
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
         status = last_response.body[%r{<p class="status">(Status.*?)</p>}, 1]
 
         assert_match(/\AStatus — criteria \d/, status)
@@ -43,7 +43,7 @@ class LedgerPageTest < ViewerTest
         sign_in
         csp = { "page" => LedgerViewer::Headers::PAGE_CSP }
 
-        ["/", "/l/#{@lid}"].each do |path|
+        ["/", "/l/#{@lid}/cards"].each do |path|
             https path
             headers = last_response.headers
 
@@ -62,9 +62,9 @@ class LedgerPageTest < ViewerTest
 
     def test_the_forms_carry_the_sessions_token
         sign_in
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
         mine = tokens(last_response.body)
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
 
         assert_equal 1, mine.uniq.length
         assert_match(/\A\h{64}\z/, mine.first)
@@ -73,11 +73,11 @@ class LedgerPageTest < ViewerTest
 
     def test_another_session_has_another_token
         sign_in
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
         mine = tokens(last_response.body).first
         clear_cookies
         sign_in("bob")
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
 
         refute_equal mine, tokens(last_response.body).first
     end
@@ -86,7 +86,7 @@ class LedgerPageTest < ViewerTest
         ledger("fact", "the spec says so — https://example.org/spec")
         ledger("fact", "the parser starts here — lib/parse.rb:12-20")
         sign_in
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
         body = last_response.body
 
         assert_includes body, %(<a href="https://example.org/spec" ) +
@@ -104,7 +104,7 @@ class LedgerPageTest < ViewerTest
     def test_a_deferred_piece_shows_its_condition
         ledger(*DEFERRED)
         sign_in
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
 
         [%(<span class="tag status">deferred</span>),
          %(<div class="meta">until three closures · opus),

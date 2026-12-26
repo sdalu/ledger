@@ -56,7 +56,7 @@ class MountTest < ViewerTest
     def test_the_script_and_the_forms_are_told_the_prefix
         @app = mounted
         signed_in_under_prefix
-        https "#{PREFIX}/l/#{@lid}"
+        https "#{PREFIX}/l/#{@lid}/cards"
 
         assert_includes last_response.body, %(data-root="#{PREFIX}/")
         assert_includes last_response.body, %(action="#{PREFIX}/l/#{@lid}/say")
@@ -85,17 +85,17 @@ class MountTest < ViewerTest
 
     def test_a_caller_behind_the_trusted_proxy_is_who_it_names
         @app = mounted(lan: ["192.0.2.0/24"], proxies: [PROXY])
-        https "#{PREFIX}/l/#{@lid}", :get, nil, through("198.51.100.9")
+        https "#{PREFIX}/l/#{@lid}/cards", :get, nil, through("198.51.100.9")
 
         assert_equal 401, last_response.status
-        https "#{PREFIX}/l/#{@lid}", :get, nil, through("192.0.2.9")
+        https "#{PREFIX}/l/#{@lid}/cards", :get, nil, through("192.0.2.9")
 
         assert_predicate last_response, :ok?
     end
 
     def test_an_untrusted_proxy_inside_the_lan_admits_whom_it_forwards
         @app = mounted(lan: ["192.0.2.0/24"])
-        https "#{PREFIX}/l/#{@lid}", :get, nil, through("198.51.100.9")
+        https "#{PREFIX}/l/#{@lid}/cards", :get, nil, through("198.51.100.9")
 
         assert_predicate last_response, :ok?
     end

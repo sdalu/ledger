@@ -200,7 +200,7 @@ module BrowserRun
             shared = @browsers.map do |name, exe|
                 checks?(sandbox, cookie, name, exe)
             end
-            own = OWN.map { own_passes?(sandbox, cookie, *it) }
+            own = OWN.map { own_passes?(sandbox, cookie, it) }
             shared.all? & own.all?
         end
 
@@ -238,23 +238,30 @@ module BrowserRun
                 unknown.empty?
 
             OWN.select { tags.include?(it.first) }
-               .map { own_passes?(sandbox, cookie, *it) }.all?
+               .map { own_passes?(sandbox, cookie, it) }.all?
         end
 
         # One script's check, once per browser, on a ledger of its own
-        # made by FIXTURE: TAG names its directory.
-        def own_passes?(sandbox, cookie, tag, fixture, script)
+        # made by FIXTURE: TAG names its directory; ROW is [tag, fixture,
+        # script, where], WHERE what follows the ledger's address in the
+        # page's URL (nothing, or "/cards").
+        def own_passes?(sandbox, cookie, row)
             @browsers.map do |name, exe|
                 next true unless File.executable?(exe)
 
-                address = File.join(sandbox.dir, "#{tag}-#{name}", ".claude",
-                                    "LEDGER.md")
-                build(sandbox, fixture, address)
-                lid = Digest::SHA1.hexdigest(address)[0, 10]
-                system(env(sandbox, cookie), "node",
-                       File.join(__dir__, "browser", script),
-                       "#{sandbox.base}/l/#{lid}", name, address)
+                own_run(sandbox, cookie, name, row)
             end.all?
+        end
+
+        def own_run(sandbox, cookie, name, row)
+            tag, fixture, script, at = row
+            address = File.join(sandbox.dir, "#{tag}-#{name}", ".claude",
+                                "LEDGER.md")
+            build(sandbox, fixture, address)
+            lid = Digest::SHA1.hexdigest(address)[0, 10]
+            system(env(sandbox, cookie), "node",
+                   File.join(__dir__, "browser", script),
+                   "#{sandbox.base}/l/#{lid}#{at}", name, address)
         end
 
         def build(sandbox, fixture, address)

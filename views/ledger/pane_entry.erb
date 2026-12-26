@@ -1,0 +1,1 @@
+<p class="thr-fi" data-entry="<%= entry.id %>"><b><%= entry.id %></b> <%= entry.at %> <%== what %><% unless fields.empty? %><br><%== fields.join(" &middot; ") %><% end %><% unless text.empty? %><br><i><%== text %></i><% end %><br><span class="thr-mtag"><% if entry.taken %>filed by <%= entry.taken %><% else %>sent, not filed<% end %></span></p>

@@ -37,8 +37,9 @@ const [base, ledger, which] = process.argv.slice(2);
 
   await p.goto(base + '/');
   const href = await p.getAttribute('ol.queue a.answer', 'href');
-  t('index queues O1 with its card link', /#q-O1$/.test(href || ''));
-  const page = href.split('#')[0];
+  t('index queues O1 with its link to the item on the ledger page', /#outline\/O1$/.test(href || ''));
+  const ledgerPath = href.split('#')[0];
+  const page = ledgerPath + '/cards';
   await p.goto(base + page);
 
   const s = await p.evaluate(() => ({
@@ -864,7 +865,7 @@ t('an open row draws its drop icon in its head line, as far from the edge as a c
   await p.locator('.tray-bar .a-validate').click();
   await p.waitForSelector('.tray-bar', {state: 'detached'});
   t('P25: Send all sends the rest in one request, one write, and empties the tray', JSON.stringify(posts) ===
-    JSON.stringify([page + '/say-batch']) && since(sent) === 1);
+    JSON.stringify([ledgerPath + '/say-batch']) && since(sent) === 1);
   t('P25: after Send all the cards and the counts are drawn again', await p.evaluate(() =>
     document.getElementById('p-P4').classList.contains('is-receipt') && /drop asked/.test(document.getElementById('piece-P2').textContent)
     && !document.querySelector('.tray-line') && !document.querySelector('.live-state')));
@@ -911,7 +912,7 @@ t('an open row draws its drop icon in its head line, as far from the edge as a c
   await p.uncheck('#batch-mode');
   await p.locator('#p-P4 button[name="word"][value="commit"]').click();
   await p.waitForSelector('#p-P4.is-collapsed');
-  t('P25: batch mode off sends a word at once, as before', JSON.stringify(posts.slice(1)) === JSON.stringify([page + '/say'])
+  t('P25: batch mode off sends a word at once, as before', JSON.stringify(posts.slice(1)) === JSON.stringify([ledgerPath + '/say'])
     && await p.locator('.tray-bar').count() === 0);
   p.off('request', count);
   rewind(sent);
@@ -1058,30 +1059,28 @@ t('an open row draws its drop icon in its head line, as far from the edge as a c
   // N1: the why page leads back: the ledger page's crumbs, and its heading chip lands on the card;
   // P4 has nothing linked either way, which the page says in one line with the way back
   await p.setViewportSize({width: 1300, height: 900});
-  await p.goto(base + page + '/why/P4');
+  await p.goto(base + ledgerPath + '/why/P4');
   t('N1: the why page has the crumbs All ledgers / the ledger', await p.evaluate(l => {
     const a = [...document.querySelectorAll('.crumbs a')];
     return a.length === 2 && a[0].getAttribute('href') === '/' && a[0].textContent === 'All ledgers' && a[1].getAttribute('href') === l;
-  }, page));
+  }, ledgerPath));
   t('N1: an empty why page says so in one line with the way back, no empty helper lines', await p.evaluate(l => {
     const n = document.querySelector('.links-none');
     return !!n && /^Nothing is linked to P4, before or after it\./.test(n.textContent)
-      && n.querySelector('a').getAttribute('href') === l + '#piece-P4'
+      && n.querySelector('a').getAttribute('href') === l + '#outline/P4'
       && !document.querySelector('.links-columns') && !/Each line below/.test(document.body.textContent);
-  }, page));
+  }, ledgerPath));
   await Promise.all([p.waitForNavigation(), p.click('#links-title a.id-link')]);
   await p.waitForTimeout(300);
-  t('N1: the heading chip lands on the piece\'s card on the ledger page, its fold opened', await p.evaluate(() => {
-    const el = document.getElementById('piece-P4'), r = el && el.getBoundingClientRect();
-    return location.hash === '#piece-P4' && !!r && el.closest('details').open && r.top >= -1 && r.top < innerHeight;
+  await p.waitForSelector('#thr-pane [data-pane="P4"]', {timeout: 8000}).catch(() => {});
+  t('N1: the heading chip lands on the piece on the ledger page, selected, its pane open', await p.evaluate(() => {
+    const pane = document.querySelector('#thr-pane [data-pane="P4"]');
+    return location.hash === '#outline/P4' && !!pane && document.body.dataset.page === 'threads';
   }));
   // N2: the evidence a word rests on sits directly above its buttons, with a link to the record's row
-  t('N2: the evidence sits directly above the word buttons, linking to its row in the record', await p.evaluate(() => {
-    const ev = document.querySelector('#p-P4 > .word-evidence'), f = ev && ev.nextElementSibling;
-    const a = ev && ev.querySelector('a[href="#piece-P4"]');
-    const buttons = document.querySelector('#p-P4 .word-choices');
-    return !!ev && /suite green/.test(ev.textContent) && !!a && /record/.test(a.textContent)
-      && f.matches('form.say') && f.contains(buttons) && ev.getBoundingClientRect().bottom <= buttons.getBoundingClientRect().top;
+  t('N2: the pane holds the evidence a word rests on, under the word buttons', await p.evaluate(() => {
+    const words = document.querySelector('#thr-pane [data-section="approval"]'), ev = document.querySelector('#thr-pane [data-section="evidence"]');
+    return !!words && !!ev && /suite green/.test(ev.textContent) && words.compareDocumentPosition(ev) === Node.DOCUMENT_POSITION_FOLLOWING;
   }));
   // N5: the order as titles with up and down, which rewrite the comma field; the field fits at 390 px
   await p.setViewportSize({width: 390, height: 844});
@@ -1272,7 +1271,7 @@ t('an open row draws its drop icon in its head line, as far from the edge as a c
   runOn(lone, 'ask', 'which one?', '--title', 'Only question', '--problem', 'two', '--risk', '3/10 — rework',
     '--choices', 'A = one; slow | B = two; slow', '--recommend', 'A, simple', '--no-picture', 'text only');
   const loneId = require('crypto').createHash('sha1').update(lone).digest('hex').slice(0, 10);
-  await p.goto(base + '/l/' + loneId);
+  await p.goto(base + '/l/' + loneId + '/cards');
   await p.locator('#q-O1 input[name="choice"]').first().check();
   await p.locator('#q-O1 form.say > .actions > button[type="submit"]:not([name])').first().click();
   await p.waitForSelector('#q-O1.is-collapsed');
@@ -1317,7 +1316,7 @@ t('an open row draws its drop icon in its head line, as far from the edge as a c
   await p.setViewportSize({width: 390, height: 844});
   for (const scheme of ['light', 'dark']) {
     await p.emulateMedia({colorScheme: scheme});
-    await p.goto(base + '/l/' + shownId);
+    await p.goto(base + '/l/' + shownId + '/cards');
     await p.evaluate(() => { for (const f of document.querySelectorAll('details.done-fold')) f.open = true; });
     const m = await meters();
     t(`V1 ${scheme}: each meter reads "risk N/10" (work or step on a piece's card) in its band's own risk colour, never a state colour`,
@@ -1345,7 +1344,7 @@ t('an open row draws its drop icon in its head line, as far from the edge as a c
     const bs = [...w.querySelectorAll('button')], panel = getComputedStyle(w.closest('li')).backgroundColor;
     return {n: bs.length, filled: bs.filter(b => getComputedStyle(b).backgroundColor !== panel).length};
   }));
-  await p.goto(base + '/l/' + shownId);
+  await p.goto(base + '/l/' + shownId + '/cards');
   const lone1 = await primaries();
   await p.goto(base + page);
   const many = await primaries();
@@ -1376,7 +1375,7 @@ t('an open row draws its drop icon in its head line, as far from the edge as a c
   }
   runOn(redraw, 'piece', 'P1', '--awaits', 'commit', '--picture-pending', 'the order changed');
   const redrawId = require('crypto').createHash('sha1').update(redraw).digest('hex').slice(0, 10);
-  await p.goto(base + '/l/' + redrawId);
+  await p.goto(base + '/l/' + redrawId + '/cards');
   t('P21: a picture being redrawn is a muted line "Picture being redrawn: WHY" on the card, the pair not drawn', await p.evaluate(() => {
     const card = document.querySelector('#p-P1'), line = card && card.querySelector('p.no-picture');
     if (!line) return false;

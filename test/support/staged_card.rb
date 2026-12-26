@@ -37,7 +37,7 @@ module StagedCard
 
     def card
         sign_in
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
         last_response.body[%r{<li[^>]* id="p-P1".*?</section>}m]
     end
 

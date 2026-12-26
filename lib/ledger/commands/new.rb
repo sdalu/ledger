@@ -87,9 +87,10 @@ module Ledger
             end
 
             def seed(change, row, carried)
-                change.insert(:goals, n: change.next_id("G"), **row)
+                goal = change.insert(:goals, n: change.next_id("G"), **row)
                 change.insert(:criteria, n: change.next_id("D"), mark: " ",
-                                         text: PLACEHOLDER, evidence: "")
+                                         text: PLACEHOLDER, evidence: "",
+                                         goal_id: goal)
                 carried.each { change.insert(:noticed, line: it) }
             end
 

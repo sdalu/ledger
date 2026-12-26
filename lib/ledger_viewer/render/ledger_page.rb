@@ -8,6 +8,7 @@ require_relative "flight"
 require_relative "head"
 require_relative "inbox"
 require_relative "kit"
+require_relative "ledger_record"
 require_relative "mockups"
 require_relative "nav"
 require_relative "picture_fold"
@@ -34,8 +35,10 @@ module LedgerViewer
         # A closed ledger's page is a ClosedPage, which leaves out every
         # part that writes.
         class LedgerPage
+            include LedgerRecord
+
             CRUMBS = '<p class="crumbs"><a href="/">All ledgers</a> / ' \
-                     '<a href="/l/%<lid>s/threads">Threads</a></p>'
+                     '<a href="/l/%<lid>s">The ledger page</a></p>'
             NOTE = "A note to the session working on this ledger"
             REST = "</div></div>"
 
@@ -136,13 +139,6 @@ module LedgerViewer
                         refs: Refs.new(scope), blocks: Blocks.new(scope),
                         mockups: Mockups.new(scope, files_path(lid), reading,
                                              bytes(entry)))
-            end
-
-            # Where the page's pictures are fetched from: under a key good
-            # for this ledger and an hour, which a frame without a session
-            # needs. A page swapped in later carries a fresh one.
-            def files_path(lid)
-                "/m/k/#{MockupToken.issue(@config.session_secret, lid)}/#{lid}"
             end
 
             # The builders of the page's forms: answers, words, pictures.

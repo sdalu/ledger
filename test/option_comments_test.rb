@@ -114,7 +114,7 @@ class OptionCommentsTest < ViewerTest
 
     def test_the_form_offers_clear_buttons_and_a_standing_status
         sign_in
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
         card = last_response.body[%r{<li[^>]* id="q-O1".*?</li>}m]
 
         assert_match(/<button type="button" class="a-clear-choice" hidden>/,

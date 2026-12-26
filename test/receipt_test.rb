@@ -25,7 +25,7 @@ class ReceiptTest < ViewerTest
     def test_a_chosen_option_is_split_into_its_head_and_the_rest
         sign_in
         say([%w[ref O2], ["choice", LONG]])
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
         sent = last_response.body[%r{<li[^>]* id="q-O2".*?</li>}m]
 
         assert_includes sent,
@@ -38,7 +38,7 @@ class ReceiptTest < ViewerTest
     def test_an_option_without_a_colon_is_all_head
         sign_in
         say([%w[ref O1], ["choice", "A = one; slow"]])
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
 
         assert_includes last_response.body,
                         %(<span class="sum-head">A = one</span>) +
@@ -50,7 +50,7 @@ class ReceiptTest < ViewerTest
         say([%w[ref O2], ["choice", "C2 = Keep it; nothing"],
              ["note:C1 = Abandon: closes it unfinished; history kept",
               "too <final>"]])
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
         sent = last_response.body[%r{<li[^>]* id="q-O2".*?</li>}m]
 
         assert_includes sent, %(<div class="said">on C1 = Abandon: closes ) +

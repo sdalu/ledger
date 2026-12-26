@@ -38,7 +38,7 @@ class PrunedPictureTest < ViewerTest
 
     def test_the_page_answers_with_a_pruned_tile
         sign_in
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
 
         assert_predicate last_response, :ok?
         assert_includes last_response.body, "mockup pic.svg: picture pruned"
@@ -70,7 +70,7 @@ class PrunedSideTest < ViewerTest
 
     def test_the_card_says_the_picture_was_pruned
         sign_in
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
 
         assert_predicate last_response, :ok?
         assert_includes last_response.body, "picture pruned"

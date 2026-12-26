@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "ledger/commands/heard"
+require "ledger/commands/action_take_write"
 require "ledger/commands/tree_flags"
 require "ledger/text/title"
 
@@ -14,6 +15,7 @@ module Ledger
         # is warned of unless --said-in says where it was said (Heard).
         class Goal < CLI::Command
             include Heard
+            include ActionTakeWrite
             include TreeFlags
 
             USAGE = "PATH [ID]"
@@ -94,6 +96,14 @@ module Ledger
                     @opts[:undone] = true
                 end
                 dry_run(parser)
+            end
+
+            # The re-parenting of the goal the viewer sent.
+            def acting(own)
+                return unless tree[:parent] && Tree::REF.match?(own.to_s)
+
+                ActionTake::Acting.new(action: "re-parent", item: own,
+                                       fields: { "parent" => tree[:parent] })
             end
 
             def run(path, id = nil)

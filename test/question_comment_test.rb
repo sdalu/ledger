@@ -14,7 +14,7 @@ class QuestionCommentTest < ViewerTest
     def ask(text) = say([%w[ref O1], %w[comment 1], ["text", text]])
 
     def card
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
         last_response.body[%r{<li[^>]* id="q-O1".*?</li>}m]
     end
 

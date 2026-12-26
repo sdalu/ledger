@@ -42,14 +42,15 @@ class WaitingOrderTest < ViewerTest
         https "/"
         queue = last_response.body
 
-        assert_operator queue.index("#p-P1"), :<, queue.index("#q-O1")
+        assert_operator queue.index("#outline/P1"), :<,
+                        queue.index("#outline/O1")
     end
 
     private
 
     def body
         sign_in
-        https "/l/#{@lid}"
+        https "/l/#{@lid}/cards"
         last_response.body
     end
 end
