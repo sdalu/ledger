@@ -1,0 +1,10 @@
+<%# Built by Render::Index. %>
+<li class="node family<%= " is-dormant" if dormant %>" data-key="<%= key %>">
+<details id="d-<%= key.tr(":", "-") %>" class="idx-d" open>
+<summary class="ix-row"><span class="twist" aria-hidden="true"></span>
+<span class="row-main">
+<span class="who"><span class="nm"><b><%= name %></b><% if dormant %> <span class="st is-dormant"><%= dormant %> dormant</span><% end %> <span class="place"><%= place %> · <%= count %> ledgers, no relation drawn</span></span>
+<span class="goal-title"><%= title %></span></span>
+<span class="owed"><%== chips %></span>
+<span class="ix-where"></span></span></summary>
+<ul class="nested"><%== members %></ul></details></li>

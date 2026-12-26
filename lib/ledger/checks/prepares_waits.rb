@@ -33,7 +33,8 @@ module Ledger
             end
 
             def waits(derive, question, piece)
-                why = Hold.active(piece, derive.pieces) or return
+                why = Hold.active(piece, derive.pieces, derive.owing) or
+                    return
                 return unless Hold.asked(why).include?(question[:n])
 
                 ref = derive.qref(question)

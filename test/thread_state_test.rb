@@ -6,7 +6,8 @@ require "ledger_viewer/render/thread_state"
 # The state of an ask as a thread's: asked and not answered is the
 # session's turn (live), only an answer filed and not read is the
 # user's to deal with (waiting), read or acted on is done, a replaced
-# ask is dropped.
+# ask is dropped. A kept piece is done with evidence and live without,
+# its why-line "kept: REASON" either way.
 class ThreadStateTest < Minitest::Test
     State = LedgerViewer::Render::ThreadState
 
@@ -39,5 +40,30 @@ class ThreadStateTest < Minitest::Test
         end
 
         assert_equal %w[answered], waits
+    end
+
+    def kept(**more)
+        State.of_piece({ "status" => "kept", "kept_reason" => "held",
+                         "awaits" => [], **more })
+    end
+
+    def test_a_kept_piece_with_evidence_is_done_and_says_why
+        assert_equal [:done, "kept: held"], kept("evidence" => "seen")
+    end
+
+    def test_a_kept_piece_without_evidence_is_live_and_says_why
+        assert_equal [:live, "kept: held"], kept
+        assert_equal [:live, "kept: held"], kept("evidence" => " \n")
+    end
+
+    def test_only_a_kept_piece_without_evidence_is_unproven
+        assert State.unproven?("status" => "kept")
+        refute State.unproven?("status" => "kept", "evidence" => "seen")
+        refute State.unproven?("status" => "verified")
+    end
+
+    def test_every_state_has_its_words_in_the_legend
+        assert_equal LedgerViewer::Render::ThreadsTree::STATES,
+                     State::MEANING.keys
     end
 end

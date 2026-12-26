@@ -5,10 +5,9 @@ require_relative "text"
 module LedgerViewer
     module Render
         # What the script needs to show what waits sorted by risk and
-        # filtered by it: each card of Waiting on you, its row in the side
-        # list and each row of the index queue carries its rating
-        # (data-risk, absent when it has none) and its place in the
-        # oldest-first order (data-wait-order).
+        # filtered by it: each card of Waiting on you and its row in the
+        # side list carries its rating (data-risk, absent when it has none)
+        # and its place in the oldest-first order (data-wait-order).
         module WaitingView
             module_function
 

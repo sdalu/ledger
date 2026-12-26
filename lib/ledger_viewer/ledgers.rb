@@ -9,6 +9,7 @@ require "ledger/read"
 require "ledger/waker"
 
 require_relative "documents_kept"
+require_relative "moved_lately"
 require_relative "observed"
 require_relative "render/age"
 require_relative "stale_mark"
@@ -84,6 +85,10 @@ module LedgerViewer
         def threads_facts(entry)
             ThreadsFacts.read(@journal.db, entry.ledger_id)
         end
+
+        # What moved in the ledger since the user marked it seen
+        # (MovedLately); nil when it was never marked.
+        def moved_since(entry) = MovedLately.read(@journal.db, entry.ledger_id)
 
         # The document with each piece's captured diff told the last tree
         # a gate stamped for its project (`stamped`, nil when no stamp is

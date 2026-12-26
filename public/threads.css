@@ -48,6 +48,20 @@
     align-items: center;
     margin: 0;
   }
+  /* what the words mean: folded under the legend's chips, a term and its meaning side by side */
+  .thr-defs {
+    font-size: var(--text-s);
+    color: var(--muted);
+    & summary { cursor: pointer; inline-size: fit-content; }
+    & dl {
+      display: grid;
+      grid-template-columns: max-content minmax(0, 1fr);
+      gap: var(--space-xs) var(--space-s);
+      margin: var(--space-xs) 0 0;
+    }
+    & dt { margin: 0; }
+    & dd { margin: 0; }
+  }
   /* the threads the ledger flags (its thread rules): a short list above the views, nothing when none */
   .thr-flags {
     min-inline-size: 0;

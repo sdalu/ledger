@@ -31,12 +31,13 @@ class PageIdsTest < ViewerTest
         assert_includes last_response.body, %(<textarea id="picture-q-O1-text")
     end
 
-    def test_the_index_answer_link_names_the_question_and_its_ledger
+    def test_the_index_entry_link_names_the_item_and_its_ledger_group
         sign_in
         https "/"
-        link = last_response.body[%r{<a class="answer".*?</a>}m]
+        group = last_response.body[%r{<li class="q-group".*?</li>\n</ul>}m]
 
-        assert_match(%r{Answer<span class="visually-hidden"> .+ in \w+</span>},
-                     link)
+        link = %r{<a class="q-link pk" href="/l/\h+#outline/O1"[^>]*>}
+        assert_match(%r{#{link}<span class="code">O1</span>}, group)
+        assert_match(%r{<a class="q-name" href="/l/\h+">\w+</a>}, group)
     end
 end

@@ -1,0 +1,5 @@
+<%# Built by Render::Index. %>
+<h2 id="h-theirs">The sessions' turn</h2>
+<p class="lede">Not yours yet: questions held until a commit, and what you sent that no session has taken. None of it is counted as waiting on you.</p>
+<ul class="theirs"><% rows.each do |row| %><li><a class="pk" <%== row[:link] %>><strong><%= row[:title] %></strong></a> · <%= row[:name] %> <%= row[:id] %> · <%= row[:tag] %></li>
+<% end %></ul>

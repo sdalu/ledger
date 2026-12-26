@@ -24,7 +24,7 @@ const [base, which] = process.argv.slice(2);
 
   await p.goto(base + '/');
   const pages = await p.evaluate(() =>
-    [...document.querySelectorAll('section.ledgers th a[href^="/l/"]')].map(a => a.getAttribute('href')));
+    [...document.querySelectorAll('.tree a.nm-link[href^="/l/"]')].map(a => a.getAttribute('href')));
   t('the index lists the ledgers', pages.length > 0);
   for (const page of pages) {
     for (const width of [1300, 390]) {

@@ -102,7 +102,7 @@ const WRITES = ['form', 'textarea', 'select', 'input', 'button[type="submit"]',
   // a live ledger's page is still a live page
   const lid = new URL(url).pathname;
   await p.goto(base + '/');
-  t('the index still lists live ledgers', (await p.locator('section.ledgers tbody tr').count()) >= 1);
+  t('the index still lists live ledgers', (await p.locator('.tree li.node').count()) >= 1);
   t('the live address of a closed ledger is not found', (await p.goto(base + lid)).status() === 404);
   await b.close();
   process.exit(fails ? 1 : 0);

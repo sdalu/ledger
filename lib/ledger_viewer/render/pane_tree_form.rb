@@ -19,6 +19,10 @@ module LedgerViewer
             REQUIRED = { "not-a-thread" => "text", "open-here" => "text",
                          "park" => "trigger" }.freeze
             WATCHED = %i[piece question].freeze
+            # What a noticed line will be offered, and why it is not yet.
+            LATER = %w[Open Keep].freeze
+            LATER_WHY = "opening a noticed line as a thread or keeping it " \
+                        "comes with P37"
 
             # `ids`: lid, token, node, row, entries, text, done.
             def initialize(views, scope, tree, ids)
@@ -30,12 +34,26 @@ module LedgerViewer
             end
 
             def html
-                list = PaneTree.new(@node, @tree, @ids.fetch(:row),
-                                    done: @ids.fetch(:done))
                 draw("pane_tree", actions: list.actions, **locals(list))
             end
 
+            # The buttons a noticed line leads its pane with: the actions
+            # the tool takes today on it (not a thread, re-parent), and
+            # open and keep, which it does not take yet, disabled and
+            # saying so.
+            def triage
+                by = list.actions.to_h { [it.name, it] }
+                draw("pane_noticed", drop: by.fetch("not-a-thread"),
+                                     reparent: by.fetch("re-parent"),
+                                     sent:, later: LATER, reason: LATER_WHY)
+            end
+
             private
+
+            def list
+                PaneTree.new(@node, @tree, @ids.fetch(:row),
+                             done: @ids.fetch(:done))
+            end
 
             def locals(list)
                 { parents: list.parents(only: %i[goal piece question]),

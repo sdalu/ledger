@@ -1,0 +1,18 @@
+<%# Built by Render::Index. %>
+<li class="node<%= " is-dormant" if dormant %>" data-key="<%= key %>">
+<details id="d-<%= node.lid %>" class="idx-d"<%= " open" if open %>>
+<summary class="ix-row"><span class="twist" aria-hidden="true"></span>
+<span class="row-main">
+<span class="who"><span class="nm"><a class="nm-link" href="/l/<%= node.lid %>"><%= node.name %></a><% if via %> <span class="rel"><%= via %></span><% end %><% if dormant %> <span class="st is-dormant">dormant <%= dormant %></span><% end %> <span class="place"><%= node.place %>/<%= node.file %></span></span>
+<span class="goal-title"><%= title %></span></span>
+<span class="owed"><%== chips %><% if node.step %><span class="nextline">→ <%= node.step[:text] %></span><% end %></span>
+<span class="ix-where"><% if node.pin %>◉ <%= node.pin[:id] %> · <%= pin_at %><% end %></span></span></summary>
+<div class="body">
+<% if node.step %><p class="line"><span class="lab">→ Next</span> <a class="pk" <%== step_link %>><%= node.step[:text] %></a><% unless node.step[:stored] %> <span class="muted">(derived: the ledger holds no next step)</span><% end %></p><% end %>
+<% if node.pin %><p class="line"><span class="lab">◉ Session wrote last</span> <a class="pk" <%== pin_link %>><span class="code"><%= node.pin[:id] %></span> <%= node.pin[:title] %></a> <span class="muted"><%= pin_at %></span></p><% end %>
+<% unless related.empty? %><p class="line"><span class="lab">Related</span> <%== related %></p><% end %>
+<% if node.not_placed.positive? %><p class="line"><span class="lab"><%= node.not_placed %> not placed</span> <span class="muted">live pieces and questions no goal holds by a parent</span></p><% end %>
+<h4>Live goals</h4>
+<%== goals %>
+<%== loose %>
+</div></details></li>

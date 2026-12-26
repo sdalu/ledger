@@ -22,7 +22,7 @@ const TTL = Number(process.env.LEDGER_MOCKUP_TTL);
   const link = () => p.evaluate(() => document.querySelector('a[href^="/m/k/"]')?.getAttribute('href') ?? null);
   await p.goto(base + '/');
   const pages = await p.evaluate(() =>
-    [...document.querySelectorAll('section.ledgers th a[href^="/l/"]')].map(a => a.getAttribute('href')));
+    [...document.querySelectorAll('.tree a.nm-link[href^="/l/"]')].map(a => a.getAttribute('href')));
   let before = null;
   for (const page of pages) {
     await p.goto(base + page);

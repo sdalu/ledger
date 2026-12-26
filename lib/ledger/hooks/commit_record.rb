@@ -116,13 +116,15 @@ module Ledger
             end
 
             def awaiting?(ledger, piece)
-                ledger.derive.awaits(piece).any? { |word,| word == "commit" }
+                ledger.derive.awaits(piece).any? do |word,|
+                    CommitWord::MERGE.include?(word)
+                end
             end
 
             def given?(ledger, piece, id)
                 return false if ledger.derive.commits(piece).any?
 
-                links = CommitWord.links(ledger.snapshot, piece)
+                links = CommitWord.links(ledger.snapshot, piece, CommitWord::MERGE)
                 actors(links.map { it[:event_id] }).include?("session:#{id}")
             end
 

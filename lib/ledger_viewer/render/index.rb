@@ -1,68 +1,137 @@
 # frozen_string_literal: true
 
-require_relative "collector"
-require_relative "waiting_view"
+require_relative "helpers"
+require_relative "index_lists"
+require_relative "index_node"
+require_relative "index_rows"
+require_relative "index_say"
+require_relative "index_summary"
+require_relative "index_tree"
+require_relative "index_view"
 
 module LedgerViewer
     module Render
-        # The index page: the ledgers themselves, from their documents;
-        # then one queue of what waits on the user across every ledger,
-        # oldest wait first unless the script orders it by risk, each row
-        # with its risk meter; then what is the sessions' turn.
+        # The index page: the projects as a tree of ledgers, their live
+        # goals under them, each row saying what it owes in six states;
+        # the queue of what waits on the user, grouped by ledger; what
+        # moved since each ledger was marked seen; the last item written
+        # in each project (Resume), the pins, and the ledger page's pane
+        # mounted beside them, in which an item opens.
         class Index
-            def initialize(views, scope, page)
+            STYLES = %w[threads.css threads_pane.css index.css].freeze
+            SCRIPTS = %w[index.js threads_pane.js].freeze
+            NOT_MARKED = %(<span class="muted">Mark a ledger seen to count ) \
+                         "what moved.</span>"
+            NOBODY = %(<span class="muted">No session has written yet.) \
+                     "</span>"
+
+            # `dir` holds the scripts and styles the page shares with the
+            # ledger page (threads.css, threads_pane.css, threads_pane.js)
+            # and its own (index.css, index.js).
+            def initialize(views, scope, page, dir)
                 @views = views
                 @scope = scope
                 @page = page
+                @dir = dir
             end
 
-            # entries: the Ledgers::Entry list; readings: {id => its JSON
-            # v1 document}; stamp: Stamp.of(entries).
-            def html(entries, readings, stamp)
-                found = Collector.new(@scope)
-                entries.each { found.add(it, readings.fetch(it.id)) }
-                queue = queue_of(found.queue)
-                body = @scope.partial("index/body", **parts(found, queue))
-                @page.html(title: title(queue), body:, stamp:, index: true)
+            # SOURCES: a Source for each live ledger; `stamp` the page's
+            # (Stamp.of); `token` the form token of the session, which the
+            # pane's forms and the seen marks carry.
+            def html(sources, stamp, token, now: Time.now)
+                nodes = sources.map { IndexNode.new(it).node }
+                roots = IndexTree.build(nodes)
+                view = IndexView.new(@views, @scope, now)
+                summary = IndexSummary.new(nodes, roots)
+                body = body(view, nodes, roots, summary, token)
+                @page.html(title: title(summary), body:, stamp:, index: true,
+                           styles: STYLES.map { file(it) },
+                           scripts: SCRIPTS.map { file(it) })
             end
 
             private
 
-            # Stable: ties keep the order the ledgers were found in. Each
-            # row carries its rating and its place for the script's order
-            # and filter.
-            def queue_of(items)
-                items.sort_by { it[0..3] }.each_with_index.map do |item, at|
-                    WaitingView.stamp(item.last, item[-2], at)
+            def title(summary)
+                count = summary.waiting
+                count.zero? ? "All ledgers" : "(#{count}) All ledgers"
+            end
+
+            def body(view, nodes, roots, summary, token)
+                lists = IndexLists.new(view, nodes)
+                shown = {
+                    **band(view, summary), **page(summary, token),
+                    resume: resume(view, summary),
+                    tree: IndexRows.new(view).tree(roots),
+                    queue: lists.queue, since: lists.since,
+                    theirs: lists.theirs, legend: view.part("legend")
+                }
+                @views.render("index/body", @scope, shown, verbatim: true)
+            end
+
+            def page(summary, token)
+                { token:, summary: line(summary), waits: summary.waiting }
+            end
+
+            # The line under the title: what the page counts.
+            def line(summary)
+                held = summary.held
+                said = ["#{summary.waiting} waiting on you"]
+                said << "#{held} held, not yours yet" if held.positive?
+                said.join(" · ")
+            end
+
+            # The band: what moved, where the session last wrote, what
+            # waits; each says it in a sentence, the glyphs as the rows.
+            def band(view, summary)
+                { moved: moved(summary), here: here(view, summary),
+                  waiting: waiting(view, summary) }
+            end
+
+            def moved(summary)
+                for_you, other = summary.moved
+                if for_you.zero? && other.zero? && summary.unmarked.any?
+                    return NOT_MARKED
                 end
+
+                total = for_you + other
+                %(<a href="#since"><span class="st is-new">#{total} ) \
+                    "moved since you looked</span></a> · #{for_you} for you"
             end
 
-            def title(queue)
-                head = "What waits on you"
-                queue.empty? ? head : "(#{queue.length}) #{head}"
+            def here(view, summary)
+                found = summary.here
+                return NOBODY unless found
+
+                node = found.node
+                link = view.link(node.lid, found.pin[:id])
+                %(◎ You were here: <a class="pk" #{link}>) +
+                    "#{Text.escape(node.name)} › #{found.pin[:id]} " \
+                    "#{Text.escape(found.pin[:title])}</a>"
             end
 
-            def parts(found, queue)
-                { summary: summary(found).join(" · "), queue:,
-                  theirs: found.theirs,
-                  rows: found.rows.sort.map(&:last) }
+            def waiting(view, summary)
+                count = summary.ledgers_waiting
+                oldest = IndexSay.ago(summary.oldest, view.now, " · oldest ")
+                %(<a href="#queue"><span class="st is-waiting">◆ ) \
+                    "#{summary.waiting} waiting on you</span></a> in " \
+                    "#{count} ledger#{Helpers.plural(count)}" \
+                    "#{Text.escape(oldest)}"
             end
 
-            # The line under the title: what the page counts, in order.
-            def summary(found)
-                totals = found.totals
-                asks, words, sent, prepared = totals.values_at(
-                    :asks, :words, :sent, :prepared
-                )
-                [phrase(asks, "question"), phrase(words, "word", " to give"),
-                 phrase(sent, "answer", " sent, not read by the session yet"),
-                 ("#{prepared} being prepared" if prepared.positive?)].compact
+            def resume(view, summary)
+                summary.resume.map do |found|
+                    pin = found.pin
+                    link = view.link(found.node.lid, pin[:id])
+                    view.part("resume", name: found.name, id: pin[:id],
+                                        title: pin[:title], link:,
+                                        at: IndexSay.when(pin[:at], view.now))
+                end.join
             end
 
-            def phrase(count, noun, tail = "")
-                return unless count.positive?
-
-                "#{count} #{noun}#{Helpers.plural(count)}#{tail}"
+            # public/NAME, read once.
+            def file(name)
+                (@files ||= {})[name] ||=
+                    File.read(File.join(@dir, name), encoding: "UTF-8")
             end
         end
     end

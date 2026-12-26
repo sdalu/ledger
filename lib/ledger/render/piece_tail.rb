@@ -15,6 +15,8 @@ module Ledger
         class PieceTail
             def initialize(snapshot)
                 @pieces = snapshot.pieces
+                @owing = Hold.owing(snapshot.piece_awaits,
+                                    snapshot.piece_commits)
                 @assessed = Refs.group(snapshot.piece_assessments, :piece_id)
                 @commits = Refs.group(snapshot.piece_commits, :piece_id)
                 @gates = Refs.group(snapshot.piece_gates, :piece_id)
@@ -26,7 +28,7 @@ module Ledger
             # [[name, value]] of the fields, the empty ones included.
             def call(piece)
                 [["doing", piece[:doing]],
-                 ["held", Hold.active(piece, @pieces)],
+                 ["held", Hold.active(piece, @pieces, @owing)],
                  ["no commit", piece[:no_commit]], ["commits", commits(piece)],
                  ["picture", redrawn(piece)], ["picture", holds(piece)],
                  ["dispatched", dispatched(piece)], ["gates", gates(piece)],

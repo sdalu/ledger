@@ -25,8 +25,8 @@ module LedgerViewer
                            ask: "ask", noticed: "noticed line" }.freeze
 
             # `reading` the ledger's Reading, `tree` its ThreadsTree, `ids`
-            # the ledger's `lid`, the form `token` and `files`, where a
-            # picture is served from.
+            # the ledger's `lid`, the form `token` and `mockups`, the
+            # Mockups that draw its pictures.
             def initialize(views, scope, reading, tree, ids)
                 @views = views
                 @scope = scope
@@ -34,7 +34,7 @@ module LedgerViewer
                 @tree = tree
                 @lid = ids.fetch(:lid)
                 @token = ids.fetch(:token)
-                @files = ids[:files]
+                @mockups = ids.fetch(:mockups)
                 @text = PaneText.new(->(code) { !@tree[code].nil? })
             end
 
@@ -54,7 +54,8 @@ module LedgerViewer
 
             def ids(node)
                 { lid: @lid, token: @token, node:, row: @row,
-                  entries: @entries, text: @text, done: done?(node) }
+                  entries: @entries, text: @text, done: done?(node),
+                  mockups: @mockups }
             end
 
             def locals

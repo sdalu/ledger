@@ -131,9 +131,26 @@ module Ledger
                 result = save(path, target, session)
                 lines = [Render::Markdown.line(result.after, result.value)]
                 emit(result, path, first: first(target, result), lines:)
-                landed(result, target)
+                told(result, target)
                 series(result)
                 0
+            end
+
+            # What the write says after its status line.
+            def told(result, target)
+                landed(result, target)
+                released(result, target)
+            end
+
+            # `hold released: P2 is verified` after a `--hold` that the
+            # pieces it names already cleared.
+            def released(result, target)
+                return if result.dry || target == "new" ||
+                          @opts["hold"].to_s.strip.empty?
+
+                n = target.delete_prefix("P").to_i
+                line = PieceHold.released(result.after, n)
+                @out.puts line if line
             end
 
             # The tree action the viewer sent that this write files: a

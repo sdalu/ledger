@@ -74,8 +74,8 @@ class AgePageTest < ViewerTest
 
     def test_the_index_marks_its_wait
         html = page("/")
-        assert_match(%r{<span class="wait"><span data-age>0 min</span>},
-                     html)
+        assert_match(%r{<span class="q-age"><span data-age>0 min</span>}, html)
+        assert_match(%r{oldest <span data-age>0 min</span>}, html)
         refute_match(/[\u{E000}\u{E001}]/, html)
     end
 end

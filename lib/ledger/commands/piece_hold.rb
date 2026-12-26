@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "ledger/commands/prepares"
+require "ledger/derive"
 require "ledger/hold"
 
 module Ledger
@@ -9,6 +10,18 @@ module Ledger
         # the ledger: a hold on a piece that cannot settle never clears.
         # And it names no question the piece prepares (Prepares).
         class PieceHold
+            # The line saying a hold written on P<n> was cleared at once,
+            # and why, in SNAPSHOT (after the write); nil when it holds.
+            def self.released(snapshot, n)
+                derive = Derive.new(snapshot)
+                piece = derive.pieces.find { it[:n] == n }
+                return unless piece && piece[:status] == "planned"
+
+                why = Hold.released_why(piece[:hold], derive.pieces,
+                                        derive.owing)
+                "hold released: #{why}" if why
+            end
+
             def initialize(change, db, opts)
                 @change = change
                 @db = db

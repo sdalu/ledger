@@ -88,20 +88,25 @@ module LedgerViewer
                     "</summary><p>#{@text.html(row["body"])}</p></details>"
             end
 
+            # The pictures as the cards drew them (Mockups): thumbnails
+            # that open in the lightbox, a before/after as one tile,
+            # short text figures inline, a flag for a pruned or unpicked
+            # one. Open, for what the user came to look at.
             def pictures_fold
                 pictures = Array(@row["pictures"])
-                fold("pics", "Pictures", pictures.map { picture(it) })
+                html = pictures_html(pictures)
+                return if html.empty?
+
+                Fold.new("pics", "Pictures", pictures.length, html, true)
             end
 
-            def picture(row)
-                name = row["name"]
-                role = Text.escape(row["role"])
-                label = "<b>#{role}</b> #{Text.escape(name)}"
-                return "<p>#{label}</p>" unless @files
-
-                href = "#{@files}/#{Text.escape(Text.quote(name))}"
-                %(<p><a href="#{href}" target="_blank" rel="noopener">) +
-                    "#{label}</a></p>"
+            def pictures_html(pictures)
+                case @node.kind
+                when :piece
+                    pictures.empty? ? "" : @mockups.sides(@row)
+                when :question then @mockups.layout(pictures).first
+                else ""
+                end
             end
 
             def entries_fold

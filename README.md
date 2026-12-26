@@ -850,9 +850,12 @@ also what the waker needs, registered by the user (The waker, below).
 - **word-gate** (PreToolUse, Bash): in the main session (no `agent_id`),
   a `git commit`, `git merge` or `git push` in a project with a live
   ledger is refused without the user's word on file, also through nice,
-  timeout, low-priority, env and `sh -c`. A commit, and a merge that
-  lands something (`HEAD..BRANCH` not empty), need a piece given its
-  commit word that holds no commit yet; a push needs a piece given its
+  timeout, low-priority, env and `sh -c`. A commit needs a piece given
+  its commit word that holds no commit yet; a merge that lands something
+  (`HEAD..BRANCH` not empty) needs one given its commit word or its
+  merge word (`word PATH P<n> --word merge`) that holds no commit yet,
+  and the merge commit, filed on the piece by commit-record, spends it;
+  a push needs a piece given its
   push word after the last push to the same remote the hook let through
   for the repository (kept in `pushes` beside the journal), so one word
   pushes each remote once, and a command's pushes are recorded together
@@ -915,29 +918,49 @@ serves every live ledger of the journal, a Sinatra app on Puma listening
 where `config/app.rb`'s `bind` says (`tcp://127.0.0.1:4590` by default).
 Callers sign in (sesam: a password, from an invitation that
 `rake user:invite NAME=…` prints once), except those on a network the
-`lan` setting names, none by default. The index opens with a summary
-that leads with what exists ("2 questions · 4 words to give", then
-answers sent and not read, then questions being prepared, a zero left
-out), then the table of the ledgers, each with its state in words
-(*awaits*, then the words still owed, counted, then how many are sent;
-an `other` word's need on a line under its row), its changed time under
-its name; a panel too narrow for the table scrolls it. Under it, *Waiting
-on you* is one queue of what waits on the user across every ledger, oldest
-wait first. A row is the id and the title of the question or the
-piece in bold, a muted line "ledger · question" or "ledger · awaits
-commit, deploy" followed by the risk meter of the ledger page (ten steps
-and "risk N/10", none when it is not rated), the wait when a
-time is known, and a link that opens the card: *Answer*, *Review WORD*
-(*Open* for an `other` word), the title and the ledger in its accessible
-name. The queue has the ledger page's *Order* and *Show* choices above it
-(the same control, the same script, the same choice kept in the browser
-for the index and the ledger pages); a row with no rating sorts last under
-*Highest risk* and is hidden by *Risk 4+* and *Risk 7+*, which say it
-apart from the rated ones they hide ("5 hidden by the risk filter (1
-unrated)"). A ledger
-named `LEDGER-SFX.md` shows as `project · SFX` wherever its name does.
-Then the sessions' turn (answers sent and not read by the session yet,
-each named by its title, then ledger and id; questions being prepared).
+`lan` setting names, none by default. The index is the projects as a tree of ledgers (`render/index*.rb`,
+`public/index.js`, `public/index.css`). A project family is a row of
+its own where ledgers in one place have no relation between them
+(drawn "no relation drawn", siblings); a ledger is a row, a ledger
+under another by `ledger under` sits under it, in the live goal it
+names (its row says "subproject of NAME · G3"), else after the goals.
+A ledger's row says its name and where its file is, the title of its
+first live goal that has no parent ("+k live goals" for the others,
+"no live goal" for none, never a done goal) and what it owes in six
+states, a zero left out: `◆ N waiting` (what the user owes: a question
+to answer, a word to give, an answer to read, a fired trigger to pick
+up, with the oldest age), `● open`, `‖ parked`, `▲ fired` (also counted
+as waiting) and `⚑ flagged`, then the next step the ledger holds (else
+the first piece a reader would take, said to be derived). One rule
+rolls a row up: its own figures, then "+N waiting in k subprojects"
+for the ledgers under it, so a parent folded over a waiting subproject
+never says that nothing waits; a family row adds its ledgers by the
+same rule. A row opens to its live goals as child rows (title, pieces
+verified, kept, criteria met, what waits under it, by the parents the
+ledger holds), the item the session wrote last (the pin, `◉`), the
+ledgers related to it and the live pieces and questions no goal holds
+("N not placed"). A questions held until a commit is not owed and is
+never counted as waiting; it is listed apart, with what the user sent
+and no session has taken, under *The sessions' turn*. A ledger not
+written for seven days while something waits is marked *dormant*.
+*Resume* has one row for each project, the last item the session wrote
+in it or under it; the band says where the user was (the newest pin
+of all), what moved and what waits. *Moved since you looked* reads
+each ledger's events since the user's last mark (`POST /l/ID/seen`, a
+*Mark seen* button, or *Mark all seen*), split into what asks something
+of the user and what else moved (`Ledger::MovedSince`; a state change,
+an answer and a fired trigger are events), and says nothing of a
+ledger never marked. *Waiting on you* is the queue across every
+ledger, grouped by ledger, the ledger that moved last first, three
+entries each and "+k more", with each group's oldest age. Every entry
+is a link to `/l/LID#VIEW/ITEM` (the answers view for an ask, the outline
+for the rest); a plain click opens the ledger page's own pane (the
+fragment of `/l/ID/pane/ITEM`, its forms, its answer and words, mark
+read, parent and what is inside it) in the queue's place on a wide
+page, in a sheet on a narrow one, the open item in the URL
+(`#open/LID/ITEM`), with the queue's previous and next, and Close puts
+the focus back on the entry it was opened from. A ledger named
+`LEDGER-SFX.md` shows as `project · SFX` wherever its name does.
 A ledger page has the questions as
 a list beside it when the page is wide enough for both (waiting on you,
 sent, being prepared, then the other sections), above it otherwise;
@@ -1035,7 +1058,7 @@ place, only the parts the server now draws differently: on a ledger page
 the head, the goal, the note, the order form, the cards, the section
 counts, the side list, the record folds and Done goals, your messages, a
 section coming or emptying and a card moving from one section to another;
-on the index its rows and its summary; on the links page its head and
+on the index its rows, its band, its queue and its summary; on the links page its head and
 both lists. There is no *Ledger changed* note and no *Refresh* button,
 and the index never reloads itself. The page does not move and the focus
 stays, and a fold keeps its open state. A part you hold (a form in it,
@@ -1128,7 +1151,9 @@ derived from its own status and shown as a word, a colour and, for
 parked, a dashed edge: a piece is *dropped* (dropped, obsolete),
 *parked* (deferred), *waiting* (awaiting a word, or blocked), *done*
 (verified), *unopened* (planned) or *live* (out, back); a kept piece is
-*waiting* when it awaits a word, *done* with evidence, else *live*; an
+*waiting* when it awaits a word, *done* with evidence, else *live* and
+flagged (`kept-no-evidence`), its why-line "kept: REASON" either way
+(kept is a reason, not a state); an
 open question is *waiting*, an answered one *done*; a goal is *live*
 until marked done; a noticed line is *unopened*; an ask (`U<n>`) hangs
 under the item it sits under, else under the first goal, *live* while it
@@ -1242,8 +1267,19 @@ session (no `ref`; its text begins `Pick up ID:`), on the row, the card,
 the band's panel and the pane. The *Record* tab is GET `/l/ID/record`:
 the ledger's own controls (the waker's switch, a note to the session, close,
 abandon, the proposed order of the planned pieces), then the old page's
-record (criteria marked, pieces settled, constraints, facts, decisions,
-what was left out of scope).
+record (criteria marked, pieces done, dropped or kept, constraints,
+facts, decisions, what was left out of scope), its lists in the states'
+words: a piece row says its state (*done*, *dropped*, or *live* for a
+kept piece without evidence) and its why-line, and a noticed line its
+`Z<n>` code and *unopened*. One legend, folded under the tabs' header
+and so above every view, names the six states, what kept is and the
+marks; every surface (the pane, the rows, the Board's columns, the Map's
+boxes, the Answers, the Record) says those words and no others. An ask
+waiting on an unread answer has its *Mark read* on its row, its Focus
+card, its Board card and in the band's waiting entries as in the pane
+and the Answers; a noticed line's pane leads with *Not a thread* and
+*Re-parent* (the actions the tool takes on it) and, disabled with
+their reason, *Open* and *Keep* (P37).
 
 A ledger page reads, top to bottom and in the tab order: crumbs, the
 title, the goal's short line, the next step (the id, then `Your word:
@@ -1755,7 +1791,7 @@ tree of the last passing gate, `gate-stamp`) is readable and holds
 another tree than the diff's, the card says the gate last passed for
 another tree; with no readable stamp it says nothing. The record keeps
 the diff after the commit: the committed piece's row under "Pieces
-verified, kept or dropped" draws the same stored diff, same fold and
+done, dropped or kept" draws the same stored diff, same fold and
 threshold, headed "Diff of" its commit ids and without the gate-stamp
 line (the stamp speaks of the staged tree only); a piece with no stored
 diff or no commits draws none there.
@@ -1809,7 +1845,7 @@ network only where every device on it is the user's.
 
 The routes. Open to anyone: `GET /health` (answers `ok`), `/sign-in`,
 `/invite` and the files of `public/` (`/viewer.css`, `/viewer.js`,
-`/threads.css`, `/threads_pane.css`, `/threads.js`, `/threads_pane.js`, `/threads_layout.js`), with
+`/index.css`, `/index.js`, `/threads.css`, `/threads_pane.css`, `/threads.js`, `/threads_pane.js`, `/threads_layout.js`, and `/favicon.svg`, the icon every page names so that no browser asks for a `/favicon.ico` that would be a 404), with
 sesam's JSON routes. Behind the
 sign-in: `/` (the index), `/l/ID` (a ledger's page; ID is ten hex
 digits), `/l/ID/why/P<n>` or `/l/ID/why/X<n>` (the links page of a piece

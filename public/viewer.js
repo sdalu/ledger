@@ -280,11 +280,17 @@
         fold.querySelector('summary').focus();
       });
     }
+    wireMockups(root);
+  };
+  // the thumbnails and Expand buttons of a root open the lightbox; the
+  // item pane's script (threads_pane.js) calls it on the pictures it draws
+  const wireMockups = root => {
     for (const b of root.querySelectorAll('button.a-expand')) {
       b.hidden = false;
       b.addEventListener('click', () => expand(b));
     }
   };
+  window.wireMockups = wireMockups;
   wire(document);
   // what was chosen or typed and not sent, kept per ledger and item in
   // sessionStorage (keepDrafts), is put back on load with a line saying
@@ -597,7 +603,6 @@
   // every 3 s while the stream is not open and every 30 s while it is
   const ledgerPage = document.body.dataset.page === 'ledger';
   const threadsPage = document.body.dataset.page === 'threads';
-  const indexPage = document.body.dataset.page === 'index';
   // a closed ledger's page, and the list of them, are read-only and never change:
   // no stamp is polled, no stream opened, no page fetched again
   const closedPage = document.body.dataset.page === 'closed';
@@ -1000,7 +1005,7 @@
     for (const [el, was] of ctx.focus) refocus(el, was);
     dropKept();
     document.title = doc.title;
-    if (ledgerPage) { markTray(); drawBar(); syncView(doc); } else if (indexPage) syncView(doc);
+    if (ledgerPage) { markTray(); drawBar(); syncView(doc); }
   };
   // the elements at the top of the window, so that the page does not move
   // under the reader when a part above them is drawn anew: the first few
@@ -1868,11 +1873,10 @@
     drawBar();
   }
   // Waiting on you in the order and with the filter the reader chose: the
-  // server draws every card, side-list row and index queue row with its
-  // rating (data-risk, none when unrated) and its place in the oldest-first
-  // order (data-wait-order); the choice is kept in the browser, one for the
-  // ledger pages and the index. Done again whenever the page draws something
-  // anew.
+  // server draws every card and side-list row with its rating (data-risk,
+  // none when unrated) and its place in the oldest-first order
+  // (data-wait-order); the choice is kept in the browser, one for the
+  // ledger pages. Done again whenever the page draws something anew.
   const VIEW_KEY = 'waiting-view';
   const view = {order: 'oldest', show: 'all'};
   try {
@@ -1895,8 +1899,8 @@
   const filtered = li => view.show !== 'all' && !isReceipt(li)
     && !(li.dataset.risk !== undefined && +li.dataset.risk >= +view.show);
   // the lists of what waits on the user: the section's cards, the side list's
-  // rows, the index's queue
-  const viewLists = () => [...document.querySelectorAll('section.waiting > ul.entries:not(.answered), nav.question-nav > ul, section.index-queue > ol.queue')]
+  // rows
+  const viewLists = () => [...document.querySelectorAll('section.waiting > ul.entries:not(.answered), nav.question-nav > ul')]
     .filter(ul => ul.querySelector(':scope > li[data-wait-order]'));
   // the receipt that takes a card's place keeps its rating and place
   const keepView = (card, receipt) => {
@@ -1922,8 +1926,6 @@
       const href = f.querySelector('a')?.getAttribute('href');
       return href && document.querySelector('nav.question-nav > ul > li[data-wait-order] > a[href="' + href + '"]')?.parentElement;
     });
-    same('section.index-queue > ol.queue > li[data-wait-order]', f => [...document.querySelectorAll('section.index-queue > ol.queue > li')]
-      .find(li => li.dataset.key === f.dataset.key));
     arrange();
   };
   // the card after the answered one in the displayed order, hidden ones
@@ -2045,7 +2047,7 @@
         }
       }
     }
-    const section = document.querySelector('section.waiting, section.index-queue');
+    const section = document.querySelector('section.waiting');
     if (section && viewLists().length) hiddenSaid(section, hidden, unrated);
     for (const f of document.querySelectorAll(giveAll)) fitGroup(f);
   };
@@ -2106,7 +2108,7 @@
     choose();
   }, true);
   document.addEventListener('focusout', () => { if (unsorted) setTimeout(arrange, 0); });
-  if (ledgerPage || indexPage) {
+  if (ledgerPage) {
     new MutationObserver(records => {
       const parts = r => [...r.addedNodes, ...r.removedNodes].some(n => n.nodeType === 1);
       if (records.some(r => parts(r) && !r.target.closest?.('.view-status, form.give-all'))) arrange();

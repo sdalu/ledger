@@ -1,0 +1,10 @@
+<%# Built by Render::Index. %>
+<h2 id="h-since">Moved since you looked</h2>
+<p class="lede">Read from each ledger's events since you last marked it seen, never from when a row was last touched: a status change, an answer and a fired trigger are each an event. The first list is what asks something of you.</p>
+<% if lists.empty? && unmarked.empty? %><p class="lede">Nothing moved since you marked the ledgers seen.</p><% end %>
+<% unless lists.empty? %><div class="q-tools"><button class="btn" type="button" data-seen-all>Mark all seen</button></div>
+<ul class="moved"><%== lists %></ul><% end %>
+<% unless unmarked.empty? %><details class="aid" id="d-unmarked"><summary>Never marked seen (<%= unmarked.length %>)</summary>
+<p class="lede">Nothing is said of what moved in these until you mark them seen once.</p>
+<ul class="unmarked"><% unmarked.each do |node| %><li><a href="/l/<%= node.lid %>"><%= node.name %></a> <button class="btn is-small" type="button" data-seen="<%= node.lid %>">Mark seen</button></li>
+<% end %></ul></details><% end %>

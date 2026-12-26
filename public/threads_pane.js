@@ -2,7 +2,9 @@
 
 // The band, the pane and the Record tab of the ledger's page
 // (views/ledger/threads.erb), beside the views threads.js draws: it reads
-// the tree through window.Threads and draws again on each thr:drawn.
+// the tree through window.Threads and draws again on each thr:drawn. The
+// index (public/index.js) mounts the same pane with a window.Threads of its
+// own and no band.
 // The pane is the server's fragment for the selected item (GET data-pane-url
 // + ID), the Record tab the server's (GET data-record-url); each is fetched
 // again when the page's data moves (its rev), what was typed in them, the
@@ -29,16 +31,18 @@
   const pos = (glyph, label, n, pre = '') => n ? `<span class="thr-pos">${pre}<a href="#${T().view()}/${n.id}" data-pick="${n.id}" title="${label}: ${esc(n.title)}" aria-label="${label}: ${esc(n.title)}">${glyph} ${code(n)} ${esc(n.title)}</a></span>` : '';
   const pickedUp = n => (T().model().band.pickups || []).includes(n.id);
   const isFired = n => n.state === 'parked' && n.trigger && n.trigger.state === 'fired';
-  const owed = () => T().nodes().filter(n => (n.state === 'waiting' && !(n.kind === 'ask' && !n.unread)) || (isFired(n) && !pickedUp(n)));
+  // what you owe: a waiting thread (an ask only while its answer is unread and no mark read of it is sent), a fired trigger not picked up
+  const owed = () => T().nodes().filter(n => (n.state === 'waiting' && !(n.kind === 'ask' && (!n.unread || T().askSent(n.id)))) || (isFired(n) && !pickedUp(n)));
   const flight = () => T().model().band.flight || [];
   const owes = n => isFired(n) ? `trigger fired: ${n.trigger.spec}` : (n.reason || n.state);
   const pickBtn = n => `<button type="button" class="thr-btn is-small is-primary" data-pickup="${n.id}">Pick up</button>`;
-  const owedRow = n => `<li><span class="thr-what"><a href="#${n.kind === 'ask' ? 'answers' : T().view()}/${n.id}" data-pick="${n.id}" data-in="${n.kind === 'ask' ? 'answers' : ''}">${code(n)} ${esc(short(n.title, 60))}</a><br><span class="thr-owes">${esc(owes(n))}</span></span>${isFired(n) ? pickBtn(n) : ''}</li>`;
+  const owedRow = n => `<li><span class="thr-what"><a href="#${n.kind === 'ask' ? 'answers' : T().view()}/${n.id}" data-pick="${n.id}" data-in="${n.kind === 'ask' ? 'answers' : ''}">${code(n)} ${esc(short(n.title, 60))}</a><br><span class="thr-owes">${esc(owes(n))}</span></span>${isFired(n) ? pickBtn(n) : ''}${T().markSmall(n)}</li>`;
   const counts = b => {
     const f = b.figures || {}, unread = (T().model().asks || []).filter(a => a.unread).length;
     return `<p class="thr-tiles"><span>${f.verified} of ${f.pieces} pieces verified</span><span>${f.kept} kept</span><span>${f.crit_met} of ${f.crit} criteria met</span><span>${unread} answers unread</span></p>`;
   };
   const drawBand = () => {
+    if (!band) return;
     const t = T(), m = t.model(), b = m.band || {}, here = t.byId(m.here), sel = t.byId(t.sel());
     const goal = here && t.path(here.id)[0];
     const list = owed(), fl = flight(), firedN = t.nodes().filter(n => isFired(n) && !pickedUp(n)).length;
@@ -137,6 +141,7 @@
     if (html === null) { body.innerHTML = '<p class="thr-hint">The item could not be read. It is tried again on the next change.</p>'; S.paneRev = null; return; }
     const snap = snapshot(body);
     body.innerHTML = html;
+    window.wireMockups(body);
     restore(body, snap, !first);
     if (first) body.scrollTop = 0;
     pane.querySelector('[data-pane-title]').textContent = id + ' ' + short(t.byId(id)?.title || '', 40);
@@ -160,6 +165,11 @@
     if (html === null) { recordBox.textContent = 'The record could not be read. It is tried again on the next change.'; S.recRev = null; return; }
     const snap = snapshot(recordBox);
     recordBox.innerHTML = html;
+    // a code of an item of the tree selects it, as it does on every other surface
+    recordBox.querySelectorAll('.tag.is-split').forEach(c => {
+      const id = c.textContent.trim();
+      if (T().byId(id)) { c.dataset.pick = id; c.setAttribute('role', 'link'); c.tabIndex = 0; }
+    });
     recordBox.dataset.ready = '1';
     restore(recordBox, snap, true);
   };
@@ -316,10 +326,12 @@
     if (f && pane.contains(f)) triggerKinds(f);
   });
   document.addEventListener('keydown', e => {
+    const link = e.key === 'Enter' && e.target.closest?.('[data-pick][role="link"]');
+    if (link && root.contains(link)) { e.preventDefault(); link.click(); return; }
     if (e.key === 'Escape' && S.panel) { S.panel = false; drawBand(); document.getElementById('thr-wait')?.focus(); }
     if (e.key === 'Escape' && S.confirm) { const f = [...document.querySelectorAll('form[data-confirm]')].find(x => formKey(x) === S.confirm); if (f) { endConfirm(f); f.querySelector('button[type="submit"]')?.focus(); } }
   });
-  new ResizeObserver(() => { document.documentElement.style.setProperty('--band-h', band.offsetHeight + 'px'); sheetSize(); }).observe(band);
+  if (band) new ResizeObserver(() => { document.documentElement.style.setProperty('--band-h', band.offsetHeight + 'px'); sheetSize(); }).observe(band);
   new ResizeObserver(sheetSize).observe(pane);
   wide.addEventListener('change', sheetSize);
   setSheet(S.sheet);

@@ -21,6 +21,7 @@ module LedgerViewer
                 case @node.kind
                 when :piece then piece_lead
                 when :question then @forms.answer(@row, open: open_question?)
+                when :noticed then @forms.noticed
                 else ""
                 end
             end
@@ -78,7 +79,7 @@ module LedgerViewer
                  ["risk", "Risk", risk(@row["risk"])],
                  ["done_when", "Done when", @row["done_when"]],
                  ["evidence", "Evidence", @row["evidence"]],
-                 ["kept", "Kept as made", @row["kept_reason"]]]
+                 ["kept", "Why it is kept", @row["kept_reason"]]]
             end
 
             def question_parts

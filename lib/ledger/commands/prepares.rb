@@ -19,8 +19,7 @@ module Ledger
             # the piece row PIECE_ID: refused when the piece's hold names it.
             def by!(change, db, piece_id, ref)
                 piece = db[:pieces].where(id: piece_id).first
-                pieces = db[:pieces].where(ledger_id: change.ledger_id).all
-                why = Hold.active(piece, pieces)
+                why = held_on(change, db, piece)
                 return unless why && Hold.asked(why).include?(ref[1..].to_i)
 
                 at = "P#{piece[:n]}"
@@ -28,6 +27,14 @@ module Ledger
                                "(\"#{why}\"), it would wait on the question " \
                                "it prepares; #{format(INSTEAD, at, at, ref,
                                                       ref)}"
+            end
+
+            # The reason the hold on PIECE (a row) is still in force.
+            def held_on(change, db, piece)
+                pieces = db[:pieces].where(ledger_id: change.ledger_id).all
+                owing = Hold.owing(db[:piece_awaits].all,
+                                   db[:piece_commits].all)
+                Hold.active(piece, pieces, owing)
             end
 
             # `--hold` TEXT on the piece row PIECE_ID: refused when it

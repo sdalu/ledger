@@ -107,6 +107,19 @@ module CommitRepo
         run_hook("git merge --ff-only feat")
     end
 
+    def gate(command, cwd: @repo, **extra)
+        answer = hook("word-gate", cwd:, session_id: SESSION,
+                                   tool_name: "Bash",
+                                   tool_input: { command: }, **extra)
+        answer.out && json(answer)["hookSpecificOutput"]
+    end
+
+    def refusal(command, **) = gate(command, **)["permissionDecisionReason"]
+
+    def file(piece, shas)
+        cli("piece", @address, piece, "--commits", shas.join(","))
+    end
+
     attr_reader :landed
 
     def held(n)

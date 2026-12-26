@@ -133,7 +133,7 @@
   }
   @media (forced-colors: active) {
     /* what a background or a shadow drew is redrawn as a border */
-    :where(.tiles > a, .entries, .entries > li.is-card, .queue, .index-panels > section, .question-nav,
+    :where(.tiles > a, .entries, .entries > li.is-card, .index-panels > section, .question-nav,
            .goal, .say, .sent, .tag, .done-fold) {
       border: 1px solid CanvasText;
     }
@@ -269,7 +269,7 @@
   }
 
   /* where the container already spaces its children */
-  h2 > .icon, .question-nav a > .icon, .queue .answer > .icon { margin-inline-end: 0; }
+  h2 > .icon, .question-nav a > .icon { margin-inline-end: 0; }
   /* a word owed in the side list: its words' icons side by side */
   .question-nav .words { display: inline-flex; gap: 0.2em; & > .icon { margin: 0; } }
   /* a word owed: its words first, the piece's id at the end of the line */
@@ -817,6 +817,8 @@
     }
   }
 
+  /* why a piece stands in its state, beside the state word: "kept: the user holds it" */
+  .why-line { font-size: var(--text-s); color: var(--muted); }
   /* what an `other (…)` word needs, said on its card */
   .entries > li > .needed { margin-block-start: var(--space-xs); font-weight: 600; }
   /* what the word rests on, read just above the buttons that give it */
@@ -1062,7 +1064,7 @@
       }
     }
   }
-  :is(.raid-part.risk, .raid-list > li, .word-choice > .step, .queue .risk-band) {
+  :is(.raid-part.risk, .raid-list > li, .word-choice > .step) {
     &.is-low { --risk: var(--risk-low); }
     &.is-mid { --risk: var(--risk-mid); }
     &.is-high { --risk: var(--risk-high); }
@@ -2238,85 +2240,9 @@
   }
   .done-fold + .say { margin-block-start: var(--space-m); }
 
-  /* ---- the index: one queue of what waits on the user, oldest first */
+  /* ---- the index's summary and empty queue (the rest is public/index.css) */
   .queue-summary { margin-block: var(--space-xs) var(--space-m); color: var(--muted); }
   .queue-empty { margin-block: var(--space-m); font-size: var(--text-l); }
-  /* the queue under the ledgers' table: its heading, then the order and
-     filter of the ledger page, then the rows */
-  .index-queue {
-    margin-block-start: var(--space-l);
-    & > h2 { margin: 0 0 var(--space-s); font-size: var(--text-xs); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ask); }
-    & > .waiting-view { margin-block-end: var(--space-s); }
-    & > .view-status { margin-block-end: var(--space-s); }
-  }
-  .queue {
-    /* a row turns into a stacked card when the list, not the window, is narrow */
-    container: queue / inline-size;
-    display: grid;
-    margin: 0;
-    padding: 0;
-    border: 1px solid var(--rule);
-    border-radius: var(--radius-l);
-    list-style: none;
-    background: var(--panel);
-    box-shadow: var(--shadow);
-    & > li {
-      display: grid;
-      grid-template-columns: 5.5rem minmax(0, 1fr) auto;
-      align-items: center;
-      gap: var(--space-xs) var(--space-m);
-      padding: var(--space-m) var(--space-l);
-      border-inline-start: 4px solid var(--ask);
-      &[hidden] { display: none; }
-      /* a rule between the rows shown, whichever the risk filter hides */
-      &:not([hidden]) ~ li:not([hidden]) { border-block-start: 1px solid var(--rule); }
-      &:first-child { border-start-start-radius: var(--radius-l); }
-      &:last-child { border-end-start-radius: var(--radius-l); }
-    }
-    /* a row without a time leaves its cell blank, so the titles of
-       every row start at the same place; the column goes only when no
-       row of the queue has a time */
-    @container queue (inline-size >= 44rem) {
-      &:has(.wait) > li > .question { grid-column: 2; }
-      &:not(:has(.wait)) > li { grid-template-columns: minmax(0, 1fr) auto; }
-    }
-    & .wait { font-size: var(--text-xl); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ask); }
-    & .question { display: grid; gap: 0.125rem; min-inline-size: 0; }
-    & .title { font-weight: 600; }
-    & .title > .tag { --state: var(--ask); border-color: transparent; color: var(--on-state); background: var(--ask); white-space: nowrap; }
-    & .where {
-      font-size: var(--text-s);
-      color: var(--muted);
-      & a { color: inherit; }
-    }
-    & .answer {
-      /* the gap spaces icon and word, whichever side the icon is on */
-      display: inline-flex;
-      align-items: center;
-      gap: 0.35em;
-      min-block-size: 2.75rem;
-      padding-inline: var(--space-l);
-      border-radius: var(--radius);
-      font-weight: 600;
-      color: var(--on-state);
-      background: var(--accent);
-      text-decoration: none;
-      &:hover { filter: brightness(1.1); }
-    }
-
-    /* narrow, the wait ends the title's line instead of taking a line of
-       its own; it stays first in the reading order, and is no control */
-    @container queue (inline-size < 44rem) {
-      & > li {
-        grid-template-columns: minmax(0, 1fr) auto;
-        & > .question { grid-column: 1; grid-row: 1; align-self: baseline; }
-        & > .wait { grid-column: 2; grid-row: 1; align-self: baseline; }
-        & > .answer { grid-column: 1 / -1; justify-self: start; }
-      }
-      & .wait { font-size: var(--text-m); }
-    }
-  }
-
   /* below the queue: the sessions' turn, and the ledgers */
   .index-panels {
     display: grid;

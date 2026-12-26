@@ -5,6 +5,7 @@ require "json"
 require_relative "clock"
 require_relative "helpers"
 require_relative "reading"
+require_relative "thread_state"
 require_relative "threads_band"
 require_relative "threads_tree"
 require_relative "written"
@@ -57,23 +58,27 @@ module LedgerViewer
                              "button does.",
                 "record" => "What is on record: decisions, facts, " \
                             "constraints, the criteria marked, the " \
-                            "pieces settled and the questions decided; " \
+                            "pieces done, dropped or kept and the " \
+                            "noticed lines, in the states' words; " \
                             "the ledger's own controls first."
             }.freeze
             TABS = VIEWS.each_with_index.map do |(name, label), at|
                 Tab.new(name, label, at + 1, WHY.fetch(name))
             end.freeze
 
-            # The states, as the legend says them, in the order drawn.
-            STATE_WORDS = ThreadsTree::STATES.to_h { [it, it.to_s] }.freeze
+            # The states, as the legend says them, in the order drawn, each
+            # with what it means (ThreadState::MEANING).
+            LEGEND = ThreadsTree::STATES.to_h do |state|
+                [state, ThreadState::MEANING.fetch(state)]
+            end.freeze
 
-            # What a state says of an ask, the legend's tooltip: a live ask
-            # is the session's turn, a waiting one an answer unread.
-            STATE_HINTS = {
-                live: "in progress; an ask asked and not answered is the " \
-                      "session's turn",
-                waiting: "waits on you; an ask waits only as an answer unread"
-            }.freeze
+            # What the marks beside a state say, the legend's second list.
+            MARKS = { "you are here" => "the item the session wrote last",
+                      "unread" => "an answer filed and not read",
+                      "sent, not filed" =>
+                          "sent from this page; a session files it",
+                      "flagged" => "a thread rule or the tree raised it" }
+                    .freeze
 
             # `dir` holds threads.css, threads_layout.js, threads.js and
             # threads_pane.js.
@@ -142,7 +147,8 @@ module LedgerViewer
                 name = Helpers.project_name(entry.project, entry.path)
                 { lid: entry.id, name:, place: Clock.short(entry.path),
                   written: Written.html(reading.updated, reading.stale_since),
-                  token:, tabs: TABS, states: STATE_WORDS, hints: STATE_HINTS,
+                  token:, tabs: TABS, legend: LEGEND, marks: MARKS,
+                  kept: ThreadState::KEPT,
                   json: self.class.script_json(doc) }
             end
 

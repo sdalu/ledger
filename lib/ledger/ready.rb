@@ -36,7 +36,13 @@ module Ledger
 
         # Why the piece is held back on purpose (`piece --hold`), nil when
         # it is not, or the piece it names has settled.
-        def held(piece) = Hold.active(piece, pieces)
+        def held(piece) = Hold.active(piece, pieces, owing)
+
+        # The ids of the pieces owing a landing (Hold.owing).
+        def owing
+            @owing ||= Hold.owing(snapshot.piece_awaits,
+                                  snapshot.piece_commits)
+        end
 
         # The pieces held back, in row order.
         def held_pieces = pieces.select { held(it) }

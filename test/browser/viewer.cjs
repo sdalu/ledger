@@ -36,7 +36,7 @@ const [base, ledger, which] = process.argv.slice(2);
     ? route.fulfill({status: 500, headers: {'x-check': 'fallback'}, body: 'refused by the check'}) : route.continue();
 
   await p.goto(base + '/');
-  const href = await p.getAttribute('ol.queue a.answer', 'href');
+  const href = await p.getAttribute('a.q-link[href$="#outline/O1"]', 'href');
   t('index queues O1 with its link to the item on the ledger page', /#outline\/O1$/.test(href || ''));
   const ledgerPath = href.split('#')[0];
   const page = ledgerPath + '/cards';
@@ -427,13 +427,6 @@ t('an open row draws its drop icon in its head line, as far from the edge as a c
   await p.unroute(base + page, failing);
   // the index is a queue to glance at: a fetch of it that fails is said in place too
   await p.goto(base + '/');
-  t('R5: a neutral id chip in the legend splits in gray: a pale letter, a solid number', await p.evaluate(() => {
-    const lg = document.querySelector('#index-legend'); if (!lg) return false;
-    const d = lg.closest('details'); if (d) d.open = true;
-    const c = lg.querySelector('.tag.is-split'); if (!c) return false;
-    const l = getComputedStyle(c.querySelector('.l')).backgroundColor, n = getComputedStyle(c.querySelector('.n')).backgroundColor;
-    return l !== n && n !== 'rgba(0, 0, 0, 0)';
-  }));
   await p.route(base + '/', failing);
   await p.waitForTimeout(1500);
   await p.evaluate(() => { window.__mark = 1; });
@@ -455,13 +448,13 @@ t('an open row draws its drop icon in its head line, as far from the edge as a c
   // V7: a clean index draws its changed rows again in place, without a reload
   await p.goto(base + '/');
   await p.waitForTimeout(1500);
-  const rowOf = () => document.querySelector('tr[data-key^="r:"]').textContent;
+  const rowOf = () => document.querySelector('li.node[data-key^="n:"]').textContent;
   const rowWas = await p.evaluate(rowOf);
   await p.evaluate(() => { window.__mark = 1; });
   run('piece', 'P2', '--status', 'dropped');
-  await p.waitForFunction(w => document.querySelector('tr[data-key^="r:"]').textContent !== w, rowWas, {timeout: 6000}).catch(() => {});
+  await p.waitForFunction(w => document.querySelector('li.node[data-key^="n:"]').textContent !== w, rowWas, {timeout: 6000}).catch(() => {});
   t('V7: a clean index draws a changed row in place, without a reload', await p.evaluate(w =>
-    window.__mark === 1 && document.querySelector('tr[data-key^="r:"]').textContent !== w, rowWas));
+    window.__mark === 1 && document.querySelector('li.node[data-key^="n:"]').textContent !== w, rowWas));
   run('undo');
   // V7: a ledger page draws a card changed elsewhere in place: no reload,
   // no note, and a fold open elsewhere stays open
@@ -1185,14 +1178,6 @@ t('an open row draws its drop icon in its head line, as far from the edge as a c
   await p.evaluate(() => { document.querySelector('.ledger-head .ledger-details').open = true; });
   await p.uncheck('#batch-mode');
   t('N4: batch mode off, the labels are back', JSON.stringify(await labels()) === JSON.stringify(off));
-  // P67: every queue row carries its wait (the journal dates each item), and every title starts at the same x at 1300 px
-  await p.setViewportSize({width: 1300, height: 900});
-  await p.goto(base + '/');
-  t('P67: every queue row has a wait and the titles start at the same x', await p.evaluate(() => {
-    const rows = [...document.querySelectorAll('ol.queue > li')];
-    const xs = rows.map(r => r.querySelector('.question').getBoundingClientRect().left);
-    return rows.length > 1 && rows.every(r => r.querySelector('.wait')) && xs.every(x => Math.abs(x - xs[0]) < 1);
-  }));
   // V8: a ledger page watches its own ledger: a write to another ledger
   // moves neither its stamp nor the page, which is not fetched again
   // one per browser: the second browser's run meets the first's ledger, and new refuses to overwrite it
@@ -1350,15 +1335,6 @@ t('an open row draws its drop icon in its head line, as far from the edge as a c
   const many = await primaries();
   t('V2: a card offering one word draws it filled, and every waiting card has exactly one filled word',
     lone1.some(x => x.n === 1) && many.some(x => x.n > 1) && [...lone1, ...many].every(x => x.filled === 1));
-  // V5: at 390 px a queue row's wait ends its title's line
-  await p.goto(base + '/');
-  t('V5: at 390 px each queue row\'s wait sits on its title\'s line, after it', await p.evaluate(() => {
-    const rows = [...document.querySelectorAll('ol.queue > li')].filter(r => r.querySelector('.wait'));
-    return rows.length > 1 && rows.every(r => {
-      const w = r.querySelector('.wait').getBoundingClientRect(), ti = r.querySelector('.title').getClientRects()[0];
-      return w.left >= ti.right - 0.5 && w.top < ti.bottom && w.bottom > ti.top;
-    });
-  }));
   await p.goto('about:blank');
   await p.setViewportSize({width: 1300, height: 900});
   // P21: a piece whose picture is being redrawn shows a muted line where its before/after sat

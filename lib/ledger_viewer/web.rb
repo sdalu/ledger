@@ -70,7 +70,7 @@ module LedgerViewer
 
         get "/" do
             page_headers
-            settings.renderer.index
+            settings.renderer.index(form_token)
         end
 
         get %r{/l/([0-9a-f]{10})} do |lid|

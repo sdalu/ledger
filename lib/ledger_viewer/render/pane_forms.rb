@@ -88,6 +88,11 @@ module LedgerViewer
                 PaneTreeForm.new(@views, @scope, @tree, @ids).html
             end
 
+            # What leads the pane of a noticed line.
+            def noticed
+                PaneTreeForm.new(@views, @scope, @tree, @ids).triage
+            end
+
             private
 
             def prefix = "On #{@node.id}:"
@@ -107,12 +112,16 @@ module LedgerViewer
                   risk: Ledger::Text::StepRisk.of(name, irreversible:) }
             end
 
+            # Each option's picture is its tile (Mockups#shots), drawn
+            # under it as the question's card drew it.
             def choices(question)
                 recommended = question["recommend"].to_s
+                shots = @ids.fetch(:mockups).shots(question)
                 question["choices"].map do |choice|
                     { value: choice["text"], label: choice["label"],
                       effect: choice["effect"].to_s,
                       cost: choice["cost"].to_s,
+                      shot: shots.fetch(choice["text"], ""),
                       recommended: recommended.start_with?(choice["label"]) }
                 end
             end

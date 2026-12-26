@@ -26,13 +26,13 @@ module LedgerViewer
                 views = Views.new(views_dir)
                 scope = Scope.new(views)
                 page = Page.new(views, scope, config.stylesheet, config.script)
-                @index = Index.new(views, scope, page)
+                @dir = File.dirname(config.stylesheet)
+                @index = Index.new(views, scope, page, @dir)
                 @ledger = LedgerPage.new(scope, page, ledgers, config)
                 @page = page
                 @ledgers = ledgers
                 @views = views
                 @scope = scope
-                @dir = File.dirname(config.stylesheet)
             end
 
             # The page of the live ledger `entry` (Ledgers::Entry): the
@@ -49,7 +49,8 @@ module LedgerViewer
             # The Record tab of the ledger `entry`, a fragment: its own
             # controls and its record.
             def record(entry, token)
-                @ledger.record(entry, @ledgers.read(entry), token)
+                noticed = @ledgers.threads_facts(entry).noticed
+                @ledger.record(entry, @ledgers.read(entry), token, noticed)
             end
 
             # The cards page of the live ledger `entry`: the old ledger page,
@@ -65,16 +66,18 @@ module LedgerViewer
             def pane(entry, id, token)
                 reading = Reading.new(@ledgers.read(entry))
                 tree = ThreadsTree.new(reading, @ledgers.threads_facts(entry))
-                ids = { lid: entry.id, token:,
-                        files: @ledger.files_path(entry.id) }
+                mockups = @ledger.mockups(@scope.page({}), entry, reading)
+                ids = { lid: entry.id, token:, mockups: }
                 ThreadsPane.new(@views, @scope, reading, tree, ids).html(id)
             end
 
-            # The index page: every live ledger's document.
-            def index
+            # The index page: every live ledger, read as the ledger page
+            # reads it; `token` is the form token its pane's forms and its
+            # seen marks carry.
+            def index(token)
                 entries = @ledgers.all
-                readings = entries.to_h { [it.id, @ledgers.read(it)] }
-                @index.html(entries, readings, Stamp.of(entries))
+                sources = entries.map { source(it) }
+                @index.html(sources, Stamp.of(entries), token)
             end
 
             # The page listing the closed ledgers, newest first.
@@ -123,6 +126,15 @@ module LedgerViewer
             end
 
             private
+
+            # What the index reads of the live ledger `entry`.
+            def source(entry)
+                document = @ledgers.read(entry)
+                Source.new(entry:, reading: Reading.new(document),
+                           links: document.fetch("ledger"),
+                           facts: @ledgers.threads_facts(entry),
+                           moved: @ledgers.moved_since(entry))
+            end
 
             # The links page's parts: its view, the links of its ids to
             # their pages, the crumbs back to the ledger, and the way to

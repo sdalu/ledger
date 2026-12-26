@@ -17,9 +17,13 @@ module Ledger
         # repository whose project has a live ledger is refused unless
         # the user's word is on file for it.
         #
-        # - commit and merge: some piece was given its commit word and
-        #   holds no commit yet (that word is unspent). A merge with
-        #   nothing to land, HEAD..BRANCH empty, passes.
+        # - commit: some piece was given its commit word and holds no
+        #   commit yet (that word is unspent).
+        # - merge: some piece was given its commit word or its merge word
+        #   and holds no commit yet; the merge commit, recorded on the
+        #   piece as any commit is (CommitRecord), spends it. A merge
+        #   with nothing to land, HEAD..BRANCH empty, passes. A merge
+        #   word lets no `git commit` through.
         # - push: some piece was given its push word after the last push
         #   to the same remote this hook let through for the repository
         #   (PushWord); an allowed push records the remote and the time.
@@ -75,22 +79,24 @@ module Ledger
             end
 
             def merging(found, call, dir)
-                unspent(found, "merge") if landing?(call, dir)
+                return unless landing?(call, dir)
+
+                unspent(found, "merge", CommitWord::MERGE)
             end
 
             def cwd(payload)
                 payload["cwd"].to_s.empty? ? Dir.pwd : payload["cwd"].to_s
             end
 
-            def unspent(found, action)
-                open = given(found).any? do |ledger, piece|
+            def unspent(found, action, words = CommitWord::COMMIT)
+                open = given(found, words).any? do |ledger, piece|
                     ledger.derive.commits(piece).empty?
                 end
                 return if open
 
-                "git #{action} needs the user's commit word: no piece of " \
-                    "#{found.map(&:address).join(", ")} was given one " \
-                    "that holds no commit yet"
+                "git #{action} needs the user's #{words.join(" or ")} " \
+                    "word: no piece of #{found.map(&:address).join(", ")} " \
+                    "was given one that holds no commit yet"
             end
 
             # The push word is spent, for the remote the push names, by
@@ -121,12 +127,12 @@ module Ledger
                 ready unless ready.empty?
             end
 
-            # The [ledger, piece] pairs whose commit word was given.
-            def given(found)
+            # The [ledger, piece] pairs given one of the WORDS.
+            def given(found, words)
                 found.flat_map do |ledger|
                     ledger.derive.pieces.filter_map do |piece|
                         [ledger, piece] if
-                            CommitWord.given?(ledger.snapshot, piece)
+                            CommitWord.given?(ledger.snapshot, piece, words)
                     end
                 end
             end

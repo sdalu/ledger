@@ -98,35 +98,11 @@ module LedgerViewer
                 keys.filter_map { asked[it] }.min_by { Time.iso8601(it) } || ""
             end
 
-            # [rank, label]: lower ranks first.
-            def summary
-                return [0, "waiting on you"] if waiting?
-                return [1, "answer sent"] if answered?
-                return [1, "in flight"] if flying?
-                return [2, "criteria open"] if open_criteria?
-
-                [3, "ready to close"]
-            end
-
             def counts
                 live = pieces.reject { GONE.include?(it["status"]) }
                 kept = live.count { it["status"] == "kept" }
                 Counts.new(kept:, pieces: live.length - kept, **criteria_count,
                            verified: status_count("verified"))
-            end
-
-            # [the State cell, the line of what 'other' needs or ""]: the
-            # words still owed once the sent ones are set aside, equal
-            # words counted, then how many pieces' words are sent; the
-            # ledger's own state when no word is owed. Both unescaped.
-            def state_cell(fallback)
-                tally, needs = tally_words
-                return [fallback, ""] if tally.empty?
-
-                sent = owed.count { sent_words.key?(it["id"]) }
-                parts = tally.map { |w, n| n == 1 ? w : "#{w} ×#{n}" }
-                parts[-1] += " · #{sent} sent" if sent.positive?
-                ["awaits #{parts.join(", ")}", needs.join("; ")]
             end
 
             private
@@ -144,37 +120,6 @@ module LedgerViewer
             def criteria_count
                 { crit: criteria.length,
                   crit_met: criteria.count { MET.include?(it["mark"]) } }
-            end
-
-            def open_criteria? = criteria.any? { it["mark"] == " " }
-
-            def unprepared = questions.reject { it["preparing"] }
-
-            def waiting?
-                unprepared.any? { !sent_answers.key?(it["id"]) } ||
-                    owed.any? { !sent_words.key?(it["id"]) }
-            end
-
-            def answered? = !unprepared.empty? || !owed.empty?
-
-            def flying?
-                questions.any? { it["preparing"] } ||
-                    pieces.any? { IN_FLIGHT.include?(it["status"]) }
-            end
-
-            # [{word => how many pieces}, [what 'other' needs]].
-            def tally_words
-                tally = Hash.new(0)
-                needs = []
-                owed.each do |piece|
-                    next if sent_words.key?(piece["id"])
-
-                    Reading.words(piece).each do |word, desc|
-                        tally[word] += 1
-                        needs << desc if word == "other" && filled?(desc)
-                    end
-                end
-                [tally, needs]
             end
         end
     end

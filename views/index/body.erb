@@ -1,14 +1,51 @@
-<h1>What waits on you</h1>
+<%# Built by Render::Index. <%== carries the markup its parts built; every word in them was escaped there. %>
+<header class="band idx-band" id="idx-band" data-key="band" aria-label="What moved, where you were, what waits">
+<ul>
+<li><%== moved %></li>
+<li><%== here %></li>
+<li><%== waiting %></li>
+</ul>
+</header>
+<div class="idx-shell">
+<div class="idx-stage">
+<div class="idx-head">
+<h1>All ledgers</h1>
 <p class="queue-summary"><%= summary %></p>
-<p class="crumbs"><a href="/closed">Closed ledgers</a></p>
-<div class="index-panels">
-<section class="ledgers"><h2>Ledgers</h2>
-<% if rows.empty? %><p>No live ledger in the journal.</p><% else %><table><thead><tr><th scope="col">Ledger</th><th scope="col">State</th><th scope="col">Criteria</th><th scope="col">Pieces</th></tr></thead><tbody><%== rows.join %></tbody></table><% end %>
-</section></div>
-<section class="index-queue"><h2>Waiting on you</h2>
-<% if queue.empty? %><p class="queue-empty">Nothing waits on you.</p><% else %><%== partial("ledger/waiting_view") %>
-<ol class="queue"><%== queue.join %></ol><% end %>
+<nav class="idx-nav" aria-label="Sections">
+<a href="#resume">Resume</a>
+<a href="#projects">Projects</a>
+<a href="#since">Moved</a>
+<a href="#queue">Waiting<% if waits.positive? %> <span class="idx-count"><%= waits %></span><% end %></a>
+<a href="/closed">Closed ledgers</a>
+</nav>
+</div>
+<section class="idx-block" id="resume" aria-labelledby="h-resume">
+<h2 id="h-resume">Resume</h2>
+<p class="lede">The last item the session wrote in each project.</p>
+<% if resume.empty? %><p class="lede">No session has written in a ledger yet.</p><% else %><ul class="resume" data-key="resume"><%== resume %></ul><% end %>
 </section>
-<% unless theirs.empty? %><div class="index-panels">
-<section class="theirs"><h2>The sessions' turn</h2><ul><%== theirs.join %></ul></section></div><% end %>
-<%== partial("shared/legend", key: "index") %>
+<section class="idx-block projects" id="projects" aria-labelledby="h-projects">
+<h2 id="h-projects">Projects, ledgers and live goals</h2>
+<p class="lede">Newest write first. A project holds its ledgers; a ledger holds its live goals; a subproject sits under the goal it serves. What is owed is counted by the same six states as the ledger page.</p>
+<% if tree.empty? %><p class="lede">No live ledger in the journal.</p><% else %><ul class="tree"><%== tree %></ul><% end %>
+</section>
+<section class="idx-block" id="since" aria-labelledby="h-since" data-key="since">
+<%== since %>
+</section>
+<% unless theirs.empty? %><section class="idx-block" id="theirs" aria-labelledby="h-theirs" data-key="theirs"><%== theirs %></section><% end %>
+<%== legend %>
+</div>
+<aside class="threads idx-side" id="threads" data-token="<%= token %>" data-say="" data-pane-url="" data-record-url="">
+<div class="idx-queue-wrap" id="queue">
+<section class="idx-block" aria-labelledby="h-queue">
+<h2 id="h-queue">Waiting on you</h2>
+<%== queue %>
+</section>
+</div>
+<article class="thr-pane idx-pane" id="thr-pane" aria-label="Selected item" data-sheet="half">
+<div class="thr-pane-bar"><span class="thr-pane-title"><span class="idx-branch" data-branch></span><span data-pane-title>Selected item</span></span><span class="thr-sheet-ctl" role="group" aria-label="Pane height"><button type="button" data-sheet-set="min" aria-pressed="false">Min</button><button type="button" data-sheet-set="half" aria-pressed="true">Half</button><button type="button" data-sheet-set="full" aria-pressed="false">Full</button></span></div>
+<div class="idx-pane-nav"><button type="button" class="thr-btn is-small" data-pane-prev>Previous</button> <button type="button" class="thr-btn is-small" data-pane-next>Next</button> <span class="idx-pos" data-pane-pos aria-live="polite"></span> <a class="thr-btn is-small" data-pane-page href="/">Open in the ledger page</a> <button type="button" class="thr-btn is-small" data-pane-close>Close</button></div>
+<div class="thr-pane-scroll" data-pane-body></div>
+</article>
+</aside>
+</div>

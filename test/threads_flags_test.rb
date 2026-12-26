@@ -45,6 +45,7 @@ class ThreadsFlagsPageTest < ViewerTest
     def test_the_page_data_carries_each_rule_on_its_item
         assert_equal({ "Z1" => ["unopened-untouched"],
                        "P13" => ["thread-untouched"],
+                       "P12" => ["kept-no-evidence"],
                        "G2" => %w[side-goals duplicate-goal] }
                          .sort.to_h, flags.sort.to_h)
     end
@@ -74,11 +75,15 @@ class ThreadsFlagsPageTest < ViewerTest
     end
 end
 
-# A ledger with nothing flagged marks nothing.
+# A ledger the thread rules flag nothing in marks nothing of theirs (the
+# kept piece with no evidence carries the tree's own flag, and no other).
 class ThreadsNoFlagsPageTest < ViewerTest
     include ThreadsPageSupport
 
-    def test_no_node_carries_a_flag
-        assert(document["nodes"].all? { it["flags"] == [] })
+    def test_no_node_carries_a_flag_of_the_thread_rules
+        rules = document["nodes"].flat_map { it["flags"] }
+                                 .map { it["rule"] }
+
+        assert_equal ["kept-no-evidence"], rules
     end
 end

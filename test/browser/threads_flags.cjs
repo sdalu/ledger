@@ -77,7 +77,7 @@ const page = url;
 
     // the list above the views
     const list = await p.evaluate(() => { const el = document.querySelector('[data-flags]'); return {shown: !el.hidden && el.getClientRects().length > 0, rows: [...el.querySelectorAll('li')].map(li => li.querySelector('.thr-code').dataset.id + ' ' + li.querySelector('.thr-nx').textContent.trim())}; });
-    t(`the list names each of the four flags with its code and what to do ${where}`, list.shown && list.rows.length === 4 && list.rows.some(r => /^Z\d+ unopened and untouched/.test(r)) && list.rows.some(r => /^P13 untouched with 1 live threads/.test(r)) && list.rows.some(r => /^G2 4 side goals/.test(r)) && list.rows.some(r => /^G2 same goal as L\d+/.test(r)), JSON.stringify(list));
+    t(`the list names each of the four rule flags and the kept piece without evidence with its code and what to do ${where}`, list.shown && list.rows.length === 5 && list.rows.some(r => /^P12 kept without evidence/.test(r)) && list.rows.some(r => /^Z\d+ unopened and untouched/.test(r)) && list.rows.some(r => /^P13 untouched with 1 live threads/.test(r)) && list.rows.some(r => /^G2 4 side goals/.test(r)) && list.rows.some(r => /^G2 same goal as L\d+/.test(r)), JSON.stringify(list));
 
     await open('focus', z);
     t(`Focus says it beside the state ${where}`, (await p.locator('.thr-big .thr-flag').innerText()) === 'flagged: untouched, drop?');

@@ -72,7 +72,7 @@
   const trig = n => trigShown(n) ? `<span class="thr-trig is-${n.trigger.state}">trigger ${n.trigger.state}: ${esc(n.trigger.spec)}</span>${pickup(n)}` : '';
 
   // the flags the ledger raises on a thread (its thread rules): a badge in words beside the state, the full words in the card and in the list above the views
-  const FLAG_WORD = {"unopened-untouched": "untouched, drop?", "side-goals": "many side goals", "thread-untouched": "idle, live inside", "duplicate-goal": "duplicate goal"};
+  const FLAG_WORD = {"unopened-untouched": "untouched, drop?", "side-goals": "many side goals", "thread-untouched": "idle, live inside", "duplicate-goal": "duplicate goal", "kept-no-evidence": "kept, no evidence"};
   const flagsOf = n => n.flags || [];
   const flagWord = f => FLAG_WORD[f.rule] || f.rule;
   const flag = n => flagsOf(n).length ? `<span class="thr-flag">flagged: ${esc(flagsOf(n).map(flagWord).join("; "))}</span>` : "";
@@ -95,7 +95,7 @@
     const cls = ['thr-node', n.id === sel ? 'is-sel' : '', onPath.has(n.id) && n.id !== sel ? 'is-onpath' : '',
       SETTLED.includes(n.state) && n.id !== sel ? 'is-dim' : '', n.state === 'parked' ? 'is-parked' : '', n.state === 'dropped' ? 'is-dropped' : ''].filter(Boolean).join(' ');
     const cur = n.id === sel ? ' aria-current="true"' : '';
-    const body = `<span class="thr-tw" aria-hidden="true"></span><span class="thr-t">${code(n)} ${pin(n)} ${link(n, `<span class="thr-ttl">${esc(n.title)}</span>`)}<span class="thr-nx">${esc(nextText(n))}</span>${owing(n)}${trig(n)}${flag(n)}</span><span class="thr-meta">${badge(n)}${chip(n)}${insideNote(n)}</span>`;
+    const body = `<span class="thr-tw" aria-hidden="true"></span><span class="thr-t">${code(n)} ${pin(n)} ${link(n, `<span class="thr-ttl">${esc(n.title)}</span>`)}<span class="thr-nx">${esc(nextText(n))}</span>${owing(n)}${trig(n)}${flag(n)}</span><span class="thr-meta">${badge(n)}${markSmall(n)}${chip(n)}${insideNote(n)}</span>`;
     if (!ch.length) return `<li class="leaf"><div class="${cls}"${cur}>${body}</div></li>`;
     const open = folds.has(n.id) ? folds.get(n.id) : defaultOpen(n, onPath);
     return `<li><details data-id="${n.id}"${open ? ' open' : ''}><summary class="${cls}"${cur}>${body}</summary><ul>${ch.map(c => outlineNode(c, onPath)).join('')}</ul></details></li>`;
@@ -127,7 +127,7 @@
             ${cur.kind === 'ask' ? `<div class="thr-btns"><button type="button" data-go="answers" data-id="${cur.id}">Read the answer</button></div>` : ''}
             <div class="thr-also">Show it in ${jump(cur)}</div>
           </div>
-          ${asked.length ? `<h3>Your asks</h3>${asked.map(a => `<div class="thr-ask${a.unread ? ' is-unread' : ''}"><span class="thr-mhead">${chip(a)} ${code(a)} ${badge(a)}</span>${esc(a.title)}<span class="thr-nx">${esc(a.reason || '')}</span><a href="#answers/${a.id}" data-go="answers" data-id="${a.id}">Read the answer</a></div>`).join('')}` : ''}
+          ${asked.length ? `<h3>Your asks</h3>${asked.map(a => `<div class="thr-ask${a.unread ? ' is-unread' : ''}"><span class="thr-mhead">${chip(a)} ${code(a)} ${badge(a)}</span>${esc(a.title)}<span class="thr-nx">${esc(a.reason || '')}</span><a href="#answers/${a.id}" data-go="answers" data-id="${a.id}">Read the answer</a>${markSmall(a)}</div>`).join('')}` : ''}
           <h3>Inside it</h3>${inside.map(n => miniCard(n)).join('') || '<p class="thr-nx">nothing inside</p>'}</div>
         <div class="thr-col"><h3>Waiting</h3>${waiting.map(n => miniCard(n, n.reason || nextText(n))).join('') || '<p class="thr-nx">nothing waits</p>'}</div>
       </div></div>`;
@@ -184,7 +184,7 @@
   };
 
   /* D. board: a column per state, each card its code, title and next step; a long column shows CAP and "+k more" */
-  const boardCard = n => `<div class="thr-mini${n.id === sel ? ' is-sel' : ''}"${n.id === sel ? ' aria-current="true"' : ''}><span class="thr-mhead">${code(n)} ${pin(n)} ${insideNote(n)} ${badge(n)} ${trig(n)} ${flag(n)}</span>${link(n, esc(n.title))}<span class="thr-nx">${esc(nextText(n))}</span>${owing(n)}</div>`;
+  const boardCard = n => `<div class="thr-mini${n.id === sel ? ' is-sel' : ''}"${n.id === sel ? ' aria-current="true"' : ''}><span class="thr-mhead">${code(n)} ${pin(n)} ${insideNote(n)} ${badge(n)} ${trig(n)} ${flag(n)}</span>${link(n, esc(n.title))}<span class="thr-nx">${esc(nextText(n))}</span>${owing(n)}${markSmall(n)}</div>`;
   const renderBoard = () => `<div class="thr-board">${ThreadsLayout.board(model.nodes, STATES, CAP, boardOpen).map(c => `<section class="thr-bcol" aria-label="${c.state}, ${c.items.length}">
       <h3>${chip({state: c.state})} <span class="thr-count">${c.items.length}</span></h3>
       ${c.shown.map(boardCard).join('') || '<p class="thr-nx">none</p>'}
@@ -192,10 +192,18 @@
     </section>`).join('')}</div>`;
 
   /* E. answers: every ask, settled first then oldest first (the server's order), the chosen one read in full; opening never marks it read */
-  const TONE = {asked: 'live', answered: 'waiting', read: 'done', 'acted-on': 'done', superseded: 'dropped'};
-  const askChip = a => `<span class="thr-chip is-${TONE[a.state]}">${a.state.replace('-', ' ')}</span>${a.unread ? ' <span class="thr-badge">unread</span>' : ''}${a.settled ? ' <span class="thr-chip is-done">settled</span>' : ''}`;
+  // an ask says what every thread says: its state word, and why it stands there ("the session's turn", "answer unread", "read", "acted on")
+  const askChip = a => `${chip(byId[a.id])}${a.unread ? ' <span class="thr-badge">unread</span>' : ''} <span class="thr-nx">${esc(byId[a.id].reason || '')}</span>`;
   const chosenAsk = () => askById[sel] || (model.asks || []).find(a => a.thread === sel) || null;
   const expanded = new Set();
+  // whether a Mark read of this ask is sent, a session not yet having filed it
+  const askSent = id => { const a = askById[id]; return !!(a && (a.sent || sentHere.has(id))); };
+  // the small Mark read of a row, a card or a band entry: only an ask whose answer is unread has one; sent, it says so
+  const markSmall = n => {
+    if (n.kind !== 'ask' || !n.unread) return '';
+    return askSent(n.id) ? '<span class="thr-sent-tag">Marked read: the session files it</span>'
+      : `<button type="button" class="thr-mark thr-btn is-small" data-mark="${n.id}" data-id="${n.id}" title="Mark the answer ${n.id} read; opening it never does">Mark read</button>`;
+  };
   const markButton = a => {
     if (!a.unread) return '';
     const sent = a.sent || sentHere.has(a.id);
@@ -208,7 +216,7 @@
       <div class="thr-mhead">${code(a)} ${askChip(a)} <span class="thr-nx">asked ${fmt(a.asked)}</span></div>
       <p class="thr-atitle"><a href="#answers/${a.id}" data-go="answers" data-id="${a.id}">${esc(a.title)}</a></p>
       <p class="thr-yours"><q>${esc(a.quote)}</q></p>
-      ${a.answer ? `<p class="${open ? 'thr-full' : 'thr-clamp'}">${esc(a.answer)}</p>${long ? `<button type="button" class="thr-expand" data-expand="${a.id}" data-id="${a.id}" aria-expanded="${open}">${open ? 'Show less' : 'Show all'}</button>` : ''}` : `<p class="thr-nx">${esc(a.state === 'asked' ? "the session's turn: it owes you an answer" : a.state)}</p>`}
+      ${a.answer ? `<p class="${open ? 'thr-full' : 'thr-clamp'}">${esc(a.answer)}</p>${long ? `<button type="button" class="thr-expand" data-expand="${a.id}" data-id="${a.id}" aria-expanded="${open}">${open ? 'Show less' : 'Show all'}</button>` : ''}` : `<p class="thr-nx">${esc(a.state === 'asked' ? "the session's turn: it owes you an answer" : byId[a.id].reason)}</p>`}
       ${a.unread && !cur ? markButton(a) : (a.unread ? '<p class="thr-nx">Read it in the pane, where Mark read is.</p>' : '')}
     </article>`;
   };
@@ -479,7 +487,7 @@
   // what threads_pane.js reads and asks of this script
   window.Threads = {
     root, model: () => model, byId: id => byId[id], sel: () => sel, view: () => view,
-    path, go, render, nodes: () => model.nodes
+    path, go, render, nodes: () => model.nodes, markSmall, askSent
   };
   addEventListener('hashchange', render);
   if (load()) render();

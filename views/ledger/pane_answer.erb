@@ -3,6 +3,7 @@
 <input type="hidden" name="token" value="<%= token %>"><input type="hidden" name="ref" value="<%= id %>">
 <h3>Your answer</h3>
 <% choices.each_with_index do |choice, at| %><label class="thr-choice"><input type="radio" name="choice" value="<%= choice[:value] %>" id="f-<%= id %>-answer-choice-<%= at %>"><span><b><%= choice[:label] %></b><% if choice[:recommended] %> <span class="thr-mtag">recommended</span><% end %><br><span class="thr-effect"><%= choice[:effect] %><% unless choice[:cost].empty? %> (cost: <%= choice[:cost] %>)<% end %></span></span></label>
+<% unless choice[:shot].empty? %><div class="thr-shot"><%== choice[:shot] %></div><% end %>
 <% end %>
 <label for="f-<%= id %>-answer-text">Say what you chose and why</label>
 <textarea id="f-<%= id %>-answer-text" name="text" rows="2" maxlength="4000"></textarea>

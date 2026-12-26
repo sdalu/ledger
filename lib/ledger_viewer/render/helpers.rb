@@ -5,7 +5,7 @@ require_relative "text"
 module LedgerViewer
     module Render
         # The small builders the pages share: chip(),
-        # project_name(), answer_label(), answer_summary() and the
+        # project_name(), answer_summary() and the
         # time's spelling. Plain functions, no page in them.
         module Helpers
             ID_CHIP = /\A([A-Z])([0-9]+)\z/
@@ -42,8 +42,6 @@ module LedgerViewer
                 ["irreversible", "the step cannot be taken back: it adds " \
                                  "three to each step meter"]
             ].freeze
-            # The row's class, by rank.
-            KIND = %w[is-ask is-flight is-flight is-done is-fail].freeze
 
             module_function
 
@@ -69,17 +67,6 @@ module LedgerViewer
                 name = project if name.empty?
                 suffix = LEDGER_NAME.match(File.basename(path))
                 suffix ? "#{name} · #{suffix[1]}" : name
-            end
-
-            # The awaited words without what 'other' needs.
-            def bare_label(words) = words.map(&:first).join(", ")
-
-            # The queue row's link: Review WORDS, or Open when only
-            # 'other' awaits.
-            def answer_label(words)
-                return "Open" if words.all? { it.first == "other" }
-
-                "Review #{bare_label(words)}"
             end
 
             # An inbox answer in one line: the word, the choice or the

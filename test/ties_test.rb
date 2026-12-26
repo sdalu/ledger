@@ -49,8 +49,11 @@ class TiesTest < ViewerTest
     end
 
     def test_an_obsolete_row_carries_its_successor_beside_its_status
-        head = card("piece-P3")[%r{\A.*?</span>(?=<div class="meta"|<p)}m]
-        assert_match(/obsolete.*class="succ".*href="#piece-P4"/m, head)
+        head = card("piece-P3")[
+            %r{\A.*?</span>(?:</div>)?(?=<div class="meta"|<p)}m
+        ]
+        assert_match(/dropped.*class="succ".*href="#piece-P4"/m, head)
+        assert_includes head, %(<span class="why-line">obsolete</span>)
     end
 
     def test_an_unsettled_wait_says_its_status_and_the_piece_is_not_ready

@@ -24,31 +24,19 @@ class IndexTest < ViewerTest
         body = last_response.body
 
         assert_predicate last_response, :ok?
-        ["alpha", "<h1>What waits on you</h1>", "Nothing waits on you.",
-         '<section class="ledgers">'].each { assert_includes body, it }
+        ["alpha", "<h1>All ledgers</h1>", "Nothing waits on you.",
+         '<ul class="tree">'].each { assert_includes body, it }
         assert_includes last_response.headers["Content-Type"], "text/html"
     end
 
-    # Every letter a page draws on a chip has its line in the legend.
-    def test_the_legend_names_every_id_letter
+    def test_the_legend_names_the_six_states_and_the_roll_up_rule
         sign_in
         https "/"
-        legend = last_response.body[%r{<details class="legend".*?</details>}m]
+        body = last_response.body
+        legend = body[%r{<section class="ix-legend".*?</section>}m]
 
-        %w[P O D C F N G X].each do |letter|
-            assert_includes legend, %(<span class="l">#{letter}</span>),
-                            "legend lacks #{letter}"
-        end
-    end
-
-    def test_the_legend_explains_the_step_work_and_risk_meters
-        sign_in
-        https "/"
-        legend = last_response.body[%r{<details class="legend".*?</details>}m]
-
-        ["step N/10", "work N/10", "risk N/10", "irreversible"].each do |name|
-            assert_includes legend, "<dt>#{name}</dt>"
-        end
+        ["◆ waiting", "● open", "‖ parked", "▲ fired", "⚑ flagged",
+         "+N waiting in k subprojects"].each { assert_includes legend, it }
     end
 
     def test_a_ledger_name_is_escaped
@@ -89,7 +77,7 @@ class IndexTest < ViewerTest
         lid = Digest::SHA1.hexdigest(Fixture.alpha(@dir))[0, 10]
 
         assert_includes last_response.body, 'data-page="index"'
-        assert_includes last_response.body, %(data-key="r:#{lid}")
+        assert_includes last_response.body, %(data-key="n:#{lid}")
     end
 
     def test_a_new_event_moves_the_stamp

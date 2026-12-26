@@ -5,6 +5,7 @@ require_relative "decisions"
 require_relative "entry"
 require_relative "links"
 require_relative "raid_fold"
+require_relative "record_states"
 require_relative "reading"
 require_relative "running"
 require_relative "serving"
@@ -20,9 +21,14 @@ module LedgerViewer
         # criteria marked, the pieces closed, the constraints, facts,
         # decisions and what was left out of scope.
         class Record
+            include RecordStates
+
             DASH = /\A- /
 
-            def initialize(kit)
+            # `noticed` is [[Z<n>, line]] of the live noticed lines: with
+            # it the out-of-scope list carries their codes.
+            def initialize(kit, noticed = [])
+                @noticed = noticed
                 @scope = kit.scope
                 @reading = kit.reading
                 @lid = kit.lid
@@ -55,13 +61,12 @@ module LedgerViewer
             def folds
                 reading = @reading
                 [raid, ["criteria-met", "Criteria marked", marked],
-                 ["pieces-settled", "Pieces verified, kept or dropped",
-                  settled],
+                 ["pieces-settled", "Pieces done, dropped or kept", settled],
                  *lines("constraints", "Constraints", reading.constraints),
                  *lines("facts", "Facts", reading.facts),
                  ["decisions", "Decisions", decisions,
                   reading.decisions.length],
-                 ["scope", "Out of scope, noticed", plain(reading.scope_lines),
+                 ["scope", "Out of scope, noticed", scope_rows,
                   reading.scope_lines.length]]
             end
 
@@ -123,15 +128,13 @@ module LedgerViewer
             end
 
             def settled_row(piece)
-                @entry.html(cls: "is-done", tag: piece["id"],
-                            text: Reading.what(piece), state: Status.of(piece),
-                            tag_tip: Status.tip(piece),
+                @entry.html(tag: piece["id"], text: Reading.what(piece),
                             anchor: "piece-#{piece["id"]}",
                             why: Running.html(piece) +
                                  Why.icon(@lid, piece["id"]),
                             by: @kit.ties.successor(piece),
                             fold: fold_of(piece), lead: @kit.lead.piece(piece),
-                            **Links.fields(piece))
+                            **state_fields(piece), **Links.fields(piece))
             end
 
             # What a settled row folds: its ties, RAID line, mockups and

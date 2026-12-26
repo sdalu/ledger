@@ -65,6 +65,12 @@ module LedgerViewer
                 ClosedPage.new(@scope, @page, @ledgers, @config, closed)
             end
 
+            # The Mockups that draw the pictures of the ledger `entry`,
+            # read as `reading`, under `scope`: the cards' and the pane's.
+            def mockups(scope, entry, reading)
+                Mockups.new(scope, files_path(entry.id), reading, bytes(entry))
+            end
+
             private
 
             # The page's look: Page#html's keywords.
@@ -137,8 +143,7 @@ module LedgerViewer
                         **Kit.readers(scope, reading),
                         **forms(scope, lid, token, reading, cases),
                         refs: Refs.new(scope), blocks: Blocks.new(scope),
-                        mockups: Mockups.new(scope, files_path(lid), reading,
-                                             bytes(entry)))
+                        mockups: mockups(scope, entry, reading))
             end
 
             # The builders of the page's forms: answers, words, pictures.

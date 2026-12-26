@@ -12,10 +12,18 @@
 <% end %></nav>
 <p class="thr-selbar" data-selbar aria-live="polite"></p>
 <div class="thr-flags" data-flags hidden></div>
+<div class="thr-legend-box" data-legend>
 <ul class="thr-legend" aria-label="States">
-<% states.each do |state, word| %><li<% if hints.key?(state) %> title="<%= hints[state] %>"<% end %>><span class="thr-chip is-<%= state %>"><%= word %></span></li>
+<% legend.each do |state, meaning| %><li title="<%= meaning %>"><span class="thr-chip is-<%= state %>"><%= state %></span></li>
 <% end %><li><span class="thr-pin">&#x25C9; you are here</span></li>
 </ul>
+<details class="thr-defs"><summary>What the words mean</summary>
+<dl><% legend.each do |state, meaning| %><dt><span class="thr-chip is-<%= state %>"><%= state %></span></dt><dd><%= meaning %></dd>
+<% end %><dt>kept</dt><dd><%= kept %></dd>
+<% marks.each do |mark, meaning| %><dt><%= mark %></dt><dd><%= meaning %></dd>
+<% end %></dl>
+</details>
+</div>
 </header>
 <div class="thr-stage">
 <% tabs.each do |tab| %><section class="thr-view" data-view="<%= tab.name %>" aria-labelledby="thr-h-<%= tab.name %>">

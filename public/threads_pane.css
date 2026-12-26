@@ -145,6 +145,8 @@
   .thr-fold-d { border-block-start: 1px solid var(--rule); padding-block-start: var(--space-xs); }
   .thr-fold-d > summary { cursor: pointer; font-weight: 600; min-block-size: 2rem; display: flex; align-items: center; }
   .thr-fold-b { display: grid; gap: var(--space-xs); padding-block: var(--space-xs); }
+  /* the pictures' strip and pair stack to the pane's width, not the window's */
+  .thr-fold-d[data-key="pics"] .thr-fold-b, .thr-shot { container-type: inline-size; }
   .thr-fold-b p, .thr-fi { margin: 0; overflow-wrap: anywhere; }
   .thr-fi summary { cursor: pointer; }
 

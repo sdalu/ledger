@@ -2,6 +2,8 @@
 
 require "time"
 
+require_relative "thread_state"
+
 module LedgerViewer
     module Render
         # What the ledger holds of an item's place in the tree, for the
@@ -24,13 +26,28 @@ module LedgerViewer
 
             # `[{rule, text}]` the thread rules raise on the item ID
             # (ThreadFlags), empty for none; the words are the ledger's.
+            # A kept piece with no evidence that stands live for it carries
+            # one more, the tree's own.
             def flags_of(id)
-                (own(id, "flags") || []).map do |flag|
+                held = (own(id, "flags") || []).map do |flag|
                     { rule: flag.fetch("rule"), text: flag.fetch("text") }
                 end
+                unproven.include?(id) ? [*held, ThreadState::UNPROVEN] : held
             end
 
             private
+
+            # The ids of the pieces kept with no evidence that stand live
+            # for it (one waiting for a word stands waiting).
+            def unproven
+                @unproven ||= @reading.pieces.select { stands_live?(it) }
+                                      .to_set { it["id"] }
+            end
+
+            def stands_live?(piece)
+                ThreadState.unproven?(piece) &&
+                    ThreadState.of_piece(piece).first == :live
+            end
 
             # The parent the ledger gives the item ID, else nil.
             def edge(id) = own(id, "parent")

@@ -8,19 +8,6 @@ require "ledger/hooks/push_word"
 class WordGateTest < HookTest
     include CommitRepo
 
-    def gate(command, cwd: @repo, **extra)
-        answer = hook("word-gate", cwd:, session_id: SESSION,
-                                   tool_name: "Bash",
-                                   tool_input: { command: }, **extra)
-        answer.out && json(answer)["hookSpecificOutput"]
-    end
-
-    def refusal(command, **) = gate(command, **)["permissionDecisionReason"]
-
-    def file(piece, shas)
-        cli("piece", @address, piece, "--commits", shas.join(","))
-    end
-
     def test_a_commit_without_a_word_is_refused_in_one_sentence
         piece("Land the sort", "commit")
         out = gate("git commit -m x")

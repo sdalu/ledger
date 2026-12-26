@@ -37,15 +37,6 @@ class WaitingOrderTest < ViewerTest
                         nav.index('href="#q-O1"')
     end
 
-    def test_the_index_queue_has_the_same_order
-        sign_in
-        https "/"
-        queue = last_response.body
-
-        assert_operator queue.index("#outline/P1"), :<,
-                        queue.index("#outline/O1")
-    end
-
     private
 
     def body

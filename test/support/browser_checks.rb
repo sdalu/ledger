@@ -7,6 +7,7 @@ require_relative "diff_fixture"
 require_relative "gates_fixture"
 require_relative "groups_fixture"
 require_relative "head_fixture"
+require_relative "index_world"
 require_relative "lead_fixture"
 require_relative "live_fixture"
 require_relative "long_fixture"
@@ -14,6 +15,7 @@ require_relative "loop_fixture"
 require_relative "meters_fixture"
 require_relative "page_fixture"
 require_relative "pairs_fixture"
+require_relative "pane_pictures_fixture"
 require_relative "recommend_fixture"
 require_relative "risk_fixture"
 require_relative "threads_answers_fixture"
@@ -55,17 +57,21 @@ module BrowserRun
                ["gates", GatesFixture, "gates.cjs", "/cards"],
                ["closed", ClosedFixture, "closed.cjs"],
                ["diff", DiffFixture, "commit_diff.cjs", "/cards"],
-               ["queue", RiskFixture, "index_risk.cjs"],
                ["risk", RiskFixture, "risk.cjs", "/cards"],
                ["pairs", PairsFixture, "pairs.cjs", "/cards"],
                ["recommend", RecommendFixture, "recommend.cjs", "/cards"],
                ["builds", BuildsFixture, "builds.cjs", "/cards"],
                ["threads", ThreadsFixture, "threads.cjs"],
+               ["requests", ThreadsAnswersFixture, "threads_requests.cjs"],
+               ["vocabulary", ThreadsAnswersFixture, "threads_vocabulary.cjs"],
                ["answers", ThreadsAnswersFixture, "threads_answers.cjs"],
+               ["panepics", PanePicturesFixture,
+                "threads_pane_pictures.cjs"],
                ["parents", ThreadsParentsFixture, "threads_parents.cjs"],
                ["triggers", ThreadsTriggersFixture, "threads_triggers.cjs"],
                ["flags", ThreadsFlagsFixture, "threads_flags.cjs"],
                ["live", LiveFixture, "live.cjs", "/cards"],
+               ["index", IndexWorld, "index.cjs"],
                ["page", PageFixture, "page.cjs"],
                ["actions", PageFixture, "page_actions.cjs"]].freeze
     end

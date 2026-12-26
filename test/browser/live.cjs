@@ -208,11 +208,11 @@ const page = new URL(url).pathname;
   const second = path.join(path.dirname(path.dirname(address)) + '-two', '.claude', 'LEDGER.md');
   const lid2 = crypto.createHash('sha1').update(second).digest('hex').slice(0, 10);
   await open(base + '/');
-  const rowsWas = await p.evaluate(() => document.querySelectorAll('section.ledgers tbody th a').length);
+  const rowsWas = await p.evaluate(() => document.querySelectorAll('.tree a.nm-link').length);
   runAt(second, 'new', '--goal', 'a second live ledger', '--title', 'Second live', '--short', 'a second ledger', '--date', '2026-11-19');
-  ok = await until(lid => !!document.querySelector('section.ledgers tbody a[href="/l/' + lid + '"]'), lid2);
+  ok = await until(lid => !!document.querySelector('.tree a.nm-link[href="/l/' + lid + '"]'), lid2);
   t('a new ledger on the index is drawn in place as a row, no navigation', ok && await marked()
-    && await p.evaluate(n => document.querySelectorAll('section.ledgers tbody th a').length === n + 1, rowsWas));
+    && await p.evaluate(n => document.querySelectorAll('.tree a.nm-link').length === n + 1, rowsWas));
   await open(base + '/l/' + lid2 + '/cards');
   runAt(second, 'close', '--abandon');
   ok = await until(() => document.querySelector('.live-state')?.dataset.live === 'closed');

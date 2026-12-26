@@ -1,0 +1,3 @@
+<% if groups.empty? %><p class="queue-empty lede">Nothing waits on you.</p><% else %><p class="lede"><%= lede %></p>
+<div class="q-tools"><button class="btn" type="button" data-expand-all aria-pressed="false">Show every entry</button></div>
+<ul class="ix-queue" data-key="queue"><%== groups %></ul><% end %>

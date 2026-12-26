@@ -21,10 +21,11 @@ module LedgerViewer
             # ledger's own controls (the waker's switch, a note to the
             # session, close and abandon, the proposed order of the planned
             # pieces), then the record, the decisions, facts, constraints,
-            # criteria and closed questions.
-            def record(entry, data, token)
+            # criteria and closed questions. `noticed` is [[Z<n>, line]],
+            # the codes of the noticed lines the record lists.
+            def record(entry, data, token, noticed = [])
                 kit = kit(entry, Reading.new(data), token)
-                controls(kit, entry, token) + Record.new(kit).html
+                controls(kit, entry, token) + Record.new(kit, noticed).html
             end
 
             private

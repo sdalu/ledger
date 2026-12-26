@@ -4,9 +4,8 @@ module LedgerViewer
     module Render
         # What waits on the user, in one order: the questions to answer
         # and the pieces whose word is not sent, the oldest wait first by
-        # the index queue's rule (WaitingOrder.key), ties in the ledger's
-        # order, questions before words. This is where the order is
-        # computed: the index queue sorts by the same key, and the ledger
+        # the rule WaitingOrder.key, ties in the ledger's order, questions
+        # before words. This is where the order is computed: the ledger
         # page's head (its next step), Waiting on you, the side list and
         # the next card after a send all read waiting_on_you. Mixed into
         # Reading.

@@ -22,6 +22,32 @@ module LedgerViewer
                            "read" => [:done, "read"],
                            "acted-on" => [:done, "acted on"] }.freeze
 
+            # What each state says, as the legend of the page says it: the
+            # one vocabulary of the rows, the pane, the board, the map and
+            # the record.
+            MEANING = {
+                unopened: "planned or noticed, not started",
+                live: "in progress, by a session or sent back; an ask " \
+                      "asked and not answered is the session's turn",
+                waiting: "waits on you: a word to give, a question to " \
+                         "answer, an answer to read; an ask waits only as " \
+                         "an answer unread",
+                parked: "set aside until its trigger fires; a fired " \
+                        "trigger waits to be picked up",
+                done: "verified, answered, read, or kept with evidence",
+                dropped: "replaced or abandoned"
+            }.freeze
+
+            # What kept is, said once for every surface.
+            KEPT = "kept is a reason, not a state: a kept piece with " \
+                   "evidence is done and says \"kept: REASON\"; without " \
+                   "evidence it is live and flagged"
+
+            # The flag a kept piece without evidence carries.
+            UNPROVEN = { rule: "kept-no-evidence",
+                         text: "kept without evidence: live until it has " \
+                               "some" }.freeze
+
             module_function
 
             # [state, why] of `piece` (a piece of the ledger's document):
@@ -79,7 +105,12 @@ module LedgerViewer
 
             def kept(piece)
                 why = "kept: #{piece["kept_reason"]}"
-                [blank?(piece["evidence"]) ? :live : :done, why]
+                [unproven?(piece) ? :live : :done, why]
+            end
+
+            # Whether `piece` is kept and holds no evidence.
+            def unproven?(piece)
+                piece["status"] == "kept" && blank?(piece["evidence"])
             end
 
             def blank?(text) = Text.strip(text).empty?
