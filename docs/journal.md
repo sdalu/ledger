@@ -68,17 +68,42 @@ made by the item's first write. The parent is a `links` row of kind
 piece or question, one at most per item; an ask's parent stays the item
 it sits under (`asks.under_kind`, `asks.under_id`, set by `user-ask
 --under`). The states are not stored: they are derived from the items'
-own status (the threads page, README). An item with no parent edge
+own status (the threads page, README). An ask is *live* while it is
+asked and not answered (the session's turn), *waiting* once answered
+and not read (the only ask state that waits on the user), *done* once
+read or acted on, *dropped* when superseded. An item with no parent edge
 stays under a goal on the page.
+
+**Ledger relations.** A ledger may be a subproject of another: one
+primary parent, a live ledger and optionally one of its goals, plus
+related links to other ledgers (migration 035, `ledger_relations`). A
+second ledger for the user's work is either unrelated or a subproject,
+and the session asks which; one parent, not a graph, keeps the index a
+tree, and related links carry the rest; triggers may name another
+ledger. A row belongs to the ledger that set it, so its event, its
+snapshot and its undo carry it, and a related link is read from either
+end. What the rows cannot say is derived at each read
+(`Ledger::Relations`, on the Derive): whether the parent is closed now,
+the goal's title and whether it is done, the ledgers under this one. The
+rules that depend on other rows are the command's, not CHECKs: the parent
+is a live ledger, it is not below this ledger (a loop), its goal is not
+done. A parent that closes later is not refused anything: `check` says
+`parent-closed`. Purging a ledger deletes the rows that point at it
+(`other_id` cascades) and leaves a parent link whose goal was purged
+pointing at the ledger alone (`goal_id` set NULL).
 
 **The trigger.** A parked piece carries one trigger, from a closed list,
 in `tree.trigger` as text (no migration: the column 033 reserved holds
-it): `state P<n> STATE` or `state O<n> answered`, `peer SESSION`,
-`session PLACE`, `commit`, `date YYYY-MM-DD`. Whether it fired is never
+it): `state P<n> STATE` or `state O<n> answered`, either of another
+ledger as `state LEDGER:P<n> STATE`, `ledger LEDGER closed`, `peer
+SESSION`, `session PLACE`, `commit`, `date YYYY-MM-DD`. Whether it fired is never
 stored and never written by a hook: `Ledger::Triggers.read` derives it
 at each read from the journal, after the event that wrote the text (so
 arming again starts over). `state`: a change of that piece's status (or
-of that question's `closed_at`) in the events; `commit`: an inserted
+of that question's `closed_at`) in the events, those of the other ledger
+when it names one (event ids are the journal's, so "after the arming"
+holds across ledgers); `ledger`: the other ledger's `closed_at`, set
+after the arming; `commit`: an inserted
 `piece_commits` row of this ledger; `peer`: an event whose actor is
 `session:SESSION`, a peer's message being the write it makes here (the
 journal holds no other); `session`: a row of `sessions` in PLACE or below
@@ -88,7 +113,11 @@ there, not only one opening); `date`: local midnight of the day. It
 fires only while the piece is `deferred`; *picked* is the piece leaving
 `deferred` after the fire; *folded* a fire more than a day old that was not
 picked. A trigger that is the user's own word is no trigger: such a thread
-waits on the user (`--awaits`). The status line lists the fired, unpicked,
+waits on the user (`--awaits`). LEDGER is an address or `L<id>`; the
+write resolves it and keeps `L<id>` in the text (an address can be taken
+by another ledger later), and refuses a ledger that does not exist, a
+closed one (the trigger would never fire), this one for `ledger`, and a
+piece or question the other ledger lacks. The status line lists the fired, unpicked,
 unfolded ones (`1 trigger fired: P7`). The outcome rows
 `triggers.armed` (the arming command), `.fired`, `.picked` and `.folded`
 (the first command to read each stage, once for each arming: its detail is
@@ -439,6 +468,15 @@ Sequel.migration do
             foreign_key :decision_id, :decisions  # set when consumed
             Bignum :dropped_at           # ms; a close dropped it pending
             unique %i[event_id piece_id]
+        end
+        create_table(:ledger_relations) do # how ledgers sit to each other (035)
+            primary_key :id
+            foreign_key :ledger_id, :ledgers, null: false  # the ledger that set it
+            String :kind, null: false    # parent | related
+            foreign_key :other_id, :ledgers, null: false, on_delete: :cascade
+            foreign_key :goal_id, :goals, on_delete: :set_null  # parent only
+            unique %i[ledger_id kind other_id]
+            # unique index on (ledger_id) where kind = 'parent': one parent
         end
         create_table(:inbox_entries) do  # what the viewer sends
             primary_key :id
@@ -1076,6 +1114,7 @@ schema makes impossible (section 5):
 | tree | `item_kind IN ('G','P','O','U','Z')`; `next_step` and `return_point` NULL or non-empty; one row per ledger, kind and item (033) |
 | counters | `kind IN ('P','O','D','C','F','N','X','G','U')` (032) |
 | series_words | `words IN ('commit','push','commit,push')`, `quote <> ''`, one row per piece in a series (034) |
+| ledger_relations | `kind IN ('parent','related')`; `other_id <> ledger_id`; `goal_id` only on a parent link; one row per ledger, kind and other ledger, and one `parent` per ledger (a unique index) (035) |
 | asks | `title <> ''`, `quote <> ''`; `state IN ('asked','answered','read','superseded','acted-on')`; `under_kind` and `under_id` both set or both NULL, the kind P, O or G; `answer` and `answered_at` both set or both NULL, an answer non-empty; `read_at` and `read_by` both set or both NULL, `read_by` `page` or `word`; `state = 'superseded'` exactly when `superseded_by` is set; one `n` per ledger (032) |
 | wakes | `path IN ('socket','resume')` |
 | outcomes | `kind IN ('refusal','flag_on','flag_off','hook','practice','threads')` (031); `ref` NULL or `P<n>`/`O<n>` (021) |
@@ -1511,11 +1550,12 @@ command's refusal, exit 2, nothing written.
 
 | Command | Output | Refusals (exit 2) |
 |---|---|---|
-| `new PATH --goal --title --short [--context] [--date] [--carry CLOSED] [--confirmed WORDS] [--said-in WHERE]` | the address, then the quote's warning (below); with `--confirmed`, the new ledger holds a Decision by user quoting the words and naming the live ledgers it sits beside | address live; another live ledger in the same directory or its `.claude/` without `--confirmed` (the refusal names them: a second ledger there is a fork the user confirms); `--confirmed` with no live ledger there; title fails the title rule; empty `--short`; `--carry` names no closed ledger (it takes an address, its newest close, or `L<id>`) |
+| `new PATH --goal --title --short [--context] [--date] [--carry CLOSED] [--under LEDGER[:G<n>]] [--confirmed WORDS] [--said-in WHERE]` | the address, then the quote's warning (below); with `--under`, the new ledger's first event also writes its parent link (`under`, below); with `--confirmed`, the new ledger holds a Decision by user quoting the words and naming the live ledgers it sits beside | address live; another live ledger in the same directory or its `.claude/` without `--confirmed` (the refusal names them: a second ledger there is a fork the user confirms); `--confirmed` with no live ledger there; title fails the title rule; empty `--short`; `--carry` names no closed ledger (it takes an address, its newest close, or `L<id>`); `--under` refused as `under` refuses a parent (nothing is made) |
+| `under PATH [LEDGER[:G<n>]\|none] [--related LEDGER]... [--unrelated LEDGER]... [--dry-run]` | `under: L<id> ADDRESS [G<n> "TITLE"] [(closed)]` and `related: L<id> ADDRESS, ...` lines (`not under or related to any ledger` for none), then the status line; one event (`under`, `ledger_relations` rows) that undo takes back. The parent is made or changed (one row, updated in place); `none` deletes it; each `--unrelated` deletes this ledger's own link and each `--related` makes one, in that order. LEDGER is the address of a live ledger or `L<id>`; a related link is symmetric (read from either end) and kept by the ledger that set it | nothing given; a ledger or goal that does not exist (`ledger-unknown`, `goal-unknown`); the ledger itself (`ledger-self`); a closed ledger (`ledger-closed`); a parent that sits under this ledger (`ledger-loop`); a parent goal that is done (`goal-done`); `none` with no parent; a related link already there, from either end; `--unrelated` of a ledger not related, or of a link the other ledger set (the refusal gives the command to run there) |
 | `goal PATH --quote --title --short [--context] [--date] [--said-in WHERE] [--dry-run]` | the new Goal block (its id the next `G<n>`, a `Said in: WHERE` line before the quote with `--said-in`), status line; the quote's warning (below) | title; empty short; quote under 4 words (a go-ahead); `--done` or `--undone` without a `G<n>`; checks |
 | `goal PATH G<n> (--done EVIDENCE \| --undone) [--dry-run]` | the Goal block, status line | not `G<n>`; no such block; neither or both of `--done`, `--undone`; empty evidence; `--done` on a block done, `--undone` on one active; with `--quote`, `--title`, `--short`, `--context`, `--date` or `--said-in`; checks |
 | `check [--final] [--peek] [--fix-hints] [--json] PATH` | `ok  name` / `FAIL name -- detail` per rule, `  hint:` after a FAIL, status line (the beat, unless `--peek`); without `--peek`, the pieces' flags that moved recorded in `outcomes` (section 1); `--json` prints JSON v1 | exit 1 on any FAIL |
-| `show PATH [ID] [--json] [--all]` | PATH a live address or `L<id>`, live or closed; no ID: the whole ledger as Markdown, each noticed line ending with its `(Z<n>)`, the facts and noticed lines done or retired left out unless `--all` keeps them, each followed by `[done E<n>]` or `[retired E<n>: WHY]`, a closed one's followed by a blank line and `closed: TIME` or `abandoned: TIME` (ISO 8601, `closed_at`); an ID (`P`, `O`, `D`, `C`, `F`, `A`, `X`, `G`, `U`, `Z`): its fields as `key: value` lines, links as `answers: O3`, `rests-on: F2, C3` lines, a piece's returns as `return: CAUSE, from STATUS, TIME` lines and its dispatches announced as `assessment: TIME, MODEL, effort: E, axis: AXIS (LEVEL), risk: N/10, attended` lines (what the block left out left out, `risk: unrated` without N/10), its gates as `gate: NAME STATE (DETAIL), TIME` lines and its report as `report: STATUS, TIME` followed by its lines, each indented two spaces; or JSON v1; a fact done or retired is still asked for by its id (`until`, `done`, `retired`, `why` lines when it has them) | unknown id; `--all` with an ID or `--json` |
+| `show PATH [ID] [--json] [--all]` | PATH a live address or `L<id>`, live or closed; no ID: the whole ledger as Markdown, a block of `under:` and `related:` lines under its header line when it has a parent or related ledgers (the lines `under` prints), each noticed line ending with its `(Z<n>)`, the facts and noticed lines done or retired left out unless `--all` keeps them, each followed by `[done E<n>]` or `[retired E<n>: WHY]`, a closed one's followed by a blank line and `closed: TIME` or `abandoned: TIME` (ISO 8601, `closed_at`); an ID (`P`, `O`, `D`, `C`, `F`, `A`, `X`, `G`, `U`, `Z`): its fields as `key: value` lines, links as `answers: O3`, `rests-on: F2, C3` lines, a piece's returns as `return: CAUSE, from STATUS, TIME` lines and its dispatches announced as `assessment: TIME, MODEL, effort: E, axis: AXIS (LEVEL), risk: N/10, attended` lines (what the block left out left out, `risk: unrated` without N/10), its gates as `gate: NAME STATE (DETAIL), TIME` lines and its report as `report: STATUS, TIME` followed by its lines, each indented two spaces; or JSON v1; a fact done or retired is still asked for by its id (`until`, `done`, `retired`, `why` lines when it has them) | unknown id; `--all` with an ID or `--json` |
 | `status PATH [--json]` | the status line; JSON v1 | |
 | `brief PATH P<n>` | read-only, no beat, no event: one JSON object (pretty-printed, no `schema` key) holding what a brief for the piece is built from (`lib/ledger/piece_brief.rb`): `piece` `{id, title, what, done_when, route}` (`what` the detail, `route` as the piece line writes it, `kept: REASON` for a kept piece); `goals`, each Goal block not marked done, `{id, title, short, quote}`, the latest one alone when all are done; `constraints`, every one, `{id, quote, where}` (`where` nil when the line is not `"QUOTE" — WHERE`); `facts` `{id, text, pointer}`, those whose pointer names a path the piece's detail or plan names (the same path, or one under a directory the other names; paths found as `brief-constraints` finds them, `lib/ledger/text/paths.rb`) and those linked to it: a fact a decision that led to it rests on, one a question it builds or draws (`--by`) sees (`lib/ledger/piece_facts.rb`); `builds`, a list of `{question, decision, text}` for the questions it builds, `decision` and `text` the `X<n>` answering it and its body, both null while it is open; `answers`, the decisions by user with a `led_to` edge to it, `{id, date, text}` | not `P<n>`; no such piece; no live ledger |
 | `survey [DIR] [--peer NAME] [--json]` | read-only, for a session with no goal: each live ledger at DIR (the current directory by default) or under it: its address, its status line as `check --peek` prints it, its pending entries as `inbox` prints them; with `--peer`, the pieces of any live ledger whose `peer` is exactly NAME, one `ADDRESS  piece line` each; nothing found says so; no beat, no event; JSON v1 | |
@@ -1644,6 +1684,7 @@ per rule, its commands spelled for `bin/ledger`
 | side-goals | a goal with more than three live goals under it by the `parent` edge (`SIDE_GOALS`): `G1: 4 side goals: split one into its own root, or close`; never a failure, never compared | `checks/threads.rb`, `thread_flags_growth.rb` |
 | thread-untouched | a goal, piece or question untouched for 7 days or more (`STALE_MS`) with a live thread directly under it: `P13: untouched with 1 live threads under it: split one into its own root, or close`; never a failure, never compared | `checks/threads.rb`, `thread_flags_growth.rb` |
 | duplicate-goal | another live ledger at the same place whose goal has the same title or quote once case and punctuation are set aside: `G2: same goal as L7 (/work/x/LEDGER-two.md): keep one, close the other`, on both ledgers; needs the journal (`Derive.read`), so a Derive from a Snapshot alone has none; never a failure, never compared | `checks/threads.rb`, `thread_flags_twins.rb` |
+| parent-closed | a live ledger whose parent ledger (`ledger_relations`) is closed: `L3 ADDRESS G2 "TITLE" (closed): close this ledger or move it (under)`; a warning rule that announces its note and never fails a check, `--final` or a write; needs the journal (`Derive.read`) | `checks/parent_closed.rb` |
 | titles | pieces in flight and open questions: the title rule | `checks/pieces.rb`, `checks/open.rb` |
 | details | a detail not mostly ids | same |
 | codes | no code of one or two capitals and digits (W1, S4) standing alone whose letter is not a kind (P O D C F X N Z E L G U), unless an open question's `— see:` names an item whose words hold it; read in the latest Goal block's title, short and context (its id `G<n>` in the detail), pieces in flight (title, detail, problem, plan), open questions (title, detail, problem, risk, recommend), decisions (body, note), facts (text, pointer), constraints' where and noticed lines; not in the Goal quote, a constraint's quote, double quotes, `` `code` `` or a URL; the detail is `ID: CODE, …`; a write is refused only for a code it adds (section 2) | `checks/codes.rb`, tokens in `text/codes.rb` |
@@ -1699,7 +1740,7 @@ other reader through `--json`; the hooks read the `Snapshot` and the
 
 | Key | Content |
 |---|---|
-| ledger | `{id, address, place, name, project, url_id, updated_at, closed_at}` (`updated_at` is the last event's time) |
+| ledger | `{id, address, place, name, project, url_id, updated_at, closed_at, parent, related, children}` (`updated_at` is the last event's time; `parent` null or a link `{id, address, closed, goal, goal_title, goal_done}` to the ledger this one is a subproject of, `goal` the parent's goal it serves or null; `related` and `children` lists of links, the children's `goal` the goal of this ledger they serve; derived from `ledger_relations` at each read, so `closed` is the other ledger's now) |
 | goals | `[{id, stamp, date, revised, title, short, context, quote, done, done_evidence}]` (`id` is `G<n>`, `done` a boolean, `done_evidence` null while active) |
 | criteria | `[{id, mark, text, evidence, why, line}]` |
 | constraints | `[{id, text, quote, where, where_kind, line}]` (`where` is the line after `"QUOTE" — `; both null when the line has another shape) |
@@ -1736,7 +1777,8 @@ written titled `said in the conversation`, free text unchanged.
 **The index document.** `{schema, kind: "index", ledgers}`, one entry
 per ledger, live first, then by `updated_at`, newest first: `id`,
 `address`, `project`,   `title`, `short` (of the latest Goal),
-`created_at`, `updated_at`,   `closed_at`, `status` (the status line),
+`created_at`, `updated_at`,   `closed_at`, `parent`, `related`, `children`
+(as in the ledger header), `status` (the status line),
 `waiting` (the open questions   answerable now), `words` (the pieces
 awaiting a word) and `pending`   (the inbox entries not taken).
 

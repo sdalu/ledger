@@ -422,4 +422,5 @@ end
 
 require "ledger/checks/runner"
 require "ledger/derive_flags"
+require "ledger/derive_relations"
 require "ledger/derive_triggers"

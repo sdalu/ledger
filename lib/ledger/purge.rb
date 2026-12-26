@@ -30,7 +30,7 @@ module Ledger
         # rows that point at them.
         OWN = %i[links tree pictures noticed inbox_entries asks decisions facts
                  criteria constraints goals counters session_ledgers
-                 wakes outcomes].freeze
+                 wakes outcomes ledger_relations].freeze
 
         TABLES = [
             *CHILDREN.flat_map { |owner, kids| owned(owner, kids) },

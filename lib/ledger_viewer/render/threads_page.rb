@@ -55,6 +55,14 @@ module LedgerViewer
             # The states, as the legend says them, in the order drawn.
             STATE_WORDS = ThreadsTree::STATES.to_h { [it, it.to_s] }.freeze
 
+            # What a state says of an ask, the legend's tooltip: a live ask
+            # is the session's turn, a waiting one an answer unread.
+            STATE_HINTS = {
+                live: "in progress; an ask asked and not answered is the " \
+                      "session's turn",
+                waiting: "waits on you; an ask waits only as an answer unread"
+            }.freeze
+
             # `dir` holds threads.css, threads_layout.js and threads.js.
             def initialize(views, scope, page, dir)
                 @views = views
@@ -117,7 +125,7 @@ module LedgerViewer
             def locals(entry, tree, name, token, reading)
                 { lid: entry.id, name:, place: Clock.short(entry.path),
                   written: Written.html(reading.updated, reading.stale_since),
-                  token:, tabs: TABS, states: STATE_WORDS,
+                  token:, tabs: TABS, states: STATE_WORDS, hints: STATE_HINTS,
                   json: self.class.script_json(self.class.document(tree)) }
             end
 

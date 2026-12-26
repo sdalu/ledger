@@ -50,6 +50,8 @@ class PurgeCase < CommandCase
         populate(BETA)
         leftovers(@beta)
         populate(GAMMA)
+        db[:ledger_relations].insert(ledger_id: @beta, kind: "related",
+                                     other_id: @gamma)
         @beta_counts = counts(@beta)
         @gamma_counts = counts(@gamma)
     end

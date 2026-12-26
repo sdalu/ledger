@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "ledger/commands/show_relations"
 require "ledger/render/json"
 require "ledger/tree"
 require "ledger/triggers"
@@ -20,7 +21,11 @@ module Ledger
                 def markdown(snapshot) = super + flagged_text(snapshot)
             end
 
-            def self.included(base) = base.prepend(Flagged)
+            # The Markdown also heads with the ledger's relations
+            # (ShowRelations).
+            def self.included(base)
+                base.prepend(Flagged, ShowRelations::Headed)
+            end
 
             # The time each state of a trigger is told with.
             TIMES = { "armed" => :armed_at, "fired" => :fired_at,

@@ -185,7 +185,7 @@
     </section>`).join('')}</div>`;
 
   /* E. answers: every ask, settled first then oldest first (the server's order), the chosen one read in full; opening never marks it read */
-  const TONE = {asked: 'waiting', answered: 'waiting', read: 'done', 'acted-on': 'done', superseded: 'dropped'};
+  const TONE = {asked: 'live', answered: 'waiting', read: 'done', 'acted-on': 'done', superseded: 'dropped'};
   const askChip = a => `<span class="thr-chip is-${TONE[a.state]}">${a.state.replace('-', ' ')}</span>${a.unread ? ' <span class="thr-badge">unread</span>' : ''}${a.settled ? ' <span class="thr-chip is-done">settled</span>' : ''}`;
   const chosenAsk = () => askById[sel] || (model.asks || []).find(a => a.thread === sel) || null;
   const answerRow = (a, cur) => `<li${cur ? ' class="is-cur"' : ''}><button type="button" class="thr-pick" data-go="answers" data-id="${a.id}"${cur ? ' aria-current="true"' : ''}><span>${askChip(a)}</span><span class="thr-aq">${esc(a.title)}</span><span class="thr-nx">${a.id} · asked ${fmt(a.asked)}</span></button><span class="thr-nx">in thread <a href="#focus/${a.thread}" data-go="focus" data-id="${a.thread}">${esc(a.thread_title)}</a></span></li>`;

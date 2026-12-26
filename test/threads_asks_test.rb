@@ -35,8 +35,31 @@ class ThreadsAsksTest < ViewerTest
                       .transform_values { it["state"] }
 
         assert_equal({ "U1" => "waiting", "U2" => "done", "U3" => "waiting",
-                       "U4" => "waiting", "U5" => "dropped",
-                       "U6" => "waiting", "U7" => "waiting" }, states)
+                       "U4" => "live", "U5" => "dropped",
+                       "U6" => "waiting", "U7" => "live" }, states)
+    end
+
+    def test_an_ask_asked_and_not_answered_is_the_sessions_turn
+        found = nodes
+
+        assert_equal "the session's turn", found["U4"]["reason"]
+        assert_equal "answer unread", found["U1"]["reason"]
+    end
+
+    def test_only_an_answer_unread_counts_among_the_waiting_ones
+        waiting = nodes.values.select do |node|
+            node["kind"] == "ask" && node["state"] == "waiting"
+        end
+
+        assert_equal %w[U1 U3 U6], waiting.map { it["id"] }.sort
+    end
+
+    def test_the_legend_says_what_live_and_waiting_mean_for_an_ask
+        html = page
+
+        assert_includes html, "an ask asked and not answered is the " \
+                              "session&#x27;s turn"
+        assert_includes html, "an ask waits only as an answer unread"
     end
 
     def test_only_an_answer_filed_and_not_read_is_unread

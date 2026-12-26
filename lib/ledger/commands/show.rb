@@ -5,6 +5,7 @@ require "json"
 require "ledger/abandon"
 require "ledger/commands/show_history"
 require "ledger/commands/show_tree"
+require "ledger/commands/show_relations"
 
 module Ledger
     module Commands
@@ -13,7 +14,9 @@ module Ledger
         # ledger's address or `L<id>`, live or closed; a closed one's
         # Markdown ends with the line saying how it closed (Abandon.line).
         # A fact or noticed line that is done or retired is left out of
-        # both; `--all` keeps it in the Markdown, marked.
+        # both; `--all` keeps it in the Markdown, marked. A ledger under
+        # another, or related to others, names them in a block under the
+        # header (`under:`, `related:`).
         class Show < CLI::Command
             include ShowHistory
             include ShowTree

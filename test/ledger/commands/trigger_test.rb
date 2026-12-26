@@ -7,8 +7,8 @@ require_relative "tree_case"
 # arming is an outcome row.
 class TriggerTest < TreeCase
     PARKED = ["--status", "deferred", "--until", "a trigger"].freeze
-    LIST = "one of: state P<n>|O<n> STATE, peer SESSION, session PLACE, " \
-           "commit, date YYYY-MM-DD"
+    LIST = "one of: state [LEDGER:]P<n>|O<n> STATE, ledger LEDGER closed, " \
+           "peer SESSION, session PLACE, commit, date YYYY-MM-DD"
 
     def setup
         super

@@ -238,14 +238,43 @@ was no ask); a piece out,
 back, verified, kept, dropped or obsolete; a noticed line already out of
 the live list.
 
+A ledger sits among the others (migration 035, `ledger_relations`,
+docs/journal.md, section 1): it may be a subproject of one live ledger,
+or of one of that ledger's goals, and related to others. A second ledger
+for the user's work is either unrelated to the first or a subproject of
+it, and the session asks which. `new PATH ... --under LEDGER[:G<n>]` makes
+the new ledger a subproject at once; `under PATH [LEDGER[:G<n>]|none]
+[--related LEDGER]... [--unrelated LEDGER]...` sets, changes or clears a
+live ledger's parent (`none` clears it) and makes or removes its related
+links, in one event that `undo` takes back. LEDGER is the address of a
+live ledger or `L<id>` (a ledger of the journal, live or closed, as
+`show` takes); the goal is a Goal block of the parent, `G<n>`. A ledger
+has one parent; a related link is symmetric, set once from either end and
+removed from the end that set it (the refusal names the command to run
+there). Refused: a ledger under or related to itself, a loop (the parent
+sits under this ledger already), a closed ledger, a parent goal that is
+done or not there, a ledger that does not exist, `none` for a ledger with no
+parent, and `under` with nothing to do. `show PATH` names them under its
+header (`under: L3 ADDRESS G2 "Title"`, `related: L4 ADDRESS, ...`); the
+JSON ledger header and each entry of the index carry `parent` (a link or
+null), `related` and `children` (lists of links `{id, address, closed,
+goal, goal_title, goal_done}`); `check` says `parent-closed` (a warning,
+never a failure) for a live ledger whose parent has closed since. Purging
+a ledger removes the links that point at it.
+
 A parked piece carries the trigger that says when to take it up
 (`--trigger SPEC`, on the same commands; a piece only, others are
 refused; an empty value clears it; docs/journal.md, section 1, The
 trigger). One of: `state P<n> STATE` (that piece reaches the status, `O<n>
-answered` for a question), `peer SESSION` (that session writes in this
+answered` for a question; `state LEDGER:P<n> STATE` a piece or question of
+another ledger, LEDGER its address or `L<id>`), `ledger LEDGER closed`
+(that other ledger closes, by address or `L<id>`; a ledger other than this
+one), `peer SESSION` (that session writes in this
 ledger), `session PLACE` (a session other than the one that armed it is
 seen in that directory or under it), `commit` (a commit is recorded on any
 piece) and `date YYYY-MM-DD` (that day, local midnight, a day to come).
+A ledger that does not exist, or a closed one, is refused, and the trigger
+is kept with the ledger as `L<id>`, so that it does not follow an address.
 Anything else is refused with that list; a wording of the user's own word
 (`when you say push`) is refused too, since that thread is not parked but
 waiting on you, which `piece --awaits WORD` says; a state the watched item
@@ -1085,9 +1114,10 @@ parked, a dashed edge: a piece is *dropped* (dropped, obsolete),
 *waiting* when it awaits a word, *done* with evidence, else *live*; an
 open question is *waiting*, an answered one *done*; a goal is *live*
 until marked done; a noticed line is *unopened*; an ask (`U<n>`) hangs
-under the item it sits under, else under the first goal, *waiting* while
-it is asked or answered, *done* once read or acted on, *dropped* when
-another replaced it. Its next step is the one the ledger holds
+under the item it sits under, else under the first goal, *live* while it
+is asked and not answered (the session's turn), *waiting* once answered
+and not read (the only ask state that waits on you), *done* once read or
+acted on, *dropped* when another replaced it. Its next step is the one the ledger holds
 (`--next`), else a piece's doing line, else its plan, and its return
 point the one it holds (`--return`); a parked piece's trigger is a badge in
 words, armed or fired. Keys 1 to 5 (and the tabs) switch

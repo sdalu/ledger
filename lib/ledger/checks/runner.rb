@@ -10,6 +10,7 @@ require "ledger/checks/links"
 require "ledger/checks/loops"
 require "ledger/checks/open"
 require "ledger/checks/option_pictures"
+require "ledger/checks/parent_closed"
 require "ledger/checks/pieces"
 require "ledger/checks/prepares_waits"
 require "ledger/checks/sides"
@@ -89,6 +90,7 @@ module Ledger
             warning("pictures-fresh", Fresh),
             warning("pictures-options", OptionPictures),
             *ThreadFlags::RULES.map { warning(it, Threads.new(it)) },
+            warning(ParentClosed::RULE, ParentClosed.new),
             rule("titles", ->(d) { Pieces.titles(d) + Open.titles(d) }),
             rule("details", ->(d) { Pieces.details(d) + Open.details(d) }),
             rule("codes", Codes.method(:problems)),

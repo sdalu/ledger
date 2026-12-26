@@ -8,6 +8,7 @@ require "ledger/series"
 require "ledger/derive"
 require "ledger/render/json_builds"
 require "ledger/render/json_gates"
+require "ledger/render/json_relations"
 require "ledger/render/json_route"
 require "ledger/render/json_risks"
 require "ledger/render/json_tree"
@@ -98,7 +99,8 @@ module Ledger
                   **row.slice(:place, :name, :project),
                   url_id: Digest::SHA1.hexdigest(address.to_s)[0, 10],
                   updated_at: self.class.time(@context.updated_at),
-                  closed_at: self.class.time(row[:closed_at]) }
+                  closed_at: self.class.time(row[:closed_at]),
+                  **Json.relations(@derive.relations) }
             end
 
             def goals
@@ -331,9 +333,11 @@ module Ledger
                 end
 
                 def derived(derive)
-                    { status: Derive::StatusLine.new(derive).to_s,
-                      waiting: waiting(derive), words: words(derive),
-                      pending: pending(derive) }
+                    status = Derive::StatusLine.new(derive).to_s
+                    Json.relations(derive.relations).merge(
+                        status:, waiting: waiting(derive),
+                        words: words(derive), pending: pending(derive)
+                    )
                 end
 
                 def waiting(derive)

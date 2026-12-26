@@ -18,7 +18,9 @@ module Ledger
     #     Triggers.read(db, snapshot)["P7"].state    # => :fired
     #
     # The kinds: `state P<n>|O<n> STATE` (that piece or question reaches
-    # the state), `peer SESSION` (that session writes in the ledger),
+    # the state; `state LEDGER:P<n> STATE` one of another ledger, LEDGER
+    # its address or `L<id>`), `ledger LEDGER closed` (that other ledger
+    # closes), `peer SESSION` (that session writes in the ledger),
     # `session PLACE` (a session is seen in that place), `commit` (a
     # commit is recorded on a piece) and `date YYYY-MM-DD`. The user's own
     # word ("when you say push") is no trigger: the thread waits on the
@@ -28,20 +30,24 @@ module Ledger
         PIECE_STATES = %w[planned out back blocked verified kept deferred
                           dropped obsolete].freeze
         QUESTION_STATES = %w[answered].freeze
-        LIST = "state P<n>|O<n> STATE, peer SESSION, session PLACE, " \
-               "commit, date YYYY-MM-DD"
+        LIST = "state [LEDGER:]P<n>|O<n> STATE, ledger LEDGER closed, " \
+               "peer SESSION, session PLACE, commit, date YYYY-MM-DD"
         # Wordings of the user's own word, which is not a trigger.
         WORD = /\b(say|says|said|tell|tells|told|ok|okay|approve[sd]?|
                   approval|go[ -]ahead|green[ -]light|your\sword|my\sword|
                   confirm\w*|agree\w*)\b/ix
-        REF = /\A(?<ref>[PO][1-9]\d*) (?<state>[a-z]+)\z/
+        # Another ledger: `L<id>` or the address of its file.
+        OTHER = %r{L[1-9]\d*|/\S*LEDGER(?:-[^/\s:]+)?\.md}
+        REF = /\A(?<ref>(?:#{OTHER}:)?[PO][1-9]\d*) (?<state>[a-z]+)\z/
+        LEDGER = /\A(?<ledger>#{OTHER}) closed\z/
         PEER = /\A[\w.:-]+\z/
         PLACE = %r{\A/\S.*\z}
         DAY = /\A\d{4}-\d{2}-\d{2}\z/
 
         # The kinds, each with the method that reads what follows it.
-        KINDS = { "state" => :state, "peer" => :peer, "session" => :place,
-                  "commit" => :commit, "date" => :date }.freeze
+        KINDS = { "state" => :state, "ledger" => :ledger, "peer" => :peer,
+                  "session" => :place, "commit" => :commit,
+                  "date" => :date }.freeze
 
         # One trigger: its KIND and the ARGS that follow it.
         Spec = Data.define(:kind, :args) do
@@ -80,10 +86,17 @@ module Ledger
 
         def state(rest)
             match = REF.match(rest) or return
-            known = (PIECE_STATES if match[:ref].start_with?("P")) ||
+            known = (PIECE_STATES if match[:ref].split(":").last
+                                                .start_with?("P")) ||
                     QUESTION_STATES
             Spec.new("state", [match[:ref], match[:state]]) if
                 known.include?(match[:state])
+        end
+
+        def ledger(rest)
+            match = LEDGER.match(rest) or return
+
+            Spec.new("ledger", [match[:ledger], "closed"])
         end
 
         def commit(rest) = (Spec.new("commit", []) if rest.empty?)

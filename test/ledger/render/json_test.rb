@@ -147,7 +147,7 @@ class JsonTest < JsonCase
         ledger: { id: 1, address: "/work/alpha/LEDGER.md",
                   place: "/work/alpha", name: "", project: "alpha",
                   url_id: "e1cd342a1d", updated_at: "2023-11-14T23:13:20+01:00",
-                  closed_at: nil },
+                  closed_at: nil, parent: nil, related: [], children: [] },
         goals: [{ id: "G1", stamp: "2026-11-19, verbatim",
                   date: "2026-11-19", revised: false, title: nil, short: nil,
                   context: nil, quote: "the user's words", said_in: nil,
@@ -215,7 +215,8 @@ class JsonTest < JsonCase
                        place: "/work/alpha", name: "", project: "alpha",
                        url_id: "e1cd342a1d",
                        updated_at: "2023-11-14T23:15:20+01:00",
-                       closed_at: nil }, document[:ledger])
+                       closed_at: nil, parent: nil, related: [],
+                       children: [] }, document[:ledger])
     end
 end
 

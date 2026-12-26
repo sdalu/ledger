@@ -10,7 +10,7 @@
 <p class="thr-selbar" data-selbar aria-live="polite"></p>
 <div class="thr-flags" data-flags hidden></div>
 <ul class="thr-legend" aria-label="States">
-<% states.each do |state, word| %><li><span class="thr-chip is-<%= state %>"><%= word %></span></li>
+<% states.each do |state, word| %><li<% if hints.key?(state) %> title="<%= hints[state] %>"<% end %>><span class="thr-chip is-<%= state %>"><%= word %></span></li>
 <% end %><li><span class="thr-pin">&#x25C9; you are here</span></li>
 </ul>
 </header>

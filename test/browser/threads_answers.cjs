@@ -141,8 +141,15 @@ const page = url + '/threads';
     t(`the map draws the unread count on a thread's box ${where}`, await p.locator('.thr-map .thr-ubadge').count() >= 3);
     await p.goto(page + '#board/U1');
     await settle();
-    const waiting = await p.evaluate(() => [...document.querySelectorAll('.thr-bcol')].filter(c => /^waiting/.test(c.getAttribute('aria-label'))).flatMap(c => [...c.querySelectorAll('.thr-code')].map(e => e.dataset.id)));
-    t(`the board holds the asks by state ${where}`, ['U1', 'U3', 'U4', 'U6', 'U7'].every(id => waiting.includes(id)) && !waiting.includes('U2'), waiting.join());
+    const column = state => p.evaluate(s => [...document.querySelectorAll('.thr-bcol')].filter(c => new RegExp('^' + s).test(c.getAttribute('aria-label'))).flatMap(c => [...c.querySelectorAll('.thr-code')].map(e => e.dataset.id)), state);
+    for (const state of ['waiting', 'live']) {
+      const more = p.locator(`.thr-more[data-more="${state}"]`);
+      if (await more.count() && /more/.test(await more.textContent())) { await more.click(); await settle(); }
+    }
+    const waiting = await column('waiting');
+    const live = await column('live');
+    t(`the board holds only the answers unread under waiting ${where}`, ['U1', 'U3', 'U6'].every(id => waiting.includes(id)) && !['U2', 'U4', 'U7'].some(id => waiting.includes(id)), waiting.join());
+    t(`the board holds an ask not yet answered under live, the session's turn ${where}`, ['U4', 'U7'].every(id => live.includes(id)) && !live.includes('U1'), live.join());
     await p.goto(page + '#focus/P2');
     await settle();
     const card = await p.locator('.thr-view[data-view="focus"] .thr-ask').allTextContents();

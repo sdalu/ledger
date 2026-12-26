@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "ledger/commands/goal"
+require "ledger/relations_write"
 
 module Ledger
     module Commands
@@ -8,7 +9,9 @@ module Ledger
         # CLOSED]`: a live ledger at an address, its first Goal block, the
         # placeholder criterion D1 and the carried noticed lines. A goal
         # not in a message of the user's is warned of unless --said-in
-        # says where it was said (Heard).
+        # says where it was said (Heard). `--under LEDGER[:G<n>]` makes it
+        # a subproject of a live ledger (RelationsWrite), the first thing
+        # its first event writes.
         class New < CLI::Command
             include Heard
 
@@ -27,6 +30,9 @@ module Ledger
                 carry: ["--carry CLOSED",
                         "a closed ledger (address or L<id>) whose " \
                         "noticed lines carry over"],
+                under: ["--under LEDGER[:G<n>]",
+                        "a live ledger (address or L<id>), and optionally " \
+                        "one of its goals, this one is a subproject of"],
                 confirmed: ["--confirmed WORDS",
                             "the user's words allowing a second live " \
                             "ledger in this place"],
@@ -67,9 +73,17 @@ module Ledger
                     Write.run(journal, address, "new", @words,
                               checks: Checks) do |change|
                         seed(change, row, carried)
+                        under(change)
                         beside.record(change, row[:date])
                     end
                 end
+            end
+
+            # The parent --under names, the new ledger's own relation.
+            def under(change)
+                return unless @opts[:under]
+
+                RelationsWrite.new(change).parent(@opts[:under])
             end
 
             def seed(change, row, carried)

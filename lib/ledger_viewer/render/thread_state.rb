@@ -14,9 +14,11 @@ module LedgerViewer
             LIVE_WHY = { "out" => "out with a session",
                          "back" => "sent back to the plan" }.freeze
 
-            # An ask's state as a thread's, with the words that say it.
-            ASK_STATES = { "asked" => [:waiting, "asked, not answered yet"],
-                           "answered" => [:waiting, "answered, not read"],
+            # An ask's state as a thread's, with the words that say it:
+            # asked and not answered is the session's turn, so live; only
+            # an answer filed and not read is owed by the user, so waiting.
+            ASK_STATES = { "asked" => [:live, "the session's turn"],
+                           "answered" => [:waiting, "answer unread"],
                            "read" => [:done, "read"],
                            "acted-on" => [:done, "acted on"] }.freeze
 
@@ -39,8 +41,9 @@ module LedgerViewer
                 settled(piece, status)
             end
 
-            # [state, why] of an ask of the document: it waits while it is
-            # asked or answered and not read, is done once read or acted
+            # [state, why] of an ask of the document: live while it is
+            # asked and not answered (the session's turn), waiting once
+            # answered and not read (the user's), done once read or acted
             # on, dropped when another replaced it.
             def of_ask(ask)
                 return [:dropped, "superseded by #{ask["superseded_by"]}"] if

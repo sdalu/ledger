@@ -11,7 +11,7 @@ module Ledger
         COLUMN = 30
 
         SECTIONS = {
-            "A ledger" => %w[new goal close],
+            "A ledger" => %w[new goal under close],
             "Reading" => %w[check show status survey match stats
                             threads-report brief],
             "Items" => %w[fact constraint decide noticed criterion

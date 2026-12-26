@@ -29,14 +29,14 @@ module Ledger
                    choice renumber undo restore inbox take mockup survey match
                    stats threads-report waker purge vacuum githook gate-stamp
                    brief prune-pictures user-ask code-false-positive merge
-                   not-a-thread viewer-status].freeze
+                   not-a-thread viewer-status under].freeze
         # The words that write to the journal: their refusals are the
         # practice's, recorded in outcomes (RefusalOutcomes).
         WRITERS = %w[new goal fact constraint decide noticed criterion
                      edit retire piece ask answer word choice renumber undo
                      restore
                      take mockup close purge vacuum waker
-                     prune-pictures user-ask merge not-a-thread].freeze
+                     prune-pictures user-ask merge not-a-thread under].freeze
         # Words of other pieces of the build: refused as not built yet.
         NOT_BUILT = [].freeze
 
@@ -357,6 +357,7 @@ require "ledger/commands/threads_report"
 require "ledger/commands/code_false_positive"
 require "ledger/commands/merge"
 require "ledger/commands/not_a_thread"
+require "ledger/commands/under"
 require "ledger/commands/waker"
 require "ledger/commands/purge"
 require "ledger/commands/prune_pictures"
