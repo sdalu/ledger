@@ -26,7 +26,7 @@ class TiesTest < ViewerTest
     def ties(anchor) = card(anchor)[%r{<p class="ties">.*?</p>}m].to_s
 
     # The part of a line labelled LABEL, linking to ID.
-    def part(label, id) = %r{#{label}</span> <a [^>]*href="#piece-#{id}"}
+    def part(label, id) = %r{#{label}</span> <a [^>]*href="#outline/#{id}"}
 
     def test_a_piece_names_the_pieces_it_waits_for_and_those_waiting_on_it
         waits = ties("piece-P2")
@@ -39,7 +39,7 @@ class TiesTest < ViewerTest
 
     def test_a_chip_carries_the_title_of_its_piece_on_hover
         line = ties("piece-P2")
-        assert_match(/href="#piece-P1"[^>]*aria-describedby/, line)
+        assert_match(%r{href="#outline/P1"[^>]*aria-describedby}, line)
         assert_includes line, ">write the lexer · planned</span>"
     end
 
@@ -48,12 +48,8 @@ class TiesTest < ViewerTest
         assert_match part("obsoletes", "P3"), ties("piece-P4")
     end
 
-    def test_an_obsolete_row_carries_its_successor_beside_its_status
-        head = card("piece-P3")[
-            %r{\A.*?</span>(?:</div>)?(?=<div class="meta"|<p)}m
-        ]
-        assert_match(/dropped.*class="succ".*href="#piece-P4"/m, head)
-        assert_includes head, %(<span class="why-line">obsolete</span>)
+    def test_an_obsolete_piece_names_its_successor_in_its_ties
+        assert_match part("obsoleted by", "P4"), ties("piece-P3")
     end
 
     def test_an_unsettled_wait_says_its_status_and_the_piece_is_not_ready
@@ -69,7 +65,7 @@ class TiesTest < ViewerTest
                "--after", "P5")
         line = ties("piece-P6")
         assert_includes line, '<span class="tie-ready">ready —</span>'
-        assert_match(/class="id-link is-done" href="#piece-P5"/, line)
+        assert_match(%r{class="id-link is-done" href="#outline/P5"}, line)
         assert_includes line, "· settled</span>"
     end
 

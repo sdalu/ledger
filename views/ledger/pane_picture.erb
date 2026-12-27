@@ -1,0 +1,11 @@
+<%# A picture asked of the session on an item that has none, inside the Pictures fold. %>
+<div class="thr-picask"><% lines.each do |line| %><p class="thr-sent"><%= line %></p>
+<% end %><% if open %><form class="thr-form" method="post" action="/l/<%= lid %>/say" data-form="picture" data-ref="<%= id %>" data-required="text">
+<input type="hidden" name="token" value="<%= token %>"><input type="hidden" name="ref" value="<%= id %>">
+<fieldset class="thr-kinds"><legend>Request a picture: which kind</legend><% kinds.each_with_index do |(value, label), at| %><label class="thr-kind"><input type="radio" name="picture" value="<%= value %>"<% if at.zero? %> checked<% end %>> <%= label %></label>
+<% end %></fieldset>
+<label for="f-<%= id %>-picture-text">What should it show?</label>
+<textarea id="f-<%= id %>-picture-text" name="text" rows="2" maxlength="4000"></textarea>
+<p class="thr-btns"><button type="submit" class="thr-btn">Request picture</button></p>
+<p class="thr-fmsg" role="alert" hidden></p>
+</form><% end %></div>

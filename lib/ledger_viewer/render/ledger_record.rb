@@ -34,7 +34,7 @@ module LedgerViewer
                 reading = kit.reading
                 kit.scope.partial(
                     "ledger/record_controls",
-                    lid: entry.id, switch: waker(kit, entry, token).first,
+                    switch: waker(kit, entry, token).first,
                     note: note(kit), close: kit.word.close(reading),
                     abandon: kit.word.abandon(reading),
                     order: Order.new(kit).html

@@ -1,4 +1,4 @@
-// browser_session.cjs -- stands in for playwright-core under viewer.cjs
+// browser_session.cjs -- stands in for playwright-core under the browser checks
 // (PLAYWRIGHT_CORE points here): the real library, but every page a
 // browser opens carries the signed-in session cookie, which the shared
 // test has no way to carry. Set by test/browser_run.rb:

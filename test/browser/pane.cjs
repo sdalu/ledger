@@ -8,7 +8,7 @@
 const pw = require(process.env.PLAYWRIGHT_CORE);
 const crypto = require('crypto');
 const [base, ledger, which] = process.argv.slice(2);
-const page = '/l/' + crypto.createHash('sha1').update(ledger).digest('hex').slice(0, 10) + '/cards';
+const page = '/l/' + crypto.createHash('sha1').update(ledger).digest('hex').slice(0, 10);
 
 (async () => {
   let fails = 0;
@@ -23,8 +23,8 @@ const page = '/l/' + crypto.createHash('sha1').update(ledger).digest('hex').slic
   const errors = [];
   p.on('pageerror', e => errors.push(String(e)));
   const open = async () => {
-    await p.goto(base + page);
-    await p.locator('#q-O1 figure.mock-tile > button.a-expand[data-kind="page"]').click();
+    await p.goto(base + page + '#outline/O1');
+    await p.locator('[data-pane-body] figure.mock-tile > button.a-expand[data-kind="page"]').click();
     await p.locator('aside.mock-pane').waitFor();
   };
   // the pane's width as a share of the window, the page's padding beside it

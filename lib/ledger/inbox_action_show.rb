@@ -21,7 +21,7 @@ module Ledger
                  "not-a-thread" => :drop, "open-here" => :open_here,
                  "done-and-back" => :done, "supersede" => :supersede,
                  "open" => :open_line, "keep" => :keep,
-                 "acted-on" => :acted }.freeze
+                 "acted-on" => :acted, "revoke" => :revoke }.freeze
 
         module_function
 
@@ -101,6 +101,8 @@ module Ledger
         def keep(entry, take)
             "edit PATH #{entry["item"]} --keep #{quote(entry["text"])} #{take}"
         end
+
+        def revoke(_entry, take) = "allow PATH --revoke #{take}"
 
         def acted(entry, take)
             "user-ask PATH #{entry["item"]} --acted #{take}"

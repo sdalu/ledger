@@ -10,6 +10,7 @@ require "ledger/raid"
 require "ledger/ready"
 require "ledger/row_index"
 require "ledger/snapshot"
+require "ledger/status_viewer"
 require "ledger/text/awaits"
 
 module Ledger
@@ -284,6 +285,8 @@ module Ledger
         # stale. The beat's `unchanged ×N` is the check command's to
         # append (StatusLine.beat).
         class StatusLine
+            include StatusViewer
+
             # -> [count, line] for a check that beats: the count goes back
             # to 0 when the line moved since BEAT_LINE.
             def self.beat(line, beat_line, beat_count)
@@ -402,13 +405,6 @@ module Ledger
                     next if @derive.awaits(piece).empty?
                     "#{@derive.ref(piece)} (#{@derive.awaits_label(piece)})"
                 end
-            end
-
-            # Every entry has an N<n>, a malformed one too, so each
-            # pending one is named.
-            def viewer
-                ids = @derive.pending_entries.map { "N#{it[:n]}" }
-                [clause("from the viewer", ids)].compact
             end
 
             def done?

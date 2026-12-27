@@ -7,6 +7,7 @@ require "ledger"
 require "ledger/cli"
 require "ledger/commit_word"
 require "ledger/hooks/edit_record"
+require "ledger/hooks/grant_record"
 require "ledger/hooks/head_record"
 require "ledger/hooks/ledgers"
 require "ledger/hooks/tool_input"
@@ -23,7 +24,12 @@ module Ledger
         # yet, else to the one piece awaiting commit; when no one piece
         # is meant, the session is told the commits to file. A commit
         # some piece already holds is left out, and the hook is silent
-        # when all of them are held. Nothing is denied, and the hook is
+        # when all of them are held. A `git commit` that landed on a piece
+        # awaiting commit under a standing grant (Grant) is filed as a use
+        # of it (GrantFiling), and the push or merge the word-gate let
+        # through under one is filed once it went through (GrantRecord);
+        # a use it cannot file is told on stderr. Nothing is denied, and
+        # the hook is
         # silent when HEAD did not move or no live ledger is there.
         module CommitRecord
             GIT = /\bgit\b/
@@ -39,8 +45,10 @@ module Ledger
                                           EditRecord::BARE.match?(id) &&
                                           GIT.match?(command)
 
+                failed = GrantRecord.settle(id, command)
                 moved = HeadRecord.moved(id, payload["cwd"].to_s)
-                moved.empty? ? Answer.pass : file(payload, id, moved)
+                answer = moved.empty? ? Answer.pass : file(payload, id, moved)
+                GrantRecord.report(answer, failed)
             end
 
             # The answer for the COMMITS landed: attached to the piece
@@ -53,7 +61,7 @@ module Ledger
                 landing = meant(found, id)
                 return say(unplaced(found.first, commits)) unless landing
 
-                attach(landing, commits)
+                attach(landing, commits, payload)
             end
 
             # The COMMITS no piece of FOUND holds: one filed already, by
@@ -81,14 +89,15 @@ module Ledger
                     "#{commits.join(",")}`"
             end
 
-            def attach(landing, commits)
+            def attach(landing, commits, payload)
                 piece = "P#{landing.piece[:n]}"
                 argv = ["piece", landing.ledger.address, piece, "--commits",
                         commits.join(",")]
                 code = CLI.run(argv, out: StringIO.new, err: StringIO.new)
                 return say(unplaced(landing.ledger, commits)) unless code.zero?
 
-                say("commits #{commits.join(", ")} recorded on #{piece}")
+                say("commits #{commits.join(", ")} recorded on #{piece}" \
+                    "#{GrantRecord.committed(landing, commits, payload)}")
             end
 
             # The one piece a commit word of this session was filed on

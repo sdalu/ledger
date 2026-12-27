@@ -4,13 +4,9 @@ require_relative "reading"
 
 module LedgerViewer
     module Render
-        # What a receipt ends with: a link to the first card still
-        # waiting on the user, or the line saying none does.
+        # Where a send goes on to: the first card still waiting on the
+        # user after the one acted on.
         class NextWaiting
-            NONE = '<p class="next-waiting is-none" role="status" ' \
-                   'tabindex="-1">Nothing left waiting on you in this ' \
-                   "ledger</p>"
-
             # [[anchor, title]]: the cards still waiting on the user, in
             # the page's order, the oldest wait first.
             def self.cards(reading)
@@ -18,11 +14,6 @@ module LedgerViewer
                     kind = WaitingOrder.question?(item) ? "q" : "p"
                     ["#{kind}-#{item["id"]}", item["title"]]
                 end
-            end
-
-            def initialize(scope, reading)
-                @scope = scope
-                @reading = reading
             end
 
             # The first card still waiting after the answered card, the
@@ -59,15 +50,6 @@ module LedgerViewer
                 return ["", 0] unless at
 
                 [reading.word_since(reading.owed[at]), at]
-            end
-
-            # The link after the card at ANCHOR was answered.
-            def html(anchor)
-                first = self.class.after(@reading, anchor)
-                return NONE unless first
-
-                @scope.partial("ledger/next_waiting", anchor: first[0],
-                                                      title: first[1])
             end
         end
     end

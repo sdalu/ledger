@@ -49,18 +49,24 @@ const [base, which] = process.argv.slice(2);
   // iframe is lazy: it is scrolled into view before anything is awaited.
   errors.length = 0;
   await p.setViewportSize({width: 1300, height: 900});
+  // the pane draws the tile open, so its frame may fetch before any wait
+  // starts: collect the responses from before the navigation
+  const seen = {};
+  const keep = r => { for (const name of ['index.html', 'logo.svg']) if (r.url().endsWith('/deck/' + name)) seen[name] = r; };
+  p.on('response', keep);
   // the ledger that holds the directory mockup, whatever order the index lists the ledgers in
   const deck = p.locator('iframe[src$="/deck/index.html"]');
   for (const page of pages) {
-    await p.goto(base + page + '/cards');
+    await p.goto(base + page + '#outline/O3');
+    await p.waitForTimeout(800);
     if (await deck.count() === 1) break;
   }
   t('a directory mockup is drawn in a tile', await deck.count() === 1);
   if (await deck.count() === 1) {
-    const waitFor = (name) => p.waitForResponse(r => r.url().endsWith('/deck/' + name), {timeout: 10000})
-      .catch(() => null);
-    const page = waitFor('index.html');
-    const image = waitFor('logo.svg');
+    const waitFor = async (name) => {
+      for (let i = 0; i < 100 && !seen[name]; i++) await p.waitForTimeout(100);
+      return seen[name] || null;
+    };
     // O3 is answered: its mockups sit in the closed "Change your answer"
     // fold, whose content is not rendered, so open the folds around it
     await deck.evaluate(el => {
@@ -68,7 +74,8 @@ const [base, which] = process.argv.slice(2);
     });
     await deck.scrollIntoViewIfNeeded();
     const frame = await (await deck.elementHandle()).contentFrame();
-    const [html, svg] = await Promise.all([page, image]);
+    const [html, svg] = await Promise.all([waitFor('index.html'), waitFor('logo.svg')]);
+    p.off('response', keep);
     const box = await deck.boundingBox();
     t('the tile\'s frame loads the directory\'s index.html', html?.status() === 200 && html.frame() === frame, String(html?.status()));
     t('the tile\'s frame loads the directory\'s image', svg?.status() === 200 && svg.frame() === frame, String(svg?.status()));

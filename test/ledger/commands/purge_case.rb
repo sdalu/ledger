@@ -17,6 +17,7 @@ class PurgeCase < CommandCase
                 "--no-picture", "w"].freeze
     # Child rows written straight; a symbol names the id of that owner.
     LEFTOVERS = {
+        grants: { ledger_id: :ledger, actions: "commit", event_id: :event },
         piece_awaits: { piece_id: :piece, position: 1, word: "start" },
         piece_criteria: { piece_id: :piece, position: 1, text: "c",
                           mark: " " },

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # fixture_rewind.rb -- the browser checks' way back from a send, run by
-# test/browser/viewer.cjs as
+# the shared browser checks as
 #     bundle exec ruby test/support/fixture_rewind.rb mark ADDRESS
 #     bundle exec ruby test/support/fixture_rewind.rb rewind ADDRESS E<n>
 #     bundle exec ruby test/support/fixture_rewind.rb since ADDRESS E<n>

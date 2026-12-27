@@ -13,7 +13,7 @@ module LedgerViewer
         def self.registered(app)
             app.helpers SendHelpers
             app.post(ROUTE) do |lid, route|
-                redirect to(back_to(file(lid, route)), false), 303
+                redirect to(file(lid, route), false), 303
             end
             app.get("/stamp") { stamp_page }
             app.get("/events") { stamp_stream }
@@ -34,14 +34,6 @@ module LedgerViewer
                 return settings.sender.withdraw(post) if route == "withdraw"
 
                 settings.sender.call(post)
-            end
-
-            # Where the page goes back to: the card's place on the page the
-            # form was sent from, the cards page when it was that one's.
-            def back_to(place)
-                from = request.referer.to_s
-                cards = from.match?(%r{/l/[0-9a-f]{10}/cards(?:[?#]|\z)})
-                cards ? place.sub(%r{\A(/l/[0-9a-f]{10})}, '\\1/cards') : place
             end
 
             # The stamp the page was drawn with, asked again by the

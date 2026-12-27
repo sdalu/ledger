@@ -12,7 +12,10 @@
 // ellipsis); its column is its depth, a column as wide as its widest box
 // plus a gap; a thread with no children showing takes the next row; one
 // with children takes the middle of the span from its first child's row to
-// its last; the goals stand one under the other, each tree after the last.
+// its last, except a thread on the selected path (the optional third
+// argument), which takes the row of its child on the path, so the path is one
+// row from its root to the selection; the goals stand one under the other,
+// each tree after the last.
 // A node may carry `word` (what its header says, else its state) and `group` (no code of its own).
 // A closed thread (isOpen(id) false) shows no children and says how many it
 // hides. Boxes come back in the order the drawing reads, top to bottom then
@@ -36,15 +39,26 @@
   };
 
   // The map of `nodes` (outline order, each with id, parent, children, title, state): { boxes, edges, width, height }.
-  const map = (nodes, isOpen) => {
+  // `onPath` (a Set of ids, the selected thread and the ones above it) is laid on one row: each of its threads
+  // stands level with the next one down it, the siblings before it above that row and the ones after below.
+  const map = (nodes, isOpen, onPath = new Set()) => {
     const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
     const maxCh = Math.floor((M.maxW - 2 * M.textPad) / M.titleCh);
     const pitch = M.boxH + M.rowGap;
     const shown = n => (isOpen(n.id) ? n.children : []).map(c => byId[c]).filter(Boolean);
     const boxes = [], at = {};
-    let row = 0;
-    const place = (n, depth) => {
-      const kids = shown(n);
+    // a thread's block of rows: how many it takes (`rows`), the row its box stands on (`y`, from the block's top), its children's blocks
+    const measure = n => {
+      const kids = shown(n).map(measure);
+      let top = 0;
+      for (const k of kids) { k.top = top; top += k.rows; }
+      if (!kids.length) return {n, kids, rows: 1, y: 0};
+      const lead = kids.find(k => onPath.has(k.n.id));
+      const y = onPath.has(n.id) && lead ? lead.top + lead.y : (kids[0].top + kids[0].y + kids[kids.length - 1].top + kids[kids.length - 1].y) / 2;
+      return {n, kids, rows: top, y};
+    };
+    const place = (m, depth, top) => {
+      const n = m.n;
       const lines = wrap(n.title, maxCh);
       const hidden = isOpen(n.id) ? 0 : n.children.length;
       const word = n.word || n.state;
@@ -52,14 +66,16 @@
       const head = 8 + (codeW ? codeW + 8 : 0) + (word.length + (hidden ? String(hidden).length + 4 : 0)) * M.headCh + 8;
       const text = 2 * M.textPad + Math.max(0, ...lines.map(l => l.length)) * M.titleCh;
       const w = Math.round(Math.min(M.maxW, Math.max(M.minW, head, text)));
-      kids.forEach(k => place(k, depth + 1));
-      const y = kids.length
-        ? (at[kids[0].id].y + at[kids[kids.length - 1].id].y) / 2
-        : M.padY + row++ * pitch;
-      at[n.id] = {id: n.id, depth, y, w, h: M.boxH, lines, hidden, codeW, hasKids: n.children.length > 0};
+      m.kids.forEach(k => place(k, depth + 1, top + k.top));
+      at[n.id] = {id: n.id, depth, y: M.padY + (top + m.y) * pitch, w, h: M.boxH, lines, hidden, codeW, hasKids: n.children.length > 0};
       boxes.push(at[n.id]);
     };
-    nodes.filter(n => !n.parent).forEach(n => place(n, 0));
+    let row = 0;
+    for (const n of nodes.filter(n => !n.parent)) {
+      const m = measure(n);
+      place(m, 0, row);
+      row += m.rows;
+    }
     const colW = [];
     for (const b of boxes) colW[b.depth] = Math.max(colW[b.depth] || 0, b.w);
     const colX = [];

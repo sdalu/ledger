@@ -4,6 +4,8 @@ require "open3"
 
 require "ledger/commit_word"
 require "ledger/hooks/git_commands"
+require "ledger/hooks/grant_pending"
+require "ledger/hooks/grant_gate"
 require "ledger/hooks/ledgers"
 require "ledger/hooks/main"
 require "ledger/hooks/push_word"
@@ -31,6 +33,15 @@ module Ledger
         #   every piece the series names holds a commit; the push spends
         #   it, recorded as an outcome.
         #
+        # A refusal of these rules is not the last word when the ledger
+        # holds a standing grant covering the action (GrantGate): the
+        # grant's own conditions then decide, and a push or a merge it
+        # lets through is left for the record hook to file as a use of the
+        # grant once the command has gone through (GrantPending,
+        # GrantRecord), a commit's by it once it lands (CommitRecord); the
+        # gate itself writes no ledger. A rebase, a
+        # reset, a branch deletion or a tag is nothing a grant covers.
+        #
         # No live ledger, a delegate, or any other command passes
         # silently.
         module WordGate
@@ -57,20 +68,30 @@ module Ledger
 
             # The first reason a call of COMMAND is refused, nil when all
             # go; every call is decided before anything is recorded.
+            # The uses of a standing grant a push or a merge makes are left
+            # for the record hook (GrantPending).
             def first_refusal(payload, command, pushes)
+                uses = []
                 GitCommands.in(command).filter_map do |call|
-                    refusal(payload, call, pushes)
-                end.first
+                    refusal(payload, call, pushes, uses)
+                end.first || GrantPending.leave(payload, command, uses)
             end
 
             # -> why CALL may not go, nil when it may. A push it allows is
-            # added to PUSHES as [top, remote, series spent]; the caller
-            # records them only once every call of the command is allowed.
-            def refusal(payload, call, pushes)
+            # added to PUSHES as [top, remote, series spent], one the
+            # standing grant lets through to USES; the caller records them
+            # only once every call of the command is allowed.
+            def refusal(payload, call, pushes, uses)
                 dir = File.expand_path(call.dir.to_s, cwd(payload))
                 found = Ledgers.read(payload.merge("cwd" => dir))
                 return if found.empty?
 
+                why = ruled(found, call, dir, pushes)
+                why && GrantGate.pass(found, call, dir, uses, why)
+            end
+
+            # The user's words decide: why not, nil when they let CALL go.
+            def ruled(found, call, dir, pushes)
                 case call.action
                 when "commit" then unspent(found, "commit")
                 when "merge" then merging(found, call, dir)

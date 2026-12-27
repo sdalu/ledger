@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "pane_raid"
+require_relative "running"
 require_relative "text"
 
 module LedgerViewer
@@ -7,22 +9,26 @@ module LedgerViewer
         # "Where it stands" in an item's pane: its parent, what is inside
         # it, its next step, its return point and the path of return
         # points it leads to, its trigger, and the facts its own row adds
-        # (a piece's route and commits).
+        # (a piece's route, delegate and commits, its RAID line and its
+        # ties).
         class PaneStands
             INSIDE = 5
             # How far a path of return points is followed.
             DEPTH = 8
             THREADS = %i[piece question noticed].freeze
 
-            def initialize(views, scope, tree, text, row)
+            # `reading`: the ledger's Reading, which its RAID line reads.
+            def initialize(views, scope, tree, text, reading)
                 @views = views
                 @scope = scope
                 @tree = tree
                 @text = text
-                @row = row
+                @reading = reading
             end
 
-            def html(node)
+            # The part for `node`, whose own row is `row`.
+            def html(node, row)
+                @row = row
                 @views.render("ledger/pane_stands", @scope, locals(node),
                               verbatim: true)
             end
@@ -30,7 +36,7 @@ module LedgerViewer
             private
 
             def locals(node)
-                { thread: THREADS.include?(node.kind), facts: facts,
+                { thread: THREADS.include?(node.kind), facts: facts(node),
                   next_step: node.next_step, path: path(node),
                   return_point: point(node.return_point),
                   trigger: @tree.trigger_of(node.id), **around(node) }
@@ -66,11 +72,25 @@ module LedgerViewer
                 [node.id, *out].map { @text.link(it) }.join(" &rarr; ")
             end
 
-            def facts
+            def facts(node)
                 route = @row["route_text"].to_s
                 commits = Array(@row["commits"])
                 [(["Route", Text.escape(route)] unless route.empty?),
-                 (["Commits", codes(commits)] unless commits.empty?)].compact
+                 (["Delegate", delegate] if delegate),
+                 (["Commits", codes(commits)] unless commits.empty?),
+                 *raid(node)].compact
+            end
+
+            # The RAID line and the ties: a line each, as the cards drew them.
+            def raid(node)
+                PaneRaid.new(@scope.page({}), @reading).facts(node.kind, @row)
+            end
+
+            # What the hooks saw of the delegate of a piece out: at work
+            # and its last call, or quiet and for how long.
+            def delegate
+                label = Running.delegate(@row)&.last
+                label && Text.escape(label.delete_prefix("Delegate "))
             end
 
             def codes(list)

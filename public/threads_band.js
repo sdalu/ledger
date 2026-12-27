@@ -47,7 +47,16 @@
     const lonely = !b.waker;
     return `<button type="button" class="thr-flag${lonely ? ' is-warn' : ''}" data-flag="sent" data-band-open title="${lonely ? 'No session follows this inbox: the waker is off, so nothing wakes one for these.' : 'A session files each one.'}">▲ ${b.sent}<span class="thr-full"> not filed${lonely ? ' · no session follows' : ''}</span></button>`;
   };
-  const sentPanel = b => !b.sent ? '' : `<h3>Sent from this page, not filed (${b.sent})</h3><p class="thr-hint">A session files each one; the pane of the item names it.${b.waker ? '' : ` <b>No session follows this inbox:</b> the waker is off. Switch it on on <a href="/l/${root.dataset.lid}/cards">the cards page</a>.`}</p>`;
+  const sentPanel = b => !b.sent ? '' : `<h3>Sent from this page, not filed (${b.sent})</h3><p class="thr-hint">A session files each one; the pane of the item names it.${b.waker ? '' : ` <b>No session follows this inbox:</b> the waker is off. Switch it on in <a href="#record">the Record tab</a>.`}</p>`;
+
+  // the standing grant while it holds: what it lets through, and its Revoke (or that one is sent, not filed)
+  const grantChip = b => {
+    const g = b.grant;
+    if (!g) return '';
+    const what = `${g.actions.join(', ')}${g.until ? ' until ' + g.until : ''}`;
+    const ask = b.revoking ? '<span class="thr-sent-tag">Revoke sent<span class="thr-full">, not filed</span></span>' : '<button type="button" class="thr-flag" data-revoke title="Ends the standing grant: a session files it">Revoke</button>';
+    return `<span class="band-grant" title="auto: ${esc(what)}"><span class="band-auto">auto<span class="thr-full">: ${esc(what)}</span></span>${ask}</span>`;
+  };
 
   const draw = () => {
     const t = T(), m = t.model(), b = m.band || {}, here = t.byId(m.here), sel = t.byId(t.sel());
@@ -59,6 +68,7 @@
     band.innerHTML = `<span class="band-id"><a href="/">All ledgers</a> <span aria-hidden="true">/</span> <b class="band-name">${esc(root.dataset.name)}</b></span>
       ${place('◉', 'session', here, goal && goal.id !== here.id ? `<a href="#${t.view()}/${goal.id}" data-pick="${goal.id}" title="${esc(goal.title)}">${code(goal)}</a> › ` : '')}${place('▸', 'selected', sel)}${place('⌂', 'your last place', mine)}
       <span class="band-tail">
+        ${grantChip(b)}
         ${flagged.length ? `<button type="button" class="thr-flag" data-flag="flagged" data-band-open>⚑ ${flagged.length}<span class="thr-full"> flagged</span></button>` : ''}
         ${firedN ? `<button type="button" class="thr-flag is-fired" data-flag="fired" data-band-open>⚑ ${firedN}<span class="thr-full"> trigger${firedN > 1 ? 's' : ''} fired</span></button>` : ''}
         ${sentButton(b)}

@@ -1,14 +1,18 @@
 # frozen_string_literal: true
 
 require "test_helper"
-require_relative "support/card_page"
 require_relative "support/ledger_fixture"
 
 # A piece that holds commits: its card says them in one muted line, the
 # ids in monospace; a piece with none says nothing.
 class PieceCommitsCardTest < ViewerTest
     include LedgerFixture
-    include FirstPieceCard
+
+    def pane
+        sign_in
+        https "/l/#{@lid}/pane/P1"
+        last_response.body
+    end
 
     PIECE = ["new", "--title", "Fix the reorder", "--route",
              "sonnet, effort: low", "--status", "verified",
@@ -21,13 +25,14 @@ class PieceCommitsCardTest < ViewerTest
         ledger("piece", *PIECE)
         ledger("piece", "P1", "--commits", "a1b2c3d,e4f5a6b")
 
-        assert_includes card, %(<p class="no-picture commits">Commits: ) +
-                              "<code>a1b2c3d</code>, <code>e4f5a6b</code></p>"
+        assert_includes pane,
+                        "<dt>Commits</dt><dd><code>a1b2c3d</code> " \
+                        "<code>e4f5a6b</code></dd>"
     end
 
     def test_a_piece_without_commits_has_no_line
         ledger("piece", *PIECE)
 
-        refute_includes card, "Commits:"
+        refute_includes pane, "Commits"
     end
 end

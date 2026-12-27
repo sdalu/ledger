@@ -32,10 +32,15 @@ module LedgerFixture
     # `ledger WORD @ledger ARGS...` on the viewer's journal.
     def ledger(word, *) = LedgerCommands.run(@journal, word, @ledger, *)
 
-    # The ledger's page, signed in.
-    def page
+    # The Record tab's fragment, signed in, as the last response.
+    def record_get
         sign_in
-        https "/l/#{@lid}/cards"
+        https "/l/#{@lid}/record"
+    end
+
+    # The Record tab's fragment, signed in.
+    def page
+        record_get
         last_response.body
     end
 

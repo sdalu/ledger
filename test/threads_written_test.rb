@@ -47,13 +47,21 @@ class ThreadsWrittenTest < ViewerTest
         refute_includes slot, "stale"
     end
 
+    def test_a_session_linked_to_another_ledger_makes_nothing_stale
+        written = Ledger::Write.now - 3_600_000
+        @journal.db[:events].update(at: written)
+        link_session(written + (25 * MIN), ledger: Fixture.alpha(@dir))
+
+        refute_includes slot, "stale"
+    end
+
     private
 
     # SESSION linked to the fixture's ledger, its edit record last
     # changed at MS.
-    def link_session(ms)
+    def link_session(ms, ledger: @ledger)
         db = @journal.db
-        id = db[:ledgers].where(place: File.dirname(@ledger)).get(:id)
+        id = db[:ledgers].where(place: File.dirname(ledger)).get(:id)
         db[:sessions].insert(session_id: SESSION, cwd: "/work", at: ms)
         db[:session_ledgers].insert(session_id: SESSION, ledger_id: id)
         EditRecordFile.touch(@journal.path, SESSION, ms)

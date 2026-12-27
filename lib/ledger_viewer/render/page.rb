@@ -11,8 +11,8 @@ module LedgerViewer
         class Page
             SLOTS = { "__ICON_X__" => "x",
                       "__ICON_MAXIMIZE__" => "maximize-2" }.freeze
-            LOOK = { skip: false, ledger: false, index: false, links: false,
-                     threads: false, closed: false, styles: [].freeze,
+            LOOK = { index: false, links: false, threads: false,
+                     closed: false, styles: [].freeze,
                      scripts: [].freeze }.freeze
 
             def initialize(views, scope, stylesheet, javascript)
@@ -22,9 +22,7 @@ module LedgerViewer
                 @js = script(javascript)
             end
 
-            # How a page looks beyond its body (LOOK): skip, the link past
-            # the page's head to what waits; ledger, the page is a
-            # ledger's, which the script and the style address; index,
+            # How a page looks beyond its body (LOOK): index,
             # the page is the index, whose rows the script swaps; links,
             # the page is a piece's links page, whose parts the script
             # swaps; threads, the page is a ledger's threads page, whose

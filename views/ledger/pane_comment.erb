@@ -3,6 +3,6 @@
 <input type="hidden" name="token" value="<%= token %>"><% if ref %><input type="hidden" name="ref" value="<%= id %>"><% end %><% if question %><input type="hidden" name="comment" value="1"><% end %>
 <label for="f-<%= id %>-comment-text"><%= label %></label>
 <textarea id="f-<%= id %>-comment-text" name="text" rows="2" maxlength="4000"></textarea>
-<p class="thr-btns"><button type="submit" class="thr-btn"><%= button %></button></p>
+<p class="thr-btns"><button type="submit" class="thr-btn"><%= button %></button><% if ref %><button type="button" class="thr-btn" data-stage hidden title="Hold this comment in the tray; Send all is in the band">Stage</button><% end %></p>
 <p class="thr-fmsg" role="alert" hidden></p>
 </form><% end %>

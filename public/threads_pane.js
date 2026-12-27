@@ -201,10 +201,16 @@
     return arg ? `${kind} ${arg}` : null;
   };
   // the field a send lacks, as [element, why]; nothing when the form is complete
-  const missing = form => {
+  const missing = (form, sub) => {
     const need = (form.dataset.required || '').split(/\s+/).filter(Boolean);
     for (const name of need) {
-      if (name === 'choice') { if (!form.querySelector('input[name="choice"]:checked')) return [form.querySelector('input[name="choice"]'), 'Pick one of the choices first.']; }
+      if (sub?.name === 'comment' && name !== 'text') continue;
+      if (name === 'choice') {
+        const pick = form.querySelector('input[name="choice"]:checked');
+        if (!pick) return [form.querySelector('input[name="choice"]'), 'Pick one of the choices first.'];
+        const note = pick.hasAttribute('data-needs-note') && form.querySelector(`[name="note:${CSS.escape(pick.value)}"]`);
+        if (note && !note.value.trim()) return [note, 'This choice needs its comment: write it in the option\'s comment box.'];
+      } else if (name === 'picks') { if (!form.querySelector('input[name^="pick:"]:checked')) return [form.querySelector('input[name^="pick:"]'), 'Pick an option for at least one item first.']; }
       else if (name === 'trigger') {
         const trig = triggerOf(form);
         if (!trig) { const box = form.querySelector('.thr-tkind:not([hidden])'); return [box.querySelector('input'), `Name the ${form.querySelector('[data-trigger-kind]').value} of the trigger first.`]; }
@@ -248,7 +254,7 @@
         toast(`Sent to the ledger's inbox: ${form.dataset.form === 'tree' ? form.dataset.action : form.dataset.form}. A session files it; until then it shows as sent.`);
         sending.delete(key);
         await Promise.all([drawPane(true), drawRecord(true)]);
-        return;
+        return true;
       }
       lock(form, false); endConfirm(form);
       say(form, await refusalText(r));
@@ -281,18 +287,29 @@
       say(form, 'Not withdrawn: the viewer did not answer.');
     }
   };
-  const fieldsOf = form => {
-    const data = new URLSearchParams(new FormData(form));
+  const fieldsOf = (form, sub) => {
+    const data = new URLSearchParams(new FormData(form, sub?.type === 'submit' ? sub : undefined));
     if (form.dataset.prefix && data.get('text')) data.set('text', form.dataset.prefix + data.get('text'));
     if (form.dataset.form === 'tree' && form.dataset.action === 'park') data.set('trigger', triggerOf(form) || '');
     return data;
   };
-  const submit = form => {
+  // the start of the piece that builds a question, sent after its answer: the word its own Start sends
+  const startAfter = async id => {
+    let why = 'the viewer did not answer';
+    try {
+      const r = await fetch(root.dataset.say, {method: 'POST', credentials: 'same-origin', redirect: 'manual',
+        headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body: new URLSearchParams({token: root.dataset.token, ref: id, word: 'start'})});
+      if (r.type === 'opaqueredirect' || r.ok) { toast(`Start of ${id} sent. A session files it.`); await drawPane(true); return; }
+      why = (await refusalText(r)).replace(/^Not sent \(\d+\): /, '');
+    } catch (e) { /* the default why */ }
+    toast(`Answered; the start of ${id} was not sent: ${why}`);
+  };
+  const submit = async (form, sub) => {
     if (form.hasAttribute('aria-busy')) return;
-    const lack = missing(form);
+    const lack = missing(form, sub);
     if (lack) { say(form, lack[1]); lack[0]?.focus(); return; }
     if (form.dataset.confirm && !form.querySelector('.thr-confirm')) { askConfirm(form); return; }
-    post(form, fieldsOf(form));
+    if (await post(form, fieldsOf(form, sub)) && sub?.dataset.start) await startAfter(sub.dataset.start);
   };
   // a fired trigger's Pick up, on a row, a card, the band or the pane: a note to the session
   const pickup = async id => {
@@ -307,6 +324,16 @@
     } catch (e) { toast('Not sent: the viewer did not answer.'); }
   };
 
+  // the band's Revoke of the standing grant: an action on the ledger itself, no item
+  const revoke = async () => {
+    try {
+      const r = await fetch(root.dataset.say, {method: 'POST', credentials: 'same-origin', redirect: 'manual',
+        headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body: new URLSearchParams({token: root.dataset.token, action: 'revoke', item: '', text: ''})});
+      if (r.type === 'opaqueredirect' || r.ok) toast('Revoke sent. A session files it; the grant holds until then.');
+      else toast(await refusalText(r));
+    } catch (e) { toast('Not sent: the viewer did not answer.'); }
+  };
+
   /* events */
   root.addEventListener('thr:drawn', () => { drawPane(false); drawRecord(false); });
   document.addEventListener('submit', e => {
@@ -314,11 +341,13 @@
     if (w && root.contains(w)) { e.preventDefault(); withdraw(w); return; }
     const f = e.target.closest?.('form[action$="/say"]');
     if (!f || !root.contains(f)) return;
-    e.preventDefault(); submit(f);
+    e.preventDefault(); submit(f, e.submitter);
   });
   document.addEventListener('click', e => {
     const t = e.target;
     if (!t.closest) return;
+    const rv = t.closest('[data-revoke]');
+    if (rv && root.contains(rv)) { e.preventDefault(); e.stopImmediatePropagation(); revoke(); return; }
     const pk = t.closest('[data-pickup]');
     if (pk && (root.contains(pk) || document.getElementById('thr-card').contains(pk))) { e.preventDefault(); e.stopImmediatePropagation(); pickup(pk.dataset.pickup); return; }
     const at = t.closest('[data-att]');
@@ -353,6 +382,6 @@
   new ResizeObserver(sheetSize).observe(pane);
   wide.addEventListener('change', sheetSize);
   setSheet(S.sheet);
-  window.ThreadsPane = {draw: drawPane, record: drawRecord, state: S};
+  window.ThreadsPane = {draw: drawPane, record: drawRecord, state: S, esc, short, toast, say, missing, fieldsOf, refusalText};
   if (window.Threads) { drawPane(false); drawRecord(false); }
 })();

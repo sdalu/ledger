@@ -56,9 +56,10 @@ class WhyRouteTest < ViewerTest
         assert viewer && links && viewer < links
     end
 
-    def test_the_ledger_page_links_each_piece_and_decision_to_its_page
-        sign_in
-        https "/l/#{@lid}/cards"
+    def test_the_record_links_each_piece_and_decision_to_its_page
+        ledger("piece", "P1", "--status", "verified", "--verified-by", "me",
+               "--evidence", "ok")
+        record_get
 
         assert_includes last_response.body, %(href="#{why("P1")}")
         assert_includes last_response.body, %(href="#{why("X1")}")

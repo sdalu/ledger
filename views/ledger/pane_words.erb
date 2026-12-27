@@ -2,7 +2,7 @@
 <% if sent %><p class="thr-sent" data-entry="<%= sent.id %>"><%= sent.what.capitalize %> sent, not filed (<%= sent.id %>).</p><%== withdraw.call(sent) %>
 <% else %><div class="thr-btns"><% words.each do |word| %><form class="thr-form" method="post" action="/l/<%= lid %>/say" data-form="word" data-ref="<%= id %>"<% if word[:confirm] %> data-confirm="<%= word[:confirm] %>"<% end %>>
 <input type="hidden" name="token" value="<%= token %>"><input type="hidden" name="ref" value="<%= id %>"><input type="hidden" name="word" value="<%= word[:word] %>">
-<button type="submit" class="thr-btn<% if word[:first] %> is-primary<% end %>"><%= word[:label] %><% if word[:risk] %> <span class="thr-risk">risk <%= word[:risk] %>/10</span><% end %></button>
+<span class="thr-pair"><button type="submit" class="thr-btn<% if word[:first] %> is-primary<% end %>"><%= word[:label] %><% if word[:risk] %> <span class="thr-risk">risk <%= word[:risk] %>/10</span><% end %></button><button type="button" class="thr-btn" data-stage hidden title="Hold this word in the tray; Send all is in the band">Stage</button></span>
 </form>
 <% end %></div>
 <p class="thr-fmsg" role="alert" hidden></p>

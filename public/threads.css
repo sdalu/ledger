@@ -252,19 +252,49 @@
 
   /* C. the map: an SVG in a box that scrolls on its own, so the page never does. A thread is a box in its state's colour, its word drawn
      in that colour; the selection a heavy ink border, the path to it heavier edges; a settled thread is dimmed by colour, not opacity */
-  .thr-mapbox {
-    position: relative;
+  .thr-mapwrap {
+    display: flex;
     max-inline-size: 100%;
-    overflow: auto;
+    overflow: hidden;
     border: 1px solid var(--rule);
     border-radius: var(--radius);
     background: var(--panel);
+  }
+  .thr-mapbox {
+    position: relative;
+    flex: 1 1 0;
+    min-inline-size: 0;
+    overflow: auto;
     & svg { display: block; max-inline-size: none; }
     & .thr-anchor { position: absolute; pointer-events: none; }
     & text { font: 12px system-ui, sans-serif; fill: var(--ink); }
     & a { cursor: pointer; }
     & a:focus-visible { outline: none; }
     & a:focus-visible .ttl { text-decoration: underline; }
+  }
+  /* the root of a path too long for the box: a chip in a gutter beside the scrolling box, at the root's row (its margin follows the box's
+     vertical scroll). The gutter is as wide as the chip plus its padding, so nothing the box draws lies under the chip */
+  .thr-rootgut {
+    flex: none;
+    padding-inline: 4px;
+    border-inline-end: 1px solid var(--rule);
+    &[hidden] { display: none; }
+  }
+  .thr-rootchip {
+    display: block;
+    padding: 6px 10px;
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    background: var(--panel);
+    color: var(--ink);
+    font: 12px system-ui, sans-serif;
+    white-space: nowrap;
+    box-shadow: 0 2px 6px color-mix(in oklab, var(--ink) 35%, transparent);
+    cursor: pointer;
+    &[hidden] { display: none; }
+    &:hover { border-color: var(--accent); }
+    &:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    @media (forced-colors: active) { border-color: CanvasText; }
   }
   .thr-edge { fill: none; stroke: var(--edge); stroke-width: 1.5; &.is-path { stroke: var(--accent); stroke-width: 2.5; } }
   .thr-gnode {

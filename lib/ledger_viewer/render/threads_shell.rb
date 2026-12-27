@@ -8,9 +8,11 @@ module LedgerViewer
         # follows its inbox. STYLES and SCRIPTS are the files of public/ the
         # page carries after the viewer's own, in this order.
         class ThreadsShell < Data.define(:stamp, :token, :rail, :waker_on)
-            STYLES = %w[threads.css threads_pane.css shell.css].freeze
+            STYLES = %w[threads.css threads_pane.css threads_moved.css
+                        shell.css].freeze
             SCRIPTS = %w[threads_layout.js threads.js threads_band.js
-                         threads_pane.js shell.js].freeze
+                         threads_pane.js threads_staged.js threads_waits.js
+                         threads_groups.js shell.js].freeze
         end
     end
 end

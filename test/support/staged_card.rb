@@ -37,8 +37,8 @@ module StagedCard
 
     def card
         sign_in
-        https "/l/#{@lid}/cards"
-        last_response.body[%r{<li[^>]* id="p-P1".*?</section>}m]
+        https "/l/#{@lid}/pane/P1"
+        last_response.body[%r{<section[^>]*data-section="change".*?</section>}m]
     end
 
     def awaiting = ledger("piece", "P1", "--diff")

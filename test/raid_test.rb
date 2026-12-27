@@ -95,7 +95,6 @@ class RaidLineTest < ViewerTest
     def test_the_dependencies_move_from_the_meta_into_the_line
         p1 = card("piece-P1")
         assert_includes raid(p1), %(serves <a href="#crit-D2")
-        refute_match(/class="meta">[^<]*for /, p1)
         refute_includes raid(card("piece-P2")), "waits for"
         refute_includes raid(card("piece-P2")), "after"
     end
@@ -111,11 +110,9 @@ class RaidLineTest < ViewerTest
         assert_includes line, %(<span class="raid-part issues">blocked</span>)
     end
 
-    def test_a_stalled_piece_is_marked_on_its_card_and_in_the_side_list
+    def test_a_stalled_piece_is_marked_in_its_pane
         stale_piece
         assert_includes raid(card("piece-P4")), "stalled #{age("2 h")}"
-        side = /href="#piece-P4">.*?out · stalled #{age("2 h")} · with sonnet/
-        assert_match side, page
     end
 
     def test_a_piece_ready_past_the_limit_says_how_long_on_its_card
@@ -147,7 +144,7 @@ class RaidForwardTest < ViewerTest
     def age_questions(hours)
         at = Ledger::Write.now - (hours * 3_600_000)
         @journal.db[:events].update(at:)
-        @page = nil
+        @page = @panes = nil
     end
 
     def test_the_pieces_waiting_on_a_piece_are_its_ties_not_its_line
@@ -157,7 +154,7 @@ class RaidForwardTest < ViewerTest
 
     def test_a_piece_says_the_question_it_prepares
         ask_by("--by", "P2")
-        assert_includes raid(card("piece-P2")), 'prepares <a href="#q-O2"'
+        assert_includes raid(card("piece-P2")), 'prepares <a href="#outline/O2"'
         refute_includes raid(card("piece-P1")), "prepares"
     end
 
@@ -180,7 +177,7 @@ class RaidForwardTest < ViewerTest
         ask_by
         refute_includes raid(card("q-O2")), "waiting"
         age_questions(3)
-        assert_includes raid(card("q-O2")), "waiting #{age("3 h")}"
+        assert_includes card("q-O2"), "waiting #{age("3 h")}"
     end
 
     def test_a_question_says_its_answering_piece_is_stalled
@@ -189,7 +186,7 @@ class RaidForwardTest < ViewerTest
                "--problem", "two tools", "--risk", "2/10 — rework",
                "--by", "P4", "--no-picture", "a choice of words")
         assert_includes raid(card("q-O2")),
-                        "answered by <a href=\"#piece-P4\""
+                        "answered by <a href=\"#outline/P4\""
         line = raid(card("q-O2"))
         assert_includes line, ", stalled #{age("2 h")}"
         assert_equal 1, line.scan("answered by").size

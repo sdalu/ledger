@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 require_relative "../say_tree_items"
+require_relative "age"
+require_relative "pane_age"
 require_relative "pane_entries"
 require_relative "pane_forms"
 require_relative "pane_kinds"
@@ -47,7 +49,8 @@ module LedgerViewer
                 @empties = []
                 @forms = PaneForms.new(@views, @scope, @reading, @tree,
                                        ids(node))
-                @views.render("ledger/pane", @scope, locals, verbatim: true)
+                Age.mark(@views.render("ledger/pane", @scope, locals,
+                                       verbatim: true))
             end
 
             private
@@ -62,9 +65,10 @@ module LedgerViewer
                 kind = @node.kind
                 { id: @node.id, kind:, state: @node.state,
                   kind_name: KIND_NAMES.fetch(kind), title: @node.title,
-                  owes:, marks:, lead:, sections:, after:,
-                  stands: PaneStands.new(@views, @scope, @tree, @text, @row)
-                                    .html(@node),
+                  owes:, age: PaneAge.line(@reading, @node, @row), marks:,
+                  lead:, sections:, after:,
+                  stands: PaneStands.new(@views, @scope, @tree, @text,
+                                         @reading).html(@node, @row),
                   folds:, empties: @empties, comment: @forms.comment,
                   tree: @forms.tree }
             end

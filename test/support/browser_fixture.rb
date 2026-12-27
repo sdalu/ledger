@@ -2,7 +2,7 @@
 
 require_relative "ledger_commands"
 
-# The ledger test/browser/viewer.cjs expects, made by bin/ledger's
+# The ledger the shared browser checks expect, made by bin/ledger's
 # words in the caller's journal: the goal, D1, F1, the pieces P1 to P4,
 # the questions O1 to O3 with O1's two pictures, O3's directory deck
 # (index.html, its CSS and an image) and P4's before/after

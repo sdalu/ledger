@@ -70,9 +70,10 @@ class CommitDiffRecordTest < ViewerTest
     def test_a_piece_awaiting_commit_is_unchanged
         stage("a.txt", "one\n")
         ledger("piece", "P1", "--diff")
-        html = page
+        sign_in
+        https "/l/#{@lid}/pane/P1"
 
-        assert_includes html, "Staged diff:"
-        refute_includes record(html), "Diff of"
+        assert_includes last_response.body, "Staged diff:"
+        refute_includes record(page), "Diff of"
     end
 end

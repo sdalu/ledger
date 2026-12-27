@@ -70,9 +70,6 @@
   };
   document.addEventListener('selectionchange', look);
   document.addEventListener('select', look, true);
-  // what batch mode says on the buttons and forms of a root, once the tray
-  // is known (below)
-  let labelBatch = () => {};
   // the controls that need script, woken in a root: the whole page on load,
   // a card swapped in after a send
   // The form of a question with choices, wired once per form: a click on
@@ -188,7 +185,6 @@
     sync();
   };
   const wire = root => {
-    labelBatch(root);
     // the proposed order as a list of titles moved up and down, written
     // into the comma field (the form's own, kept for a page without
     // script); a field typed in puts the ids it names first in the list
@@ -601,7 +597,6 @@
   });
   // a changed ledger is pushed over /events; the poll stays as the fallback,
   // every 3 s while the stream is not open and every 30 s while it is
-  const ledgerPage = document.body.dataset.page === 'ledger';
   const threadsPage = document.body.dataset.page === 'threads';
   // a closed ledger's page, and the list of them, are read-only and never change:
   // no stamp is polled, no stream opened, no page fetched again
@@ -748,21 +743,25 @@
   // page, which wire() and the user change
   let last = sentMain ? snapshot(sentMain) : null;
   // a part the user holds: a form differing from what the server sent, its
-  // picture open, a tray item for it, or a send on it in flight or not
+  // picture open, or a send on it in flight or not
   // confirmed, whose note would go; focus alone does not hold it, it
   // follows the part drawn anew (refocus)
   const holds = el => !!el.querySelector('.send-unconfirmed, form[aria-busy="true"], form [aria-busy="true"]')
     || [...el.querySelectorAll('form textarea, form input[type="text"]')].some(t => t.value !== t.defaultValue)
     || [...el.querySelectorAll('form input[type="radio"], form input[type="checkbox"]')].some(r => r.checked !== r.defaultChecked)
-    || (!!opener && el.contains(opener) && (paneOpen() || !!(dlg && dlg.open)))
-    || tray.some(i => i.card === el.id || !!el.querySelector('[id="' + CSS.escape(i.card) + '"]'));
+    || (!!opener && el.contains(opener) && (paneOpen() || !!(dlg && dlg.open)));
   const foldsOf = root => [...(root.matches('details[id]') ? [root] : []), ...root.querySelectorAll('details[id]')];
   // a part drawn anew in place of `old`: the folds the user opened or
   // closed stay so, a collapsed receipt stays collapsed, and what the
   // script added to the head moves into the new one
-  // the batch switch, once the page has drawn it (below): what puts it
-  // into a head drawn anew
-  let placeSwitch = () => {};
+  // a small button of a given class and label
+  const button = (cls, label) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = cls;
+    b.textContent = label;
+    return b;
+  };
   // what focus is on inside a part, before the part is drawn anew: its
   // id, its name and value for an input, its place among the part's
   // focusable elements
@@ -791,7 +790,6 @@
     const open = new Map(foldsOf(old).map(d => [d.id, d.open]));
     for (const d of foldsOf(mine)) if (open.has(d.id)) d.open = open.get(d.id);
     if (old.classList.contains('is-collapsed') && mine.querySelector('.sent, .sent-line')) mine.classList.add('is-collapsed');
-    if (old.matches('.ledger-head')) placeSwitch(mine);
     const ls = old.querySelector('.live-state');
     if (ls) (mine.matches('.receipt, .queue-summary') ? mine : mine.querySelector('.receipt') || mine).append(' ', ls);
     old.replaceWith(mine);
@@ -891,8 +889,6 @@
       const byRef = new Map(draftsIn(mine).map(([f, ref]) => [ref, f]));
       for (const [ref, d] of drafts) if (byRef.has(ref)) putBack(byRef.get(ref), d, 'update');
       last.parts.set(key, norm(fresh.outerHTML));
-      markTray();
-      drawBar();
       mine.tabIndex = -1;
       mine.focus({preventScroll: true});
     });
@@ -1005,7 +1001,6 @@
     for (const [el, was] of ctx.focus) refocus(el, was);
     dropKept();
     document.title = doc.title;
-    if (ledgerPage) { markTray(); drawBar(); syncView(doc); }
   };
   // the elements at the top of the window, so that the page does not move
   // under the reader when a part above them is drawn anew: the first few
@@ -1212,10 +1207,6 @@
   document.addEventListener('submit', async e => {
     const f = e.target;
     if (!f.matches || !f.matches('form.say') || f.dataset.plain) return;
-    if (batch && /\/say$/.test(new URL(f.action).pathname)) {
-      const kind = trayKind(f, e.submitter);
-      if (kind) { e.preventDefault(); toTray(f, e.submitter, kind); return; }
-    }
     // Send comment only, or the submit button reading Send comments (nothing
     // picked): the comments go as a comment on the question
     const comment = !!(e.submitter && (e.submitter.classList.contains('a-comment-only') || e.submitter.dataset.asComment));
@@ -1387,8 +1378,7 @@
       const mine = document.importNode(fresh, true);
       mine.classList.add('is-collapsed');
       const link = mine.querySelector('a.next-waiting[href^="#"]');
-      keepView(card, mine);
-      const next = nextCard(card, link);
+      const next = link && document.getElementById(link.getAttribute('href').slice(1));
       // the cards near the answered one are named, so they slide into the room the collapse
       // leaves; naming every card of a long page would delay the scroll by seconds
       const reach = innerHeight * 2, top = card.getBoundingClientRect().top;
@@ -1404,9 +1394,7 @@
       await settle(() => {
         card.replaceWith(mine);
         wire(mine);
-        markTray();
         redraw(doc);
-        syncView(doc);
       });
       for (const c of document.querySelectorAll('.entries > li[id]')) c.style.viewTransitionName = '';
       known = now;
@@ -1561,511 +1549,6 @@
     const card = sum.closest('li.is-collapsed');
     settle(() => card.classList.remove('is-collapsed'));
   });
-  // the tray: with batch mode on, a word, a comment or a drop on a card
-  // waits in it instead of being sent; its bar at the page's foot lists
-  // them, and Send all sends them all in one write. The switch and the
-  // tray are kept per ledger in localStorage; without it they last as
-  // long as the page
-  const local = {
-    get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
-    set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} },
-    drop: k => { try { localStorage.removeItem(k); } catch (e) {} },
-  };
-  const trayKey = 'tray:' + lid, batchKey = 'batch:' + lid;
-  let batch = ledgerPage && local.get(batchKey) === '1';
-  let tray = [];
-  try {
-    const kept = JSON.parse(local.get(trayKey) || '[]');
-    if (ledgerPage && Array.isArray(kept)) tray = kept.filter(i => i && i.fields && i.card);
-  } catch (e) { tray = []; }
-  const keepTray = () => { if (tray.length) local.set(trayKey, JSON.stringify(tray)); else local.drop(trayKey); };
-  // what a form says, if the tray takes it: a word on a piece, a comment on
-  // a piece or a question (Ask about), a drop of either
-  const trayKind = (f, sub) => {
-    if (!f.closest('li[id]') || f.closest('.picture-ask')) return '';
-    const ref = f.elements.ref ? f.elements.ref.value : '';
-    const word = sub && sub.name === 'word' ? sub.value : '';
-    if (/^P\d+$/.test(ref)) return word === 'drop' ? 'drop' : word ? 'word' : 'comment';
-    if (/^O\d+$/.test(ref)) return f.elements.comment ? 'comment' : word === 'drop' ? 'drop' : '';
-    return '';
-  };
-  // with batch mode on, a button whose act goes to the tray says so
-  // ("Commit to tray"), and an answer form, which the tray does not take,
-  // says its answer still goes at once
-  labelBatch = root => {
-    for (const f of root.querySelectorAll('form.say')) {
-      if (!/\/say$/.test(new URL(f.action).pathname)) continue;
-      const subs = [...f.querySelectorAll('button[type="submit"]')];
-      // the label is the button's last text, after its icon: rewritten in
-      // place, so that what it says and its accessible name stay one text
-      for (const b of subs) {
-        const label = [...b.childNodes].filter(n => n.nodeType === 3 && n.nodeValue.trim()).pop();
-        const kind = label && trayKind(f, b);
-        if (!kind) continue;
-        if (!('label' in b.dataset)) b.dataset.label = label.nodeValue;
-        // a drop to the tray is no request yet: "Drop P2 to tray"
-        const said = kind === 'drop' ? 'Drop ' + f.elements.ref.value : b.dataset.label;
-        label.nodeValue = batch ? said + ' to tray' : b.dataset.label;
-      }
-      const answer = /^O\d+$/.test(f.elements.ref ? f.elements.ref.value : '') && f.closest('li[id]')
-        && !f.closest('.picture-ask') && subs.length && subs.every(b => !trayKind(f, b));
-      if (!answer) continue;
-      let n = f.querySelector(':scope > .batch-at-once');
-      if (!n) {
-        n = document.createElement('p');
-        n.className = 'batch-at-once';
-        n.textContent = 'Batch mode is on: this answer is still sent at once, not put in the tray.';
-        const row = f.querySelector(':scope > .actions');
-        if (row) row.before(n); else f.append(n);
-      }
-      n.hidden = !batch;
-    }
-  };
-  const firstLine = s => (s || '').trim().split('\n')[0];
-  const lineOf = i => {
-    const text = firstLine(i.fields.text);
-    if (i.kind === 'word') return i.fields.word + (text ? ' — ' + text : '');
-    if (i.kind === 'drop') return text || 'no reason given';
-    return text;
-  };
-  const kindLabel = i => i.kind === 'word' ? 'Word ' + i.fields.word : i.kind === 'drop' ? 'Drop' : 'Comment';
-  // the part of a card an item came from: its fold, or the form itself
-  const partOf = (card, i) => {
-    const f = card.querySelectorAll('form.say')[i.form];
-    if (!f || !f.elements.ref || f.elements.ref.value !== i.ref) return null;
-    const fold = f.parentElement.closest('details');
-    return fold && card.contains(fold) ? fold : f;
-  };
-  const button = (cls, label) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = cls;
-    b.textContent = label;
-    return b;
-  };
-  // an item's card says it is in the tray, with a Remove; its form is closed
-  // as after a send. Done again whenever a card is drawn anew
-  const markTray = () => {
-    for (const i of tray) {
-      const card = document.getElementById(i.card);
-      i.gone = !card;
-      if (!card || card.querySelector('.tray-line[data-item="' + i.id + '"]')) continue;
-      const part = partOf(card, i);
-      if (part) {
-        if (part.tagName === 'DETAILS') part.open = false;
-        part.hidden = true;
-        part.dataset.trayed = i.id;
-      }
-      const line = document.createElement('p');
-      line.className = 'tray-line';
-      line.dataset.item = i.id;
-      line.setAttribute('role', 'status');
-      const what = document.createElement('span');
-      what.textContent = kindLabel(i) + ' in the tray';
-      const rm = button('a-untray', 'Remove');
-      rm.setAttribute('aria-label', 'Remove ' + kindLabel(i).toLowerCase() + ' on ' + i.ref + ' from the tray');
-      rm.addEventListener('click', () => untray(i.id, true));
-      line.append(what, rm);
-      const head = card.querySelector(':scope > .card-head');
-      if (head) head.after(line); else card.prepend(line);
-    }
-  };
-  let bar = null, says = '';
-  const drawBar = () => {
-    if (!tray.length) { if (bar) bar.remove(); bar = null; says = ''; return; }
-    if (!bar) {
-      bar = document.createElement('aside');
-      bar.className = 'tray-bar';
-      bar.setAttribute('aria-labelledby', 'tray-count');
-      document.body.append(bar);
-    }
-    const gone = tray.filter(i => i.gone).length;
-    bar.replaceChildren();
-    const head = document.createElement('div');
-    head.className = 'tray-head';
-    const count = document.createElement('h2');
-    count.id = 'tray-count';
-    count.textContent = tray.length + ' in the tray';
-    const acts = document.createElement('div');
-    acts.className = 'tray-acts';
-    const ok = button('a-validate', 'Send all (' + tray.length + ')');
-    ok.disabled = gone > 0;
-    ok.addEventListener('click', validate);
-    const empty = button('a-empty', 'Empty tray');
-    empty.addEventListener('click', () => confirmEmpty(acts));
-    acts.append(ok, empty);
-    head.append(count, acts);
-    const list = document.createElement('ul');
-    list.className = 'tray-items';
-    for (const i of tray) {
-      const li = document.createElement('li');
-      li.dataset.item = i.id;
-      if (i.gone) li.classList.add('is-gone');
-      if (i.refused) li.classList.add('is-refused');
-      const id = document.createElement('a');
-      id.className = 'tag';
-      id.textContent = i.ref;
-      if (!i.gone) id.href = '#' + i.card;
-      const kind = document.createElement('span');
-      kind.className = 'tray-kind';
-      kind.textContent = i.kind;
-      const text = document.createElement('span');
-      text.className = 'tray-text';
-      text.textContent = i.gone ? 'no longer on the page' : lineOf(i);
-      const rm = button('a-untray', 'Remove');
-      rm.setAttribute('aria-label', 'Remove ' + i.kind + ' on ' + i.ref);
-      rm.addEventListener('click', () => untray(i.id, false));
-      li.append(id, kind, text, rm);
-      if (i.refused) {
-        const why = document.createElement('p');
-        why.className = 'tray-why';
-        why.textContent = i.refused;
-        li.append(why);
-      }
-      list.append(li);
-    }
-    const note = document.createElement('p');
-    note.className = 'tray-says';
-    note.setAttribute('role', 'status');
-    note.textContent = says || (gone ? 'Remove the items no longer on the page to send them all.' : '');
-    bar.append(head, list, note);
-  };
-  const toTray = (f, sub, kind) => {
-    const card = f.closest('li[id]');
-    const fields = {};
-    for (const [k, v] of new FormData(f, sub)) {
-      if (k !== 'token' && typeof v === 'string' && !(k in fields)) fields[k] = v;
-    }
-    const i = {id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-               ref: fields.ref, kind, card: card.id, form: [...card.querySelectorAll('form.say')].indexOf(f), fields};
-    f.reset();
-    tray.push(i);
-    keepTray();
-    if (!sending) says = '';
-    markTray();
-    drawBar();
-    const line = card.querySelector('.tray-line[data-item="' + i.id + '"] button');
-    if (line) line.focus();
-  };
-  // Remove: the item leaves the tray, its form comes back; from a card the
-  // focus goes back to what the form was, from the bar to the bar
-  const untray = (id, fromCard) => {
-    const at = tray.findIndex(i => i.id === id);
-    if (at < 0) return;
-    tray.splice(at, 1);
-    keepTray();
-    says = '';
-    document.querySelector('.tray-line[data-item="' + id + '"]')?.remove();
-    const part = document.querySelector('[data-trayed="' + id + '"]');
-    if (part) { part.hidden = false; delete part.dataset.trayed; }
-    drawBar();
-    if (fromCard && part) (part.querySelector('summary, button') || part).focus();
-    else if (bar) (bar.querySelectorAll('.tray-items .a-untray')[Math.min(at, tray.length - 1)] || bar.querySelector('.a-validate')).focus();
-  };
-  const emptyTray = () => {
-    for (const i of [...tray]) untray(i.id, false);
-  };
-  // Empty asks inside the bar, never in a browser dialog
-  const confirmEmpty = acts => {
-    acts.replaceChildren();
-    const q = document.createElement('span');
-    q.className = 'tray-ask';
-    q.textContent = 'Empty the tray of ' + tray.length + '?';
-    const yes = button('a-empty', 'Yes, empty it');
-    yes.addEventListener('click', emptyTray);
-    const keep = button('a-keep', 'Keep them');
-    keep.addEventListener('click', () => { drawBar(); bar.querySelector('.a-empty').focus(); });
-    acts.append(q, yes, keep);
-    keep.focus();
-  };
-  // Send all: every item in one request, one write; refused, nothing is
-  // written and the tray keeps them all, the refused ones marked
-  const validate = async () => {
-    if (sending || !tray.length || tray.some(i => i.gone)) return;
-    const token = document.querySelector('form.say input[name="token"]')?.value || '';
-    // what is sent is what the tray holds now: an item added while the send
-    // is out stays in the tray, and only these leave it
-    const snap = [...tray];
-    sending = true;
-    says = 'Sending…';
-    drawBar();
-    let r = null, doc = null, refused = null;
-    try {
-      r = await fetch(ROOT + '/l/' + lid + '/say-batch', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: {'Content-Type': 'application/x-www-form-urlencoded'},
-        body: new URLSearchParams({token, items: JSON.stringify(snap.map(i => i.fields))}),
-      });
-      if (r.ok && r.redirected) doc = new DOMParser().parseFromString(await r.text(), 'text/html');
-      else if ((r.headers.get('Content-Type') || '').startsWith('application/json')) refused = await r.json();
-    } catch (err) { doc = null; }
-    if (!doc) {
-      sending = false;
-      for (const i of snap) delete i.refused;
-      for (const x of (refused && refused.items) || []) if (snap[x.item]) snap[x.item].refused = x.why;
-      keepTray();
-      says = refused ? refused.why : 'Not sent: the viewer did not answer' + (r ? ' (' + r.status + ')' : '') + '. The tray is kept.';
-      drawBar();
-      return;
-    }
-    const cards = [...new Set(snap.map(i => i.card))];
-    tray = tray.filter(i => !snap.includes(i));
-    keepTray();
-    says = '';
-    const [now, outside] = outsideOf(doc, cards);
-    await settle(() => {
-      for (const id of cards) {
-        const card = document.getElementById(id), fresh = doc.getElementById(id);
-        if (!card) continue;
-        if (!fresh) { card.remove(); continue; }
-        const mine = document.importNode(fresh, true);
-        if (/^[qp]-/.test(id) && mine.querySelector('.sent, .sent-line')) mine.classList.add('is-collapsed');
-        keepView(card, mine);
-        card.replaceWith(mine);
-        wire(mine);
-      }
-      redraw(doc);
-      syncView(doc);
-      markTray();
-      drawBar();
-    });
-    known = now;
-    rebase(doc, [...cards, ...redrawn]);
-    if (outside) await drawRest(doc); else here = doc.body.dataset.stamp || here;
-    sending = false;
-  };
-  // the switch, in the head's Details with the waker: off by default, per
-  // ledger; the fold's summary says its state beside the waker's
-  if (ledgerPage) {
-    const head = document.querySelector('.ledger-head');
-    const state = document.createElement('span');
-    state.className = 'batch-state';
-    const sw = document.createElement('div');
-    sw.className = 'batch-switch';
-    sw.innerHTML = '<input type="checkbox" role="switch" id="batch-mode" class="a-batch">'
-      + '<label for="batch-mode">Batch mode</label><span class="batch-says" id="batch-says"></span>';
-    const box = sw.querySelector('input');
-    box.setAttribute('aria-describedby', 'batch-says');
-    const sayMode = () => {
-      box.checked = batch;
-      sw.querySelector('.batch-says').textContent = batch
-        ? 'words, comments and drops wait in the tray until you send them all'
-        : 'each word, comment and drop is sent at once';
-      state.textContent = ', batch ' + (batch ? 'on' : 'off');
-      labelBatch(document);
-    };
-    box.addEventListener('change', () => {
-      batch = box.checked;
-      local.set(batchKey, batch ? '1' : '0');
-      sayMode();
-    });
-    sayMode();
-    placeSwitch = into => {
-      const fold = into && into.querySelector(':scope > .ledger-details');
-      if (!fold) return;
-      fold.querySelector(':scope > summary').append(state);
-      const at = fold.querySelector(':scope > .waker');
-      if (at) at.before(sw); else fold.append(sw);
-    };
-    placeSwitch(head);
-    markTray();
-    drawBar();
-  }
-  // Waiting on you in the order and with the filter the reader chose: the
-  // server draws every card and side-list row with its rating (data-risk,
-  // none when unrated) and its place in the oldest-first order
-  // (data-wait-order); the choice is kept in the browser, one for the
-  // ledger pages. Done again whenever the page draws something anew.
-  const VIEW_KEY = 'waiting-view';
-  const view = {order: 'oldest', show: 'all'};
-  try {
-    const kept = JSON.parse(local.get(VIEW_KEY));
-    if (kept && ['oldest', 'risk'].includes(kept.order)) view.order = kept.order;
-    if (kept && ['all', '4', '7'].includes(kept.show)) view.show = kept.show;
-  } catch (e) {}
-  const viewIsDefault = () => view.order === 'oldest' && view.show === 'all';
-  // a card answered stays in its place as a receipt, and is never hidden
-  const isReceipt = li => !!li.querySelector('.sent, .sent-line');
-  const placeOf = li => (li.dataset.waitOrder === undefined ? Infinity : +li.dataset.waitOrder);
-  const byView = (a, b) => {
-    if (view.order === 'risk') {
-      const [x, y] = [a.dataset.risk, b.dataset.risk];
-      if ((x === undefined) !== (y === undefined)) return x === undefined ? 1 : -1;
-      if (x !== y && x !== undefined) return y - x;
-    }
-    return (placeOf(a) - placeOf(b)) || 0;
-  };
-  const filtered = li => view.show !== 'all' && !isReceipt(li)
-    && !(li.dataset.risk !== undefined && +li.dataset.risk >= +view.show);
-  // the lists of what waits on the user: the section's cards, the side list's
-  // rows
-  const viewLists = () => [...document.querySelectorAll('section.waiting > ul.entries:not(.answered), nav.question-nav > ul')]
-    .filter(ul => ul.querySelector(':scope > li[data-wait-order]'));
-  // the receipt that takes a card's place keeps its rating and place
-  const keepView = (card, receipt) => {
-    for (const at of ['data-risk', 'data-wait-order']) {
-      const v = card.getAttribute(at);
-      if (v !== null) receipt.setAttribute(at, v);
-    }
-  };
-  // the ratings and places the server now draws, put on the cards and rows shown
-  const syncView = doc => {
-    const same = (sel, live) => {
-      for (const f of doc.querySelectorAll(sel)) {
-        const li = live(f);
-        if (!li || isReceipt(li)) continue;
-        for (const at of ['data-risk', 'data-wait-order']) {
-          const v = f.getAttribute(at);
-          if (v === null) li.removeAttribute(at); else li.setAttribute(at, v);
-        }
-      }
-    };
-    same('section.waiting > ul.entries:not(.answered) > li[data-wait-order][id]', f => document.getElementById(f.id));
-    same('nav.question-nav > ul > li[data-wait-order]', f => {
-      const href = f.querySelector('a')?.getAttribute('href');
-      return href && document.querySelector('nav.question-nav > ul > li[data-wait-order] > a[href="' + href + '"]')?.parentElement;
-    });
-    arrange();
-  };
-  // the card after the answered one in the displayed order, hidden ones
-  // skipped, the first displayed when none follows; LINK is the receipt's link
-  // to the next card in the server's order, which is the same one in the
-  // default view and is made to name this one in another
-  const nextCard = (card, link) => {
-    if (!link) return null;
-    if (viewIsDefault()) return document.getElementById(link.getAttribute('href').slice(1));
-    const shown = [...card.parentElement.children].filter(c => c === card || (c.matches('li[id]') && !c.hidden && !isReceipt(c)));
-    const next = shown[shown.indexOf(card) + 1] || shown.find(c => c !== card);
-    if (!next) { link.remove(); return null; }
-    link.setAttribute('href', '#' + next.id);
-    const said = [...link.childNodes].find(n => n.nodeType === 3);
-    if (said) said.nodeValue = 'Next waiting: ' + (next.querySelector('.card-head .text')?.textContent.trim() || next.id);
-    return next;
-  };
-  // the cards hidden, said politely at the top of the section: those with
-  // no rating, which no risk filter can place, counted apart
-  const hiddenSaid = (section, count, unrated) => {
-    let line = section.querySelector(':scope > .view-status');
-    if (!line) {
-      line = document.createElement('p');
-      line.className = 'view-status';
-      line.setAttribute('role', 'status');
-      line.tabIndex = -1;
-      (section.querySelector(':scope > form.give-all') || section.querySelector(':scope > .waiting-view')
-        || section.querySelector(':scope > h2')).after(line);
-    }
-    let said = line.querySelector('span');
-    if (!count) { if (said) line.replaceChildren(); return; }
-    if (!said) {
-      said = document.createElement('span');
-      line.replaceChildren(said, ' ', button('a-show-all', 'Show all'));
-    }
-    const text = count + ' hidden by the risk filter' + (unrated ? ' (' + unrated + ' unrated)' : '');
-    if (said.textContent !== text) said.textContent = text;
-  };
-  // the line under a group form's heading and the words of its confirm
-  // button, said for the pieces shown: the server's wording, from the facts
-  // it left on the form (data-pieces) for each piece
-  const band = n => n >= 7 ? 'is-high' : n >= 4 ? 'is-mid' : 'is-low';
-  const fitSummary = (form, shown) => {
-    const rows = JSON.parse(form.dataset.pieces).filter(r => shown.includes(r.id));
-    const words = rows.length * Number(form.dataset.per);
-    const top = key => Math.max(...rows.map(r => r[key]).filter(n => n != null));
-    const part = (cls, text, rate) => {
-      const span = document.createElement('span');
-      span.className = cls + (rate == null ? '' : ' ' + band(rate));
-      span.textContent = text;
-      return span;
-    };
-    const spans = [part('sum-count', rows.length + ' pieces, ' + words + ' words')];
-    for (const [cls, key, name] of [['sum-step', 'step', 'step'], ['sum-work', 'work', 'work']]) {
-      const n = top(key);
-      if (Number.isFinite(n)) spans.push(part(cls, 'highest ' + name + ' risk ' + n + '/10', n));
-    }
-    const irreversible = rows.filter(r => r.irreversible).map(r => r.id);
-    if (irreversible.length) spans.push(part('sum-irreversible', 'irreversible: ' + irreversible.join(', ')));
-    const line = form.querySelector('.give-all-sum');
-    line.replaceChildren(...spans.flatMap((s, i) => i ? [' ', s] : [s]));
-    form.querySelector('.a-send').textContent = 'Send all ' + words + ' words';
-  };
-  // a group form names, counts and sends only the pieces whose cards are
-  // shown: drawn from the server's form each time, and hidden when fewer
-  // than two pieces are left
-  const fitGroup = f => {
-    if (!groupSrc.has(f)) groupSrc.set(f, f.cloneNode(true));
-    const next = groupSrc.get(f).cloneNode(true);
-    const refs = next.querySelector('[name=refs]');
-    const ids = refs.value.split(' ');
-    const shown = ids.filter(id => !document.getElementById('p-' + id)?.hidden);
-    refs.setAttribute('value', shown.join(' '));
-    const said = next.querySelector('p');
-    said.firstChild.nodeValue = said.firstChild.nodeValue.replace(/\d+/, shown.length);
-    const labelled = [...next.querySelector('summary').childNodes].filter(n => n.nodeType === 3).pop();
-    labelled.nodeValue = labelled.nodeValue.replace(/\d+$/, shown.length);
-    fitSummary(next, shown);
-    next.querySelector('.a-cancel').hidden = false;
-    // an open confirmation stays open while the form is drawn again
-    if (f.querySelector('details')?.open) next.querySelector('details').open = true;
-    for (const a of next.querySelectorAll('.give-all-refs a.id-link')) {
-      if (shown.includes(a.getAttribute('href').slice(3))) continue;
-      const tip = a.nextElementSibling;
-      const gap = (tip?.matches('.tip') ? tip : a).nextSibling;
-      if (tip?.matches('.tip')) tip.remove();
-      if (gap?.nodeType === 3) gap.remove();
-      a.remove();
-    }
-    if (next.innerHTML !== f.innerHTML) f.replaceChildren(...next.childNodes);
-    const off = shown.length < 2;
-    if (f.hidden !== off) f.hidden = off;
-  };
-  // a list holding focus is left as it is, and sorted when focus leaves it
-  let unsorted = false;
-  const arrange = () => {
-    const control = document.querySelector('.waiting-view');
-    if (control) {
-      control.hidden = false;
-      for (const [name, value] of [['view-order', view.order], ['view-show', view.show]]) {
-        for (const r of control.querySelectorAll('input[name="' + name + '"]')) r.checked = r.value === value;
-      }
-    }
-    let hidden = 0, unrated = 0;
-    unsorted = false;
-    for (const ul of viewLists()) {
-      const rows = [...ul.children].filter(li => li.matches('li'));
-      if (ul.contains(document.activeElement)) unsorted = true;
-      else {
-        const want = [...rows].sort(byView);
-        want.forEach((li, i) => { if (ul.children[i] !== li) ul.insertBefore(li, ul.children[i]); });
-      }
-      for (const li of rows) {
-        const off = filtered(li);
-        if (li.hidden !== off) li.hidden = off;
-        if (off && ul.matches('.entries, .queue')) {
-          hidden++;
-          if (li.dataset.risk === undefined) unrated++;
-        }
-      }
-    }
-    const section = document.querySelector('section.waiting');
-    if (section && viewLists().length) hiddenSaid(section, hidden, unrated);
-    for (const f of document.querySelectorAll(giveAll)) fitGroup(f);
-  };
-  // a group form's confirmation: the focus goes to the send button when it
-  // opens; Cancel or Escape closes it and gives the focus back to the button
-  // that opened it. Delegated, as the form is drawn again by fitGroup.
-  document.addEventListener('toggle', e => {
-    if (e.target.matches?.('.give-all-fold') && e.target.open) e.target.querySelector('.a-send').focus();
-  }, true);
-  const closeGroup = fold => { fold.open = false; fold.querySelector('summary').focus(); };
-  document.addEventListener('click', e => {
-    const b = e.target.closest?.('.give-all .a-cancel');
-    if (b) closeGroup(b.closest('details'));
-  });
-  document.addEventListener('keydown', e => {
-    const fold = e.key === 'Escape' && e.target.closest?.('.give-all-fold[open]');
-    if (fold) { e.preventDefault(); closeGroup(fold); }
-  });
   // a summary diff's Open all / Close all: every file fold of that diff,
   // the label saying what the next press does
   const diffFolds = box => [...box.querySelectorAll('details.diff-file')];
@@ -2085,40 +1568,10 @@
     const box = e.target.matches?.('details.diff-file') && e.target.closest('.commit-diff');
     if (box) diffLabel(box);
   }, true);
-  const choose = () => { local.set(VIEW_KEY, JSON.stringify(view)); arrange(); };
-  document.addEventListener('change', e => {
-    const input = e.target.closest?.('.waiting-view input');
-    if (!input) return;
-    view[input.name === 'view-order' ? 'order' : 'show'] = input.value;
-    choose();
-  });
-  document.addEventListener('click', e => {
-    if (!e.target.closest?.('.view-status .a-show-all')) return;
-    view.show = 'all';
-    choose();
-    document.querySelector('.view-status')?.focus({preventScroll: true});
-  });
-  // a link to a card the risk filter hides shows every card first, so
-  // the link lands on its card rather than on nothing
-  document.addEventListener('click', e => {
-    const a = e.target.closest?.('a[href^="#"]');
-    const to = a && document.getElementById(a.getAttribute('href').slice(1));
-    if (!to || !to.closest('li[hidden]') || view.show === 'all') return;
-    view.show = 'all';
-    choose();
-  }, true);
-  document.addEventListener('focusout', () => { if (unsorted) setTimeout(arrange, 0); });
-  if (ledgerPage) {
-    new MutationObserver(records => {
-      const parts = r => [...r.addedNodes, ...r.removedNodes].some(n => n.nodeType === 1);
-      if (records.some(r => parts(r) && !r.target.closest?.('.view-status, form.give-all'))) arrange();
-    }).observe(document.querySelector('main'), {childList: true, subtree: true});
-    arrange();
-  }
   let live = false;
   // a ledger page watches its own ledger's stamp, which a write to another
   // ledger leaves alone; the index watches every ledger's
-  const watched = ledgerPage || threadsPage ? 'lid=' + encodeURIComponent(lid) : '';
+  const watched = threadsPage ? 'lid=' + encodeURIComponent(lid) : '';
   const poll = async () => {
     try {
       const r = await fetch(ROOT + '/stamp' + (watched ? '?' + watched : ''), {cache: 'no-store'});

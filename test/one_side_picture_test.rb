@@ -21,7 +21,7 @@ class OneSidePictureTest < ViewerTest
         ledger("mockup", file, "--piece", "P1", "--after")
         ledger("piece", "P1", "--commits", "abc1234")
         sign_in
-        https "/l/#{@lid}/cards"
+        record_get
         last_response.body[/id="record".*/m].to_s
     end
 

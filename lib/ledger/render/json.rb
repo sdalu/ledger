@@ -6,6 +6,7 @@ require "json"
 require "ledger/asks"
 require "ledger/series"
 require "ledger/derive"
+require "ledger/grant"
 require "ledger/render/json_attachments"
 require "ledger/render/json_builds"
 require "ledger/render/json_gates"
@@ -81,12 +82,13 @@ module Ledger
 
             private
 
-            # asks, tree and series.
+            # asks, tree, series and the standing grant.
             def rows
                 { asks: @parents.call(AskRows.new(@snapshot).call),
                   tree: TreeRows.new(@snapshot, @derive.triggers,
                                      @derive.flags).call,
-                  series: SeriesRows.new(@snapshot, @context.spent).call }
+                  series: SeriesRows.new(@snapshot, @context.spent).call,
+                  grant: Grant.json(@snapshot) }
             end
 
             # noticed, its items, inbox, asked, status and fails.

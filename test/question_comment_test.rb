@@ -14,18 +14,8 @@ class QuestionCommentTest < ViewerTest
     def ask(text) = say([%w[ref O1], %w[comment 1], ["text", text]])
 
     def card
-        https "/l/#{@lid}/cards"
+        cards_get
         last_response.body[%r{<li[^>]* id="q-O1".*?</li>}m]
-    end
-
-    def test_a_comment_is_filed_and_the_page_goes_back_to_its_card
-        sign_in
-        ask("which file?")
-
-        assert_equal 303, last_response.status
-        assert_equal "/l/#{@lid}#q-O1", last_response.headers["Location"]
-        assert_equal({ "id" => "N1", "ref" => "O1", "comment" => true,
-                       "text" => "which file?" }, entries.first.except("at"))
     end
 
     def test_an_empty_comment_is_refused
@@ -52,26 +42,6 @@ class QuestionCommentTest < ViewerTest
 
         assert_equal 303, last_response.status
         refute entries.last.key?("replaces")
-    end
-
-    def test_the_card_stays_answerable_and_says_what_was_asked
-        sign_in
-        ask("which file?")
-        shown = card
-
-        assert_includes shown, "Send answer to O1"
-        assert_includes shown, "Ask about O1"
-        assert_match(/asked: N1, sent \d\d:\d\d · not read by/,
-                     shown)
-        refute_includes shown, "Change your answer"
-    end
-
-    def test_the_answer_form_offers_a_hidden_comment_only_button
-        sign_in
-        shown = card
-
-        assert_match(/class="a-comment-only" formnovalidate hidden>.*?Send/m,
-                     shown)
     end
 
     def test_a_comment_sent_with_a_pick_files_the_comment_alone

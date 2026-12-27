@@ -37,4 +37,4 @@ the rule set, `Rakefile` layers `.rubocop.local.yml` on it).
 - **No private address or estate name in a tracked file**: they live in
   `config/app.local.rb` or the untracked `test/local.rb`
   (`test/tracked_files_test.rb`).
-- **Hooks never write a ledger** (`README.md`, At a glance).
+- **Gates never write a ledger**; the record hooks file what landed, through `bin/ledger` (`README.md`, At a glance).

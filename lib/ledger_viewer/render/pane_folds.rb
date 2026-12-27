@@ -92,13 +92,15 @@ module LedgerViewer
             # The pictures as the cards drew them (Mockups): thumbnails
             # that open in the lightbox, a before/after as one tile,
             # short text figures inline, a flag for a pruned or unpicked
-            # one. Open, for what the user came to look at.
+            # one. Open, for what the user came to look at; the request for
+            # a picture of an item that has none is in it, closed.
             def pictures_fold
                 pictures = Array(@row["pictures"])
-                html = pictures_html(pictures)
+                html = pictures_html(pictures) + @forms.picture_ask(pictures)
                 return if html.empty?
 
-                Fold.new("pics", "Pictures", pictures.length, html, true)
+                Fold.new("pics", "Pictures", pictures.length, html,
+                         !pictures.empty?)
             end
 
             def pictures_html(pictures)

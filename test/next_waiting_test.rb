@@ -7,8 +7,8 @@ require_relative "support/sends"
 
 # After an answer the page moves on to the first card still waiting
 # AFTER the answered one, in the page's order (the oldest wait first),
-# wrapping to the first only when none follows: in the receipt's link
-# (what the page script follows) and in the no-script redirect.
+# wrapping to the first only when none follows, in the redirect a send
+# answers.
 class NextWaitingTest < ViewerTest
     include LedgerFixture
     include PastClock
@@ -27,7 +27,6 @@ class NextWaitingTest < ViewerTest
         answer("O2")
 
         assert_equal "/l/#{@lid}#q-O3", last_response.headers["Location"]
-        assert_equal "q-O3", link("q-O2")
     end
 
     def test_an_answer_to_the_first_goes_to_the_second
@@ -35,7 +34,6 @@ class NextWaitingTest < ViewerTest
         answer("O1")
 
         assert_equal "/l/#{@lid}#q-O2", last_response.headers["Location"]
-        assert_equal "q-O2", link("q-O1")
     end
 
     def test_an_answer_to_the_last_wraps_to_the_first_waiting
@@ -43,7 +41,6 @@ class NextWaitingTest < ViewerTest
         answer("O3")
 
         assert_equal "/l/#{@lid}#q-O1", last_response.headers["Location"]
-        assert_equal "q-O1", link("q-O3")
     end
 
     def test_an_answer_skips_the_cards_already_answered
@@ -54,16 +51,11 @@ class NextWaitingTest < ViewerTest
         assert_equal "/l/#{@lid}#q-O2", last_response.headers["Location"]
     end
 
-    def test_with_nothing_left_the_page_stays_on_the_answered_card
+    def test_with_nothing_left_the_redirect_stays_on_the_answered_card
         sign_in
         %w[O1 O3 O2].each { answer(it) }
 
         assert_equal "/l/#{@lid}#q-O2", last_response.headers["Location"]
-        https "/l/#{@lid}/cards"
-        receipt = last_response.body[%r{<li[^>]* id="q-O2".*?</li>}m]
-
-        assert_includes receipt, "Nothing left waiting on you in this ledger"
-        refute_includes receipt, 'class="next-waiting"'
     end
 
     private
@@ -79,12 +71,5 @@ class NextWaitingTest < ViewerTest
 
     def answer(ref)
         say([["ref", ref], ["choice", "A = one#{ref[1..]}; slow"]])
-    end
-
-    # The anchor the receipt of the card ANCHOR links to.
-    def link(anchor)
-        https "/l/#{@lid}/cards"
-        card = last_response.body[%r{<li[^>]* id="#{anchor}".*?</li>}m]
-        card[/<a class="next-waiting" href="#([^"]+)"/, 1]
     end
 end

@@ -10,7 +10,7 @@ class LedgerPageTest < ViewerTest
     include LedgerFixture
 
     def test_a_program_without_a_session_is_refused_the_page
-        https "/l/#{@lid}/cards"
+        https "/l/#{@lid}"
 
         assert_equal 401, last_response.status
         refute_includes last_response.body, "Which one"
@@ -18,32 +18,24 @@ class LedgerPageTest < ViewerTest
 
     def test_the_page_after_sign_in_is_the_ledgers
         sign_in
-        https "/l/#{@lid}/cards"
+        https "/l/#{@lid}"
         body = last_response.body
 
         assert_predicate last_response, :ok?
-        assert_includes body, "<h1>gamma</h1>"
+        assert_includes body, ">gamma</h1>"
         assert_includes body, "Which one"
-        assert_includes body, %(action="/l/#{@lid}/say")
+        assert_includes body, %(data-say="/l/#{@lid}/say")
         assert_includes last_response.headers["Content-Type"], "text/html"
     end
 
     # The page already names its ledger: the details' status line
     # drops the title the line carries.
-    def test_the_details_status_line_has_no_title
-        sign_in
-        https "/l/#{@lid}/cards"
-        status = last_response.body[%r{<p class="status">(Status.*?)</p>}, 1]
-
-        assert_match(/\AStatus — criteria \d/, status)
-        refute_includes status, "Port the parser"
-    end
 
     def test_a_page_carries_the_viewers_headers
         sign_in
         csp = { "page" => LedgerViewer::Headers::PAGE_CSP }
 
-        ["/", "/l/#{@lid}/cards"].each do |path|
+        ["/", "/l/#{@lid}"].each do |path|
             https path
             headers = last_response.headers
 
@@ -62,9 +54,9 @@ class LedgerPageTest < ViewerTest
 
     def test_the_forms_carry_the_sessions_token
         sign_in
-        https "/l/#{@lid}/cards"
+        https "/l/#{@lid}"
         mine = tokens(last_response.body)
-        https "/l/#{@lid}/cards"
+        https "/l/#{@lid}"
 
         assert_equal 1, mine.uniq.length
         assert_match(/\A\h{64}\z/, mine.first)
@@ -73,26 +65,13 @@ class LedgerPageTest < ViewerTest
 
     def test_another_session_has_another_token
         sign_in
-        https "/l/#{@lid}/cards"
+        https "/l/#{@lid}"
         mine = tokens(last_response.body).first
         clear_cookies
         sign_in("bob")
-        https "/l/#{@lid}/cards"
+        https "/l/#{@lid}"
 
         refute_equal mine, tokens(last_response.body).first
-    end
-
-    def test_a_url_pointer_is_a_link_and_a_path_is_not
-        ledger("fact", "the spec says so — https://example.org/spec")
-        ledger("fact", "the parser starts here — lib/parse.rb:12-20")
-        sign_in
-        https "/l/#{@lid}/cards"
-        body = last_response.body
-
-        assert_includes body, %(<a href="https://example.org/spec" ) +
-                              %(rel="noopener" target="_blank">)
-        assert_includes body, %(<code title="file">lib/parse.rb:12-20</code>)
-        refute_match(%r{<a [^>]*>lib/parse\.rb}, body)
     end
 
     # The remains, the side list and the tile say a deferred piece and
@@ -101,20 +80,19 @@ class LedgerPageTest < ViewerTest
                 "opus, effort: high", "--status", "deferred", "--until",
                 "three closures"].freeze
 
-    def test_a_deferred_piece_shows_its_condition
-        ledger(*DEFERRED)
-        sign_in
-        https "/l/#{@lid}/cards"
+    def test_a_url_pointer_is_a_link_and_a_path_is_not
+        ledger("fact", "the spec says so — https://example.org/spec")
+        ledger("fact", "the parser starts here — lib/parse.rb:12-20")
+        record_get
+        body = last_response.body
 
-        [%(<span class="tag status">deferred</span>),
-         %(<div class="meta">until three closures · opus),
-         %(<span class="status">deferred · until three closures</span>),
-         "0 planned · 1 deferred</span>"].each do |html|
-            assert_includes last_response.body, html
-        end
+        assert_includes body, %(<a href="https://example.org/spec" ) +
+                              %(rel="noopener" target="_blank">)
+        assert_includes body, %(<code title="file">lib/parse.rb:12-20</code>)
+        refute_match(%r{<a [^>]*>lib/parse\.rb}, body)
     end
 
     def tokens(body)
-        body.scan(/name="token" value="([^"]*)"/).flatten
+        body.scan(/data-token="([^"]*)"/).flatten
     end
 end

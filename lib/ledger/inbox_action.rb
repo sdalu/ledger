@@ -56,8 +56,11 @@ module Ledger
             "keep" => Kind.new(%w[Z], {}, :reason,
                                "keep %<item>s noticed"),
             "acted-on" => Kind.new(%w[U], {}, nil,
-                                   "%<item>s was acted on")
+                                   "%<item>s was acted on"),
+            "revoke" => Kind.new([], {}, nil, "revoke the standing grant")
         }.freeze
+        # The kinds that are about an item (the ledger's own have none).
+        ON_ITEMS = KINDS.reject { |_, kind| kind.items.empty? }.freeze
         # Every field an action may hold, whichever it is.
         FIELDS = [*KINDS.values.flat_map { it.fields.keys },
                   *OPTIONAL.values.flat_map(&:keys)].uniq.freeze
@@ -86,11 +89,14 @@ module Ledger
             text_ok!(kind, fields["text"].to_s)
         end
 
+        # An action on the ledger as a whole (no letters) names no item.
         def item_ok!(kind, item)
             return if kind.items.include?(ITEM.match(item.to_s)&.[](1))
+            return if kind.items.empty? && item.to_s.empty?
 
-            raise Refused, "item is #{kind.items.map { "#{it}<n>" }
-                                          .join(", ")}, not #{item.inspect}"
+            names = kind.items.map { "#{it}<n>" }.join(", ")
+            names = "none, it is about the ledger" if names.empty?
+            raise Refused, "item is #{names}, not #{item.inspect}"
         end
 
         def own_fields!(kind, fields)

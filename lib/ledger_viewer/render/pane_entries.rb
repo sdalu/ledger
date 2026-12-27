@@ -41,7 +41,14 @@ module LedgerViewer
             def kind(row)
                 return "tree:#{row["action"]}" if row["action"]
                 return "word" unless row["word"].to_s.empty?
+
+                said_kind(row)
+            end
+
+            # The kind of an entry that is no action and no word.
+            def said_kind(row)
                 return "read" if row["read"]
+                return "picture" if row["picture"]
                 return "answer" if row["choice"] || row["picks"]
 
                 row["ref"] ? "comment" : "note"
@@ -59,6 +66,7 @@ module LedgerViewer
                 return "word #{row["word"]}" unless row["word"].to_s.empty?
                 return "mark read" if row["read"]
                 return "answer" if row["choice"] || row["picks"]
+                return "picture request" if row["picture"]
                 return "comment" if row["ref"]
 
                 "note to the session"

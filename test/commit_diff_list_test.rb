@@ -19,8 +19,8 @@ class CommitDiffListTest < ViewerTest
         ledger("piece", *args)
         ledger("piece", "P2", "--diff")
         sign_in
-        https "/l/#{@lid}/cards"
-        last_response.body[%r{<li[^>]* id="p-P2".*?</section>}m]
+        https "/l/#{@lid}/pane/P2"
+        last_response.body[%r{<section[^>]*data-section="change".*?</section>}m]
     end
 
     def stage_all(**files)

@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "builds_line"
 require_relative "commit_diff"
 require_relative "gates"
 require_relative "pane_folds"
@@ -78,8 +79,16 @@ module LedgerViewer
                  ["problem", "Problem", @row["problem"]],
                  ["risk", "Risk", risk(@row["risk"])],
                  ["done_when", "Done when", @row["done_when"]],
-                 ["evidence", "Evidence", @row["evidence"]],
+                 ["evidence", "Evidence", evidence],
                  ["kept", "Why it is kept", @row["kept_reason"]]]
+            end
+
+            # What a piece shows as evidence, then a line for the questions
+            # it builds (piece --builds).
+            def evidence
+                built = BuildsLine.text(@reading, @row)
+                [@row["evidence"].to_s, ("Builds #{built}" unless built.empty?)]
+                    .compact.reject(&:empty?).join("\n")
             end
 
             def question_parts

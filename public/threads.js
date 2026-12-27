@@ -64,6 +64,8 @@
   const unreadTotal = () => (model.asks || []).filter(a => a.unread).length;
   // entries sent from this page that name the thread and that no session has filed yet
   const sentMark = n => { const k = (model.band.refs || {})[n.id]; return k ? `<span class="thr-sentmark" title="${k} sent from this page, not filed: a session files it">▲ sent</span>` : ''; };
+  // how long a question or a word has waited on the user, from the band's waits
+  const waitAge = n => { const w = (model.band.waits || []).find(x => x.id === n.id); return w && w.since ? `<span class="thr-wage" title="waiting since ${fmt(w.since)}">waiting ${age(w.since).replace(' ago', '')}</span>` : ''; };
   const badge = n => { const u = unreadIn(n); return u ? `<span class="thr-badge">${u} unread</span>` : ''; };
 
   // a parked thread's trigger, in words: armed while it waits for its event, fired once the event has happened and nobody has taken the thread up; a picked or folded one says nothing here
@@ -129,7 +131,7 @@
     const cls = ['thr-node', n.id === sel ? 'is-sel' : '', onPath.has(n.id) && n.id !== sel ? 'is-onpath' : '',
       SETTLED.includes(n.state) && n.id !== sel ? 'is-dim' : '', n.state === 'parked' ? 'is-parked' : '', n.state === 'dropped' ? 'is-dropped' : ''].filter(Boolean).join(' ');
     const cur = n.id === sel ? ' aria-current="true"' : '';
-    const body = `<span class="thr-tw" aria-hidden="true"></span><span class="thr-t"><span class="thr-l1">${code(n)} ${pin(n)} ${link(n, `<span class="thr-ttl">${esc(n.title)}</span>`)}</span><span class="thr-l2"><span class="thr-nx">${esc(nextText(n))}</span>${owing(n)}${trig(n)}${flag(n)}</span></span><span class="thr-meta">${att(n)}${badge(n)}${sentMark(n)}${markSmall(n)}${chip(n)}${insideNote(n)}</span>`;
+    const body = `<span class="thr-tw" aria-hidden="true"></span><span class="thr-t"><span class="thr-l1">${code(n)} ${pin(n)} ${link(n, `<span class="thr-ttl">${esc(n.title)}</span>`)}</span><span class="thr-l2"><span class="thr-nx">${esc(nextText(n))}</span>${owing(n)}${waitAge(n)}${trig(n)}${flag(n)}</span></span><span class="thr-meta">${att(n)}${badge(n)}${sentMark(n)}${markSmall(n)}${chip(n)}${insideNote(n)}</span>`;
     if (!ch.length) return `<li class="leaf"><div class="${cls}"${cur}>${body}</div></li>`;
     const open = folds.has(n.id) ? folds.get(n.id) : defaultOpen(n, onPath);
     return `<li><details data-id="${n.id}"${open ? ' open' : ''}><summary class="${cls}"${cur}>${body}</summary><ul>${outlineList(ch, `settled:${n.id}`, onPath)}</ul></details></li>`;
@@ -212,9 +214,13 @@
     const onPath = mapPath(), pathEdge = new Set(path(sel).map(n => n.id));
     const nodes = mapModel();
     mapById = Object.fromEntries(nodes.map(n => [n.id, n]));
-    const lay = ThreadsLayout.map(nodes, id => mapIsOpen(mapById[id], onPath));
+    const lay = ThreadsLayout.map(nodes, id => mapIsOpen(mapById[id], onPath), onPath);
     const edges = lay.edges.map(e => `<path class="thr-edge${pathEdge.has(e.to) ? ' is-path' : ''}" d="M${e.x1} ${e.y1} C ${e.x1 + 22} ${e.y1}, ${e.x2 - 22} ${e.y2}, ${e.x2} ${e.y2}"/>`).join('');
-    return `<div class="thr-mapbox"><svg class="thr-map" role="group" aria-label="Thread map" viewBox="0 0 ${lay.width} ${lay.height}" width="${lay.width}" height="${lay.height}">${edges}${lay.boxes.map(b => mapNode(b, onPath)).join('')}</svg></div>`;
+    const rt = path(sel)[0], rb = lay.boxes.find(x => x.id === rt.id) || {y: 0};
+    const short = rt.title.length > 16 ? rt.title.slice(0, 15) + '…' : rt.title;
+    // the root's chip in a gutter beside the scrolling box, not over it, so it covers no box; mapScroll shows the gutter only when the path does not fit the box
+    const chip = `<div class="thr-rootgut" hidden><button type="button" class="thr-rootchip" data-root="${rt.id}" data-y="${rb.y + 18}" style="margin-block-start:${rb.y + 18}px" aria-label="Back to the root of the path, ${esc(rt.id + ', ' + rt.title)}"><b>${rt.id}</b> ${esc(short)}</button></div>`;
+    return `<div class="thr-mapwrap">${chip}<div class="thr-mapbox"><svg class="thr-map" role="group" aria-label="Thread map" viewBox="0 0 ${lay.width} ${lay.height}" width="${lay.width}" height="${lay.height}">${edges}${lay.boxes.map(b => mapNode(b, onPath)).join('')}</svg></div></div>`;
   };
 
   /* D. board: a column per state, each card its code, title and next step; a long column shows CAP and "+k more" */
@@ -370,15 +376,26 @@
     if (shown !== view) { shown = view; note({event: 'view-opened', detail: view}); }
     root.dispatchEvent(new CustomEvent('thr:drawn', {bubbles: false}));
   }
-  // the map's own box: where the user had scrolled it, else the selection brought in (scrollIntoView does not reach an SVG element inside a scrolling box in every browser)
+  // the map's own box: where the user had scrolled it, else the selection and the path's root brought in (scrollIntoView does not reach an SVG element inside a scrolling box in every browser). The path fits the box: it starts at the root. It does not: a gutter beside the box (as wide as the root's chip plus its padding, so no box lies under the chip) holds the chip, and the selection comes fully into the narrowed box (its right edge plus MAP_PAD); the chip scrolls back to the root
   let mapSel = null;
+  const MAP_PAD = 16;
   const mapScroll = (box, kept) => {
     if (!box) return;
-    if (kept) { [box.scrollLeft, box.scrollTop] = kept; return; }
-    const at = box.querySelector('.is-sel .box');
-    if (!at) return;
-    const a = box.getBoundingClientRect(), r = at.getBoundingClientRect();
-    if (r.right > a.right || r.left < a.left) box.scrollLeft += r.left - a.left - 16;
+    const gut = box.parentElement.querySelector('.thr-rootgut'), chip = gut?.querySelector('.thr-rootchip');
+    const at = box.querySelector('.is-sel .box'), top = chip && box.querySelector(`.thr-scode[data-id="${chip.dataset.root}"]`)?.closest('.thr-gnode').querySelector('.box');
+    if (!at || !top) { if (kept) [box.scrollLeft, box.scrollTop] = kept; return; }
+    const a = box.getBoundingClientRect(), x = e => e.getBoundingClientRect().left - a.left + box.scrollLeft;
+    const rootL = x(top), selR = x(at) + at.getBoundingClientRect().width;
+    // the gutter is hidden as drawn, so clientWidth is the whole width here
+    gut.hidden = selR + MAP_PAD - (rootL - MAP_PAD) <= box.clientWidth;
+    if (kept) [box.scrollLeft, box.scrollTop] = kept;
+    else box.scrollLeft = gut.hidden ? rootL - MAP_PAD : selR + MAP_PAD - box.clientWidth;
+    box.addEventListener('scroll', () => { chip.style.marginBlockStart = `${Number(chip.dataset.y) - box.scrollTop}px`; }, {passive: true});
+    chip.style.marginBlockStart = `${Number(chip.dataset.y) - box.scrollTop}px`;
+    chip.addEventListener('click', () => {
+      box.scrollLeft = rootL - MAP_PAD;
+      box.querySelector(`.thr-scode[data-id="${chip.dataset.root}"]`)?.focus({preventScroll: true});
+    });
   };
   const render = () => keepFocus(draw);
 

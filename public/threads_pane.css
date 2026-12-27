@@ -17,6 +17,8 @@
     background: var(--panel);
     cursor: pointer;
   }
+  .band-grant { display: flex; flex: none; gap: var(--space-xs); align-items: center; }
+  .band-auto { font-weight: 600; }
   .thr-flag.is-fired { border-color: var(--ask); color: var(--ask); }
   .thr-flag.is-warn { border-color: var(--fail); color: var(--fail); }
   .thr-wcount { display: inline-block; min-inline-size: 1.4em; padding: 0 0.35em; border-radius: 999px; text-align: center; color: var(--on-state); background: var(--ask); }

@@ -1,12 +1,19 @@
+<%# <%== carries the options' pictures; each option and each item has a box for a comment, as the answer's notes (note:KEY). %>
 <% if sent %><section class="thr-psec" data-section="answer"><h3>Your answer</h3><p class="thr-sent" data-entry="<%= sent.id %>">Answer sent, not filed (<%= sent.id %>).</p><%== withdraw.call(sent) %></section>
-<% else %><form class="thr-form" method="post" action="/l/<%= lid %>/say" data-form="answer" data-ref="<%= id %>" data-required="choice">
+<% else %><form class="thr-form" method="post" action="/l/<%= lid %>/say" data-form="answer" data-ref="<%= id %>" data-required="<%= items.empty? ? "choice" : "picks" %>">
 <input type="hidden" name="token" value="<%= token %>"><input type="hidden" name="ref" value="<%= id %>">
 <h3>Your answer</h3>
-<% choices.each_with_index do |choice, at| %><label class="thr-choice"><input type="radio" name="choice" value="<%= choice[:value] %>" id="f-<%= id %>-answer-choice-<%= at %>"><span><b><%= choice[:label] %></b><% if choice[:recommended] %> <span class="thr-mtag">recommended</span><% end %><br><span class="thr-effect"><%= choice[:effect] %><% unless choice[:cost].empty? %> (cost: <%= choice[:cost] %>)<% end %></span></span></label>
+<%== moved %>
+<% if items.empty? %><% choices.each_with_index do |choice, at| %><label class="thr-choice"><input type="radio" name="choice" value="<%= choice[:value] %>" id="f-<%= id %>-answer-choice-<%= at %>"<% if choice[:note][:needs] %> data-needs-note<% end %>><span><b><%= choice[:label] %></b><% if choice[:recommended] %> <span class="thr-mtag">recommended</span><% end %><br><span class="thr-effect"><%= choice[:effect] %><% unless choice[:cost].empty? %> (cost: <%= choice[:cost] %>)<% end %></span></span></label>
 <% unless choice[:shot].empty? %><div class="thr-shot"><%== choice[:shot] %></div><% end %>
-<% end %>
+<details class="thr-note" data-key="note-<%= at %>"<% if choice[:note][:needs] %> open<% end %>><summary>Comment on <%= choice[:label] %></summary><% if choice[:note][:needs] %><p class="thr-hint">This option needs your comment: say it here.</p><% end %><textarea id="f-<%= id %>-answer-note-<%= at %>" name="note:<%= choice[:note][:key] %>" rows="2" maxlength="4000" aria-label="Comment on <%= choice[:label] %>"></textarea></details>
+<% end %><% else %><ul class="thr-opts"><% choices.each do |choice| %><li><b><%= choice[:label] %></b> <span class="thr-effect"><%= choice[:effect] %><% unless choice[:cost].empty? %> (cost: <%= choice[:cost] %>)<% end %></span></li>
+<% end %></ul>
+<% items.each_with_index do |item, at| %><fieldset class="thr-pick"><legend><%= item[:item] %></legend><% item[:options].each_with_index do |option, nth| %><label class="thr-kind"><input type="radio" name="pick:<%= item[:item] %>" value="<%= option[:value] %>" id="f-<%= id %>-answer-pick-<%= at %>-<%= nth %>"> <%= option[:code] %></label>
+<% end %><details class="thr-note" data-key="note-<%= at %>"><summary>Comment on <%= item[:item] %></summary><textarea id="f-<%= id %>-answer-note-<%= at %>" name="note:<%= item[:note][:key] %>" rows="2" maxlength="4000" aria-label="Comment on <%= item[:item] %>"></textarea></details></fieldset>
+<% end %><% end %>
 <label for="f-<%= id %>-answer-text">Say what you chose and why</label>
 <textarea id="f-<%= id %>-answer-text" name="text" rows="2" maxlength="4000"></textarea>
-<p class="thr-btns"><button type="submit" class="thr-btn is-primary">Answer</button></p>
+<p class="thr-btns"><button type="submit" class="thr-btn is-primary">Answer</button><% unless starts.empty? %><button type="submit" class="thr-btn" data-start="<%= starts %>" title="Answer, then send the start of <%= starts %>: two entries">Answer and start <%= starts %></button><% end %><button type="submit" class="thr-btn" name="comment" value="1" data-comment-only title="Send what you wrote, with the comments on the options, as a comment on <%= id %>: no answer">Send comment only</button></p>
 <p class="thr-fmsg" role="alert" hidden></p>
 </form><% end %>

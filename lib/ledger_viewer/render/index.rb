@@ -19,7 +19,8 @@ module LedgerViewer
         # in each project (Resume), the pins, and the ledger page's pane
         # mounted beside them, in which an item opens.
         class Index
-            STYLES = %w[threads.css threads_pane.css index.css shell.css].freeze
+            STYLES = %w[threads.css threads_pane.css threads_moved.css index.css
+                        shell.css].freeze
             SCRIPTS = %w[index.js threads_pane.js shell.js].freeze
             NOT_MARKED = %(<span class="muted">Mark a ledger seen to count ) \
                          "what moved.</span>"

@@ -3,6 +3,7 @@
 <p class="thr-pline"><span class="thr-pcode"><%= id %></span> <span class="thr-chip is-<%= state %>"><%= state %></span> <span class="thr-pkind"><%= kind_name %></span></p>
 <h2 id="thr-pane-h" tabindex="-1"><%= title %></h2>
 <% unless owes.empty? %><p class="thr-owes"><%== owes %></p><% end %>
+<% unless age.empty? %><p class="thr-age"><%= age %></p><% end %>
 <% unless marks.empty? %><p class="thr-marks"><% marks.each do |mark| %><span class="thr-mtag"><%== mark %></span> <% end %></p><% end %>
 </header>
 <%== lead %>

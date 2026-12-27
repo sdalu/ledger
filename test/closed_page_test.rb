@@ -76,17 +76,16 @@ class ClosedPageTest < ViewerTest
     def test_a_ledger_with_a_live_one_at_its_address_is_told_apart
         LedgerCommands.run(@journal, "new", @ledger, *GOAL)
 
-        assert_includes closed("/l/#{@lid}/cards"), %(action="/l/#{@lid}/say")
+        assert_includes closed("/l/#{@lid}"), %(data-say="/l/#{@lid}/say")
         assert_read_only(closed("/closed/#{gamma}"))
     end
 
     def test_the_live_page_is_not_read_only
         lid = Digest::SHA1.hexdigest(Fixture.alpha(@dir))[0, 10]
-        body = closed("/l/#{lid}/cards")
+        body = closed("/l/#{lid}")
 
-        assert_includes body, "<form"
-        assert_includes body, "Leave a note"
-        assert_includes body, 'data-page="ledger"'
+        assert_includes body, "data-say="
+        assert_includes body, 'data-page="threads"'
         refute_includes body, 'data-page="closed"'
     end
 end

@@ -51,8 +51,9 @@ module LedgerViewer
                 @done = done
             end
 
+            # Those on an item: the ledger's own, the Revoke, are the band's.
             def actions
-                Ledger::InboxAction::KINDS.map { action(*it) }
+                Ledger::InboxAction::ON_ITEMS.map { action(*it) }
             end
 
             # The threads a thread may go under or into: a goal, a piece

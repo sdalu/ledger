@@ -9,7 +9,8 @@ module LedgerViewer
     # The user's tree actions on a thread: re-parent, park, merge,
     # not-a-thread, open-here, done-and-back and supersede, each an entry
     # holding `action`, `item` and the action's fields (Ledger::
-    # InboxAction) and no `ref`. A form that names an `action` is read by
+    # InboxAction) and no `ref`; the Revoke of the standing grant names
+    # no item. A form that names an `action` is read by
     # this class instead of Say. Checked against the ledger as it stands,
     # as every send is (SayTreeRules); the page never changes an item, a
     # session files the entry with the command it is listed with. Every
@@ -38,7 +39,7 @@ module LedgerViewer
                 refuse(409, "An action is #{ACTIONS.keys.join(", ")}.")
             fields.merge!("action" => name, "item" => @form["item"].strip)
             refuse(409, "Name the item the action is about.") if
-                fields["item"].empty?
+                fields["item"].empty? && !kind.items.empty?
             own_fields(kind, fields)
             check_action(kind, fields)
         end
@@ -63,7 +64,7 @@ module LedgerViewer
         end
 
         def check_action(kind, fields)
-            found(item_of(fields["item"], kind))
+            found(item_of(fields["item"], kind)) unless kind.items.empty?
             rule = :"do_#{fields["action"].tr("-", "_")}"
             send(rule, fields) if respond_to?(rule, true)
             Ledger::InboxAction.check!(fields.merge("text" => @text))

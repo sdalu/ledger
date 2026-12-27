@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-# browser_run.rb -- the viewer's browser checks (test/browser/
-# viewer.cjs, unchanged) against this viewer, in Chrome and Firefox: the
+# browser_run.rb -- the viewer's browser checks (test/browser/ and
+# test/browser_pages.cjs) against this viewer, in Chrome and Firefox: the
 # ledger those checks expect made by bin/ledger's words in a sandbox
 # journal (test/support/browser_fixture.rb), this app on a free port
 # over it, a user made and signed in, and the browser handed that
@@ -179,7 +179,6 @@ module BrowserRun
     # The shared browser test, once per browser, then every page.
     class Checks
         SHIM = File.join(__dir__, "browser_session.cjs")
-        VIEWER = File.join(__dir__, "browser", "viewer.cjs")
         PAGES = File.join(__dir__, "browser_pages.cjs")
         SIGN_IN = File.join(__dir__, "browser", "sign_in.cjs")
         KEYS = File.join(__dir__, "browser", "keys.cjs")
@@ -243,8 +242,7 @@ module BrowserRun
 
         # One script's check, once per browser, on a ledger of its own
         # made by FIXTURE: TAG names its directory; ROW is [tag, fixture,
-        # script, where], WHERE what follows the ledger's address in the
-        # page's URL (nothing, or "/cards").
+        # script], which opens the ledger's own page.
         def own_passes?(sandbox, cookie, row)
             @browsers.map do |name, exe|
                 next true unless File.executable?(exe)
@@ -254,14 +252,14 @@ module BrowserRun
         end
 
         def own_run(sandbox, cookie, name, row)
-            tag, fixture, script, at = row
+            tag, fixture, script = row
             address = File.join(sandbox.dir, "#{tag}-#{name}", ".claude",
                                 "LEDGER.md")
             build(sandbox, fixture, address)
             lid = Digest::SHA1.hexdigest(address)[0, 10]
             system(env(sandbox, cookie), "node",
                    File.join(__dir__, "browser", script),
-                   "#{sandbox.base}/l/#{lid}#{at}", name, address)
+                   "#{sandbox.base}/l/#{lid}", name, address)
         end
 
         def build(sandbox, fixture, address)
@@ -277,7 +275,7 @@ module BrowserRun
                 return true
             end
             env = env(sandbox, cookie)
-            [[VIEWER, sandbox.ledger], [PAGES], [SIGN_IN],
+            [[PAGES], [SIGN_IN],
              [TARGETS, sandbox.ledger]].map do |script, *with|
                 system(env, "node", script, sandbox.base, *with, name)
             end.all?

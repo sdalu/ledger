@@ -11,8 +11,9 @@ class WakerPageTest < ViewerTest
     include Sends
 
     def head
-        https "/l/#{@lid}/cards"
-        last_response.body[%r{<header class="ledger-head">.*?</header>}m]
+        record_get
+        controls = %r{<section class="thr-ledger-controls">.*?</section>}m
+        last_response.body[controls]
     end
 
     def waker = @journal.ledger(@ledger)[:waker]

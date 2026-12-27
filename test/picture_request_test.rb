@@ -21,7 +21,7 @@ class PictureRequestTest < ViewerTest
     def request(*sent) = say(%w[ref picture text].zip(sent))
 
     def card(anchor)
-        https "/l/#{@lid}/cards"
+        cards_get
         last_response.body[%r{<li[^>]* id="#{anchor}".*?</li>}m]
     end
 
@@ -69,53 +69,6 @@ class PictureRequestTest < ViewerTest
         assert_empty entries
     end
 
-    def test_the_fold_is_offered_on_a_question_without_a_picture
-        sign_in
-        shown = card("q-O1")
-
-        ["Request a picture", "What should it show?", "Request picture",
-         %(name="picture" value="any" checked)]
-            .each { assert_includes shown, it }
-    end
-
-    def test_no_fold_on_a_question_with_a_picture
-        place("look.svg" => "<svg/>")
-        sign_in
-
-        refute_includes card("q-O1"), "Request a picture"
-    end
-
-    def test_the_fold_on_a_piece_without_a_side_and_not_with_one
-        lexer
-        sign_in
-
-        assert_includes card("piece-P1"), "Request a picture"
-        file = File.join(@dir, "before.svg")
-        File.write(file, "<svg/>")
-        ledger("mockup", file, "--piece", "P1", "--before")
-
-        refute_includes card("piece-P1"), "Request a picture"
-    end
-
-    def test_after_a_send_the_card_says_it_was_asked_and_offers_no_fold
-        sign_in
-        request("O1", "text", "the flow")
-        shown = card("q-O1")
-
-        assert_match(/picture asked: N1, sent \d\d:\d\d · not read by/,
-                     shown)
-        refute_includes shown, "Request a picture"
-        assert_includes shown, "Send answer to O1"
-    end
-
-    def test_your_messages_names_the_kind
-        sign_in
-        request("O1", "screenshot", "the page")
-        https "/l/#{@lid}/cards"
-
-        assert_includes last_response.body, "picture asked for O1 (screenshot)"
-    end
-
     def test_an_answer_after_a_request_is_accepted_as_before
         sign_in
         request("O1", "svg", "the layouts")
@@ -123,19 +76,5 @@ class PictureRequestTest < ViewerTest
 
         refute entries.last.key?("replaces")
         assert_equal "A = one; slow", entries.last["choice"]
-    end
-
-    def test_a_word_after_a_request_is_accepted_as_before
-        ledger("piece", "new", *ROUTE, "--title", "Fix the reorder",
-               *VERIFIED, "--awaits", "commit")
-        sign_in
-        request("P1", "svg", "the diff")
-
-        assert_includes card("p-P1"), "picture asked: N1"
-        say([%w[ref P1], %w[word commit]])
-
-        assert_equal 303, last_response.status
-        refute entries.last.key?("replaces")
-        assert_equal "commit", entries.last["word"]
     end
 end

@@ -111,18 +111,4 @@ class OptionCommentsTest < ViewerTest
         assert_equal 400, last_response.status
         assert_empty entries
     end
-
-    def test_the_form_offers_clear_buttons_and_a_standing_status
-        sign_in
-        https "/l/#{@lid}/cards"
-        card = last_response.body[%r{<li[^>]* id="q-O1".*?</li>}m]
-
-        assert_match(/<button type="button" class="a-clear-choice" hidden>/,
-                     card)
-        assert_includes card, 'class="visually-hidden say-status" ' \
-                              'role="status"'
-        assert_equal %w[S1 S2], last_response.body.scan(
-            /aria-label="Clear choice for (\w+)"/
-        ).flatten
-    end
 end

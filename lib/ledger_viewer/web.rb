@@ -79,16 +79,6 @@ module LedgerViewer
             settings.renderer.threads(entry, form_token)
         end
 
-        # The cards page: what the live ledger's page held before the pane
-        # took its words, answers and tree actions, and which the pane does
-        # not yet hold (the picture asks, the comments on options, Send
-        # all, the tray, the risk filter, the builds and the delegates).
-        get %r{/l/([0-9a-f]{10})/cards} do |lid|
-            entry = settings.ledgers.find(lid) or not_found
-            page_headers
-            settings.renderer.cards(entry, form_token)
-        end
-
         # The links page of a piece or a decision: what led to it, what
         # it led to. An id the ledger does not hold is not found.
         get %r{/l/([0-9a-f]{10})/why/([PX][1-9]\d*)} do |lid, id|

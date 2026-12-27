@@ -4,6 +4,7 @@ require "json"
 require "time"
 
 require_relative "building"
+require_relative "granting"
 require_relative "helpers"
 require_relative "standing"
 require_relative "terms"
@@ -24,6 +25,7 @@ module LedgerViewer
             Counts = Data.define(:crit_met, :crit, :verified, :pieces, :kept)
 
             include Building
+            include Granting
             include Standing
             include WaitingOrder
 

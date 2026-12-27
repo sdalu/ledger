@@ -102,6 +102,15 @@ module LedgerViewer
                         "is acted on.")
         end
 
+        # The grant is revoked once, and only while it holds.
+        def do_revoke(_fields)
+            refuse(409, "This ledger has no standing grant to revoke.") unless
+                @data["grant"]
+            return unless @reading.revoke_sent?
+
+            refuse(409, "The revoke is already sent and not filed.")
+        end
+
         def do_supersede(fields)
             by = fields["by"]
             item = fields["item"]

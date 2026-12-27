@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../links_graph"
+require_relative "age"
 require_relative "closed_list"
 require_relative "closed_page"
 require_relative "helpers"
@@ -56,15 +57,8 @@ module LedgerViewer
             # controls and its record.
             def record(entry, token)
                 noticed = @ledgers.threads_facts(entry).noticed
-                @ledger.record(entry, @ledgers.read(entry), token, noticed)
-            end
-
-            # The cards page of the live ledger `entry`: the old ledger page,
-            # its forms and cards as they were; its stamp is the ledger's
-            # alone, as the page's.
-            def cards(entry, token)
-                @ledger.html(entry, @ledgers.read(entry), Stamp.of([entry]),
-                             token)
+                Age.mark(@ledger.record(entry, @ledgers.read(entry), token,
+                                        noticed))
             end
 
             # The pane of item `id` of the ledger `entry`, a fragment, or

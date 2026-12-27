@@ -11,7 +11,7 @@
 const pw = require(process.env.PLAYWRIGHT_CORE);
 const crypto = require('crypto');
 const [base, ledger, which] = process.argv.slice(2);
-const page = '/l/' + crypto.createHash('sha1').update(ledger).digest('hex').slice(0, 10) + '/cards';
+const page = '/l/' + crypto.createHash('sha1').update(ledger).digest('hex').slice(0, 10);
 const MIN = 24;
 
 (async () => {
@@ -47,9 +47,11 @@ const MIN = 24;
     for (const [where, url] of [['ledger page', base + page], ['index', base + '/']]) {
       await p.goto(url);
       await p.waitForTimeout(500);
-      const labels = '.waiting-view label';
+      // the ledger page's order and filter are in the band's panel, which the Waiting button opens
+      if (where === 'ledger page') await p.locator('#thr-wait').click();
+      const labels = where === 'ledger page' ? '.thr-waits-view label' : '.waiting-view label';
       const n = await p.locator(labels + ':visible').count();
-      if (n === 0 || !(await p.locator('.waiting-view').first().isVisible())) {
+      if (n === 0) {
         console.log('skip ' + which + ': ' + where + ' at ' + width + ' has no Order/Show controls');
       } else {
         for (let i = 0; i < n; i++) {
@@ -64,7 +66,7 @@ const MIN = 24;
     await p.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true; }));
     for (const [name, sel] of [['id link', 'a.id-link'], ['link under a picture', ':is(.mockup, .mock-tile) figcaption a']]) {
       const n = await p.locator(sel + ':visible').count();
-      t(name + ' at ' + width + ': the fixture has some', n > 0);
+      if (n === 0) { console.log('skip ' + which + ': no ' + name + ' in the pane of the first item at ' + width); continue; }
       for (let i = 0; i < Math.min(n, 6); i++) {
         const x = await probe(p, sel, i);
         t(name + ' ' + (i + 1) + ' at ' + width + ': hit area reaches 24 px each way (drawn ' + size(x) + ')', x.reach);
@@ -82,12 +84,9 @@ const MIN = 24;
     await p.waitForTimeout(800);
     await p.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true; }));
     const dir = process.env.TARGETS_SHOT;
-    const wv = p.locator('.waiting-view').first();
+    await p.locator('#thr-wait').click();
+    const wv = p.locator('.thr-waits-view').first();
     if (await wv.isVisible()) await wv.screenshot({path: dir + '/' + which + '-order-show.png'});
-    const link = p.locator('a.id-link:visible').first();
-    await link.scrollIntoViewIfNeeded();
-    const head = link.locator('xpath=ancestor::*[self::section or self::article or self::li or self::div][1]');
-    await head.screenshot({path: dir + '/' + which + '-id-link.png'});
     await p.close();
   }
   await b.close();

@@ -2,7 +2,9 @@
 
 require "ledger/text/step_risk"
 
+require_relative "pane_answer"
 require_relative "pane_draw"
+require_relative "pane_picture_ask"
 require_relative "pane_tree_form"
 require_relative "reading"
 require_relative "terms"
@@ -53,8 +55,19 @@ module LedgerViewer
             def answer(question, open:)
                 return "" unless open && question["preparing"].nil?
 
+                answers = PaneAnswer.new(@ids.fetch(:mockups), @reading, @scope)
                 draw("pane_answer", sent: sent("answer"),
-                                    choices: choices(question))
+                                    choices: answers.choices(question),
+                                    items: answers.items(question),
+                                    starts: answers.starts(question),
+                                    moved: answers.moved(question))
+            end
+
+            # The request for a picture, for the Pictures fold of an item
+            # holding `pictures`.
+            def picture_ask(pictures)
+                PanePictureAsk.new(@views, @scope, @reading, @ids)
+                              .html(pictures)
             end
 
             def read(ask)
@@ -110,20 +123,6 @@ module LedgerViewer
                 { word: name, label: Terms::WORD_LABEL.fetch(name),
                   first: at.zero?, confirm: CONFIRM[name],
                   risk: Ledger::Text::StepRisk.of(name, irreversible:) }
-            end
-
-            # Each option's picture is its tile (Mockups#shots), drawn
-            # under it as the question's card drew it.
-            def choices(question)
-                recommended = question["recommend"].to_s
-                shots = @ids.fetch(:mockups).shots(question)
-                question["choices"].map do |choice|
-                    { value: choice["text"], label: choice["label"],
-                      effect: choice["effect"].to_s,
-                      cost: choice["cost"].to_s,
-                      shot: shots.fetch(choice["text"], ""),
-                      recommended: recommended.start_with?(choice["label"]) }
-                end
             end
 
             # Whether the tool takes a comment on the item as such.

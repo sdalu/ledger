@@ -6,6 +6,7 @@ require_relative "decisions"
 require_relative "entry"
 require_relative "links"
 require_relative "raid_fold"
+require_relative "record_builds"
 require_relative "record_states"
 require_relative "reading"
 require_relative "running"
@@ -66,6 +67,7 @@ module LedgerViewer
                 reading = @reading
                 [raid, ["criteria-met", "Criteria marked", marked],
                  ["pieces-settled", "Pieces done, dropped or kept", settled],
+                 ["builds", "Builds", RecordBuilds.new(reading, @entry).rows],
                  *lines("constraints", "Constraints", reading.constraints),
                  *lines("facts", "Facts", reading.facts),
                  ["decisions", "Decisions", decisions,

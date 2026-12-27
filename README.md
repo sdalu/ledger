@@ -6,9 +6,13 @@ session to it, and a local viewer where the user answers.
 
 ## At a glance
 
-A session writes its ledger only through `bin/ledger`; the hooks read
-the journal and never write a ledger (two record sessions for the
-waker); the viewer writes the user's entries and the waker's switch.
+A session writes its ledger only through `bin/ledger`; the gates
+(the PreToolUse hooks) read the journal and never write a ledger, and the
+record hooks file what landed, through `bin/ledger` (commit-record: the
+commits a piece landed, and the uses of a standing grant), besides writing
+the waker's session tables and the small files beside the journal
+(`pushes`, `heads`, `edits`, `grant_uses`); the viewer writes the user's
+entries and the waker's switch.
 `bin/ledger-waker` rings an idle session when an entry of the user's
 waits. `docs/journal.md` is the design note: the schema, the write
 path, the derived states, the command contract, the check rules, the
@@ -464,6 +468,24 @@ P4` (JSON: `series` on the ledger and on each piece it names; the
 viewer's card, a `Series word:` line); `close` drops what is pending
 and says `dropped: …`. `series-filed` and `series-consumed` are
 outcomes of the `words` mechanism of `threads-report`;
+`allow PATH commit,push,merge [--until DATE] [--take N<n>…]` files the
+user's standing grant (migration 038, the `grants` table, one row per
+ledger): while it holds, the word-gate hook passes a commit, a push or a
+merge it covers without a word on a piece, under the conditions of its
+own (the word-gate hook, below), and `allow PATH --revoke` takes it away.
+A new grant replaces the old; `--until DATE` (YYYY-MM-DD, not past) ends
+it at the end of that day; the actions are `commit`, `push` and `merge`,
+anything else (a rebase, a reset, a branch deletion, a tag) is refused:
+no grant covers it. Both are filed only from the user's words, heard as
+`word` hears them: a message of theirs in this session's transcript
+newer than the last grant change, a viewer entry (`--take N<n>`, a text
+entry; for a revoke also the viewer's Revoke entry, a `revoke` action),
+or a word another session carried (`--carried-by SESSION_ID --message
+ID`, the message naming the ledger and each action, or `revoke`). The
+status line says it, `auto: commit, push, merge until DATE`, and `show
+--json` carries `grant` (`{actions, until}`, null for none). `allow PATH
+--used ACTION --refs SHA,… [--pieces P<n>,…]` is the filing of one use,
+by the hooks; it grants nothing and needs a grant that holds;
 `fact PATH "TEXT — where found"`, `constraint PATH QUOTE --where W`,
 `decide PATH TEXT --by user|me [--note N] [--date D]` and `noticed PATH
 TEXT` add one line to Facts, Constraints, Decisions and Out of scope,
@@ -867,7 +889,35 @@ also what the waker needs, registered by the user (The waker, below).
   as a `words.series-consumed` outcome (detail `series EVENT: push`)
   that `show` and `close` read. A push spends every series ready when it
   goes. A commit word consumed from a series is an ordinary commit word
-  to the hook. No live ledger, a delegate and
+  to the hook. A call the words above refuse is not the last word when
+  the ledger holds a standing grant (`allow`, above) that holds and
+  covers it: the grant's conditions then decide. Commit: some piece is
+  verified, awaits commit and holds no commit yet, and the staged tree
+  carries a green gate stamp (`gate-stamp`); only the staged tree, so no
+  `-a`, `-i`, `--amend` or path. Push: it names the branch's tracked
+  remote and branch (`branch.B.remote` and `.merge`) or none, is not
+  forced (`-f`, `--force*`, a `+refspec`), takes no option but `-u`,
+  `-q`, `-v`, `-n` and the like, and every commit it publishes
+  (`REMOTE/BRANCH..HEAD`, as the last fetch left it) is recorded on a
+  verified piece of the ledger. Merge: one branch, `--ff-only`,
+  `--no-ff`, `--no-edit`, `-m` and `-q` the only options, and either
+  every commit of `HEAD..BRANCH` is recorded on a verified piece, or the
+  branch's tip tree carries a green gate stamp (a fast-forward lands that
+  very tree; the tree a merge commit would land is not known before, so
+  no stamp is asked of it). A grant that was revoked or whose last day is
+  past covers nothing: the refusal is the one above, unchanged, and so
+  is every ledger's with no grant; with a live grant that does not
+  cover the call, the refusal adds why. The gate only decides: it writes
+  no ledger. Each use is filed as a Decision `by me`, noted `standing
+  grant`, `standing grant: ACTION P<n>… SHA…`, with a `led_to` edge to
+  each piece, and the piece no longer awaits the word (`allow --used`),
+  by the commit-record hook, after the command and through `bin/ledger`:
+  a commit once it has landed; a push or a merge, which the gate leaves
+  in `grant_uses/SESSION_ID` beside the journal, once the same command
+  went through (the push's remote-tracking ref reached the HEAD the gate
+  saw, the merged tip is in HEAD). A push git refused, a merge that did
+  not land or another command files nothing, and a use that cannot be
+  filed is told on stderr (exit 1, non-blocking). No live ledger, a delegate and
   any other command pass silently.
 - **skill-gate** (PreToolUse, Bash): in the main session (no `agent_id`)
   with a live ledger in its place, a `bin/ledger` command that writes is
@@ -1274,7 +1324,12 @@ that ledger. The legend names the four glyphs beside the states, and
 px, with the contrast of its text and strokes at 4.5:1 in both schemes.
 
 **Band, pane, Record.** The *band* is fixed at the top: where the session
-is (`◉`, its goal first), what is selected (`▸`), `⚑ N triggers fired` and
+is (`◉`, its goal first), what is selected (`▸`), while a standing grant
+holds `auto: commit, push, merge until DATE` (the word `auto` alone on a
+phone, the phrase in its title) with a *Revoke* button that sends a
+`revoke` entry, refused when there is no grant or one is already asked,
+shown as *Revoke sent* until a session files it with `allow PATH --revoke
+--take N<n>`, `⚑ N triggers fired` and
 `▲ N not filed` when there are any, and *Waiting on you N · M in flight*,
 which opens a panel: what waits on you (each with its owes line; a fired
 trigger with *Pick up*), the entries sent and not filed, the pieces in
@@ -1333,6 +1388,42 @@ card, its Board card and in the band's waiting entries as in the pane
 and the Answers; a noticed line's pane leads with *Not a thread* and
 *Re-parent* (the actions the tool takes on it) and, disabled with
 their reason, *Open* and *Keep* (P37).
+
+What the cards page held and the pane did not (a page of its own under
+the ledger's address; its route, and the redirect and the hint that led to
+it, are gone) now lives in the page itself. The *Pictures* fold of a piece or
+a question that has no picture holds the request for one (the kind, what
+it should show: a `picture` entry on the item; a line says it was asked
+until a session files it; none once a picture is placed). A question's
+answer form has a box under each option, and under each item of a
+question answered per item (which has its own radios, `pick:ITEM`), sent
+as the answer's notes (`note:KEY`); an option whose text says `in your
+comment` is not sent without it, and *Send comment only* sends the boxes
+and the overall words as a comment on the question, no answer. A word
+and a comment on a piece or a question have a second button, *Stage*
+(`public/threads_staged.js`): the item waits in the tray, kept per ledger
+in the browser, its form replaced by a line with *Remove*; the band says
+*N staged* and its panel lists them with *Send all (N)* behind a
+confirm, one request (`POST /l/ID/say-batch`, as before: each item is
+checked by the rules of its own send, all are filed or none, the items
+refused marked with why). *Waiting on you* in the band's panel takes the
+order (the oldest wait first, or the highest risk first) and the risk
+filter (all, 4+, 7+) of the old page (`public/threads_waits.js`, from
+`band.waits`: each question to answer and word to send with its rating and
+its place in the oldest-first order; what has none, an answer to read or a
+trigger to pick up, is unrated and last), the choice kept in the browser.
+What a piece builds (`piece --builds`) is a *Builds* fold of the Record tab
+and a line of the piece's evidence in its pane (`Builds O1 open`); the
+question's answer form has a second button, *Answer and start P2*, while it
+is the last open question the piece builds: the answer, then the piece's
+`start` word, two entries. Pieces that await the same words (two or more,
+`other` apart) have a block at the head of the band's *Waiting on you* panel
+(`public/threads_groups.js`, from `band.groups`): what sending does (pieces,
+words, the highest step and work risk, what cannot be taken back) and *Send
+all N words* behind a confirm, one `POST /l/ID/say-all`, one word entry per
+piece, refused with nothing sent when a piece no longer awaits exactly those
+words. The delegate the hooks saw on a piece out is a line of *Where it
+stands* beside the route (*at work: last call Edit*, or *Quiet for N min*).
 
 A ledger page reads, top to bottom and in the tab order: crumbs, the
 title, the goal's short line, the next step (the id, then `Your word:
@@ -1619,6 +1710,7 @@ What the page takes, all as inbox entries, of the kinds
   | `open` | `Z<n>` | none | the user's note, optional | a piece (`piece PATH new --title T --route R`) or a question (`ask PATH QUESTION --title T ...`), then `retire PATH Z<n> --why 'opened as CODE' --take N<n>` |
   | `keep` | `Z<n>` | none | why, required | `edit PATH Z<n> --keep WHY --take N<n>`: the line stays noticed, marked `[kept: WHY]` |
   | `acted-on` | `U<n>` | none | none | `user-ask PATH U<n> --acted --take N<n>` |
+  | `revoke` | none (the ledger's own; sent by the band's Revoke) | none | none | `allow PATH --revoke --take N<n>` |
 
   The server refuses (409), writing nothing, an item or a target this
   ledger does not hold (another ledger's codes too), a piece verified,
@@ -1901,7 +1993,7 @@ network only where every device on it is the user's.
 
 The routes. Open to anyone: `GET /health` (answers `ok`), `/sign-in`,
 `/invite` and the files of `public/` (`/viewer.css`, `/viewer.js`,
-`/index.css`, `/index.js`, `/threads.css`, `/threads_pane.css`, `/threads.js`, `/threads_pane.js`, `/threads_layout.js`, and `/favicon.svg`, the icon every page names so that no browser asks for a `/favicon.ico` that would be a 404), with
+`/index.css`, `/index.js`, `/threads.css`, `/threads_pane.css`, `/threads_moved.css`, `/threads.js`, `/threads_pane.js`, `/threads_staged.js`, `/threads_waits.js`, `/threads_groups.js`, `/threads_layout.js`, and `/favicon.svg`, the icon every page names so that no browser asks for a `/favicon.ico` that would be a 404), with
 sesam's JSON routes. Behind the
 sign-in: `/` (the index), `/l/ID` (a ledger's page; ID is ten hex
 digits), `/l/ID/why/P<n>` or `/l/ID/why/X<n>` (the links page of a piece
@@ -2105,7 +2197,9 @@ Written:
   `viewer/probe` (the last health probe, shared by the sessions) and
   `viewer/up/ID` (the user's word that the viewer is up, empty; one per
   session, removed when another is written once untouched for seven days),
-  `pushes` (word-gate, one line per repository and remote) and `stamps/REPO` (the
+  `pushes` (word-gate, one line per repository and remote), `grant_uses/ID`
+  (word-gate, the push or merge uses of a standing grant that commit-record
+  files once the command went through) and `stamps/REPO` (the
   gate stamps, Tests below). Each is replaced whole through a temporary
   name, except the three a hook appends to, `edits/ID`, `dispatches/ID`
   and `delegates/ID`; the viewer reads the `delegates/` files touched in
@@ -2151,8 +2245,10 @@ Read only:
   `~/.config/ledger-viewer/app.local.rb` (`config/app.local.rb.example`
   shows the form).
 
-No hook writes a ledger: `session-start` writes `sessions` and
-`session_ledgers`, `stamp` writes `session_stops`, both only when the
+No gate writes a ledger. The record hooks write only through `bin/ledger`:
+`commit-record` files the commits a piece landed and the uses of a standing
+grant (`piece --commits`, `allow --used`). `session-start` writes `sessions`
+and `session_ledgers`, `stamp` writes `session_stops`, both only when the
 journal and those tables exist.
 
 - `bin/ledger-waker` reads the journal and `config/doorbell.json`,
@@ -2349,8 +2445,8 @@ test/
 │                        paused-stream status, the tray of batch mode
 ├── browser/*.cjs        the other page checks, one script per area
 │                        (builds, choices, gates, groups, keys, long, loop,
-│                        meters, pane, risk, sign_in, threads,
-│                        threads_answers, threads_parents, ties, ...), each
+│                        meters, moved, pane, risk, sign_in,
+│                        threads, threads_answers, threads_parents, ties, ...), each
 │                        on a ledger of its fixture in test/support
 ├── support/             the fixtures and helpers the tests share
 ├── browser_pages.cjs, browser_session.cjs

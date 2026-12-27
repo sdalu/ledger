@@ -11,24 +11,29 @@ class PageIdsTest < ViewerTest
 
     ROUTE = ["--route", "sonnet, effort: low"].freeze
 
-    def page_ids
-        https "/l/#{@lid}/cards"
-        last_response.body.scan(/\sid="([^"]+)"/).flatten
+    # The ids of the panes of every item, one fragment after the other.
+    def page_ids(*items)
+        items.flat_map do |id|
+            https "/l/#{@lid}/pane/#{id}"
+            last_response.body.scan(/\sid="([^"]+)"/).flatten
+        end
     end
 
-    def test_no_id_repeats_on_a_page_with_a_question_and_a_piece
+    def test_no_id_repeats_in_the_pane_of_a_question_or_a_piece
         ledger("piece", "new", *ROUTE, "--title", "write the lexer")
         sign_in
 
-        assert_empty page_ids.tally.select { |_, n| n > 1 }.keys
+        %w[O1 P1].each do |id|
+            assert_empty page_ids(id).tally.select { |_, n| n > 1 }.keys, id
+        end
     end
 
     def test_the_picture_label_names_the_textarea
         sign_in
-        page_ids
+        page_ids("O1")
 
-        assert_includes last_response.body, %(for="picture-q-O1-text")
-        assert_includes last_response.body, %(<textarea id="picture-q-O1-text")
+        assert_includes last_response.body, %(for="f-O1-picture-text")
+        assert_includes last_response.body, %(<textarea id="f-O1-picture-text")
     end
 
     def test_the_index_entry_link_names_the_item_and_its_ledger_group

@@ -1,12 +1,12 @@
 # frozen_string_literal: true
 
-# The ledger's page, fetched once per test, and the card or row of it
-# that a test reads.
+# The Record tab, fetched once per test, and the pane of an item that a
+# test reads.
 module MemoPage
     def page
         @page ||= begin
             sign_in
-            https "/l/#{@lid}/cards"
+            record_get
             last_response.body
         end
     end
@@ -15,14 +15,15 @@ end
 module CardPage
     include MemoPage
 
-    # The card or row whose id is ANCHOR, to its closing tag's start.
+    # The pane of the item an old card's ANCHOR named ("piece-P2", "q-O1",
+    # "p-P1"), once per test.
     def card(anchor)
-        from = page.index(%(id="#{anchor}")) or flunk("no #{anchor}")
-        page[from...page.index("</li>", from)]
+        id = anchor.split("-", 2).last
+        (@panes ||= {})[id] ||= begin
+            sign_in
+            https "/l/#{@lid}/pane/#{id}"
+            flunk("no pane for #{id}") unless last_response.ok?
+            last_response.body
+        end
     end
-end
-
-# The signed-in page's card of piece P1, to its closing tag.
-module FirstPieceCard
-    def card = page[%r{<li[^>]* id="p-P1".*?</li>}m]
 end

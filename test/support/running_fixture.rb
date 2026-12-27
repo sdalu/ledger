@@ -20,7 +20,7 @@ module RunningFixture
 
     def head
         sign_in
-        https "/l/#{@lid}/cards"
+        cards_get
         last_response.body[%r{<li[^>]* id="piece-P1".*?</h3>.*?</span></div>}m]
     end
 
@@ -39,7 +39,7 @@ module RunningFixture
     # The head of P1's word card, the piece waiting on its commit word.
     def word_head
         sign_in
-        https "/l/#{@lid}/cards"
+        cards_get
         last_response.body[%r{<li[^>]* id="p-P1".*?</h3>.*?</span></div>}m]
     end
 

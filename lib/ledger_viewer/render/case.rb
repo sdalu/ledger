@@ -65,8 +65,6 @@ module LedgerViewer
                 %(<p class="no-picture commits">Commits: #{list}</p>)
             end
 
-            private
-
             # A recommendation that moved, a muted line under the case:
             # the pick it replaced and why; "" while it never moved.
             def moved(question)
@@ -80,6 +78,8 @@ module LedgerViewer
                 %(<p class="rec-moved">#{tag} Recommendation #{said}: ) +
                     "#{Text.escape(change["reason"])}</p>"
             end
+
+            private
 
             def facet(case_of, key, label, icon)
                 text = Text.strip(case_of[key].to_s)

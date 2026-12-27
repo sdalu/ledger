@@ -130,7 +130,7 @@ end
 class JsonTest < JsonCase
     TOP = %i[schema kind ledger goals criteria constraints facts
              decisions links closed_questions pictures pieces questions refs
-             asks tree series noticed noticed_items inbox asked status
+             asks tree series grant noticed noticed_items inbox asked status
              fails].freeze
     PIECE = %i[id parent status kept_reason until route route_text title detail
                context done_when evidence commits after for awaits scope
@@ -161,7 +161,8 @@ class JsonTest < JsonCase
         tree: [{ id: "G1", parent: nil, next_step: nil, return_point: nil,
                  touched_at: "2023-11-14T23:13:20+01:00", trigger: nil,
                  flags: [] }],
-        series: [], noticed: [], noticed_items: [], inbox: [], asked: {},
+        series: [], grant: nil, noticed: [], noticed_items: [], inbox: [],
+        asked: {},
         status: "Status (/work/alpha/LEDGER.md) — criteria 0/0 · " \
                 "pieces 0/0 verified",
         fails: []

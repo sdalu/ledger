@@ -61,14 +61,6 @@ class ReadEntryTest < ViewerTest
                                "U1 --read --take N<n>"
     end
 
-    def test_the_inbox_page_names_it
-        say([%w[ref U3]])
-        https "/l/#{@lid}/cards"
-
-        assert_includes last_response.body, "answer U3 marked read"
-        refute_includes last_response.body, "malformed line"
-    end
-
     def test_a_second_mark_waits_for_the_first_to_be_filed
         say([%w[ref U1]])
         say([%w[ref U1]])

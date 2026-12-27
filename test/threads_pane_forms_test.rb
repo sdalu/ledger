@@ -67,14 +67,9 @@ class ThreadsPaneFormsTest < ViewerTest
         assert_equal 1, sent.length
     end
 
-    def test_a_send_goes_back_to_the_page_it_was_sent_from
+    def test_a_send_goes_back_to_the_ledger_page
         say([["text", "a note"]])
 
         assert_equal "/l/#{@lid}#inbox", last_response.headers["Location"]
-        say([%w[text another]],
-            headers: { "HTTP_REFERER" => "https://localhost/l/#{@lid}/cards" })
-
-        assert_equal "/l/#{@lid}/cards#inbox",
-                     last_response.headers["Location"]
     end
 end

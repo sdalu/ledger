@@ -55,19 +55,25 @@ class AgePageTest < ViewerTest
                "--no-picture", "a commit has no look")
     end
 
-    def page(path = "/l/#{@lid}/cards")
+    WAITING = %r{<p class="thr-age">waiting <span data-age>0 min</span>, since}
+
+    # The pane of question O1, or the page at `path`.
+    def page(path = "/l/#{@lid}/pane/O1")
         sign_in
         https path
         last_response.body
     end
 
-    def test_the_ledger_page_marks_its_ages_and_nothing_is_left_bracketed
+    def test_a_pane_marks_its_wait_and_nothing_is_left_bracketed
         html = page
-        assert_match(%r{class="meta">waiting <span data-age>0 min</span>, },
-                     html[%r{id="q-O1".*?</li>}m])
-        assert_match(%r{class="meta">[^<]*waiting <span data-age>0 min</span>},
-                     html[%r{id="p-P1".*?</li>}m])
-        assert_match(%r{longest <span data-age>0 min</span>}, html)
+        assert_match(WAITING, html)
+        pane = page("/l/#{@lid}/pane/P1")
+        assert_match(WAITING, pane)
+        refute_match(/[\u{E000}\u{E001}]/, html + pane)
+    end
+
+    def test_the_ledger_page_marks_when_it_was_written
+        html = page("/l/#{@lid}")
         assert_match(/Last written <span data-age>\d\d:\d\d</, html)
         refute_match(/[\u{E000}\u{E001}]/, html)
     end
@@ -88,6 +94,13 @@ class AgeForgeryTest < ViewerTest
     include Sends
 
     FORGED = "\u{E000}x\u{E001}"
+
+    # The pane of question O1.
+    def page
+        sign_in
+        https "/l/#{@lid}/pane/O1"
+        last_response.body
+    end
 
     def build_fixture
         ledger("new", *GOAL)

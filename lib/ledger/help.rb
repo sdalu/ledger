@@ -20,7 +20,7 @@ module Ledger
             "The user's asks" => %w[user-ask],
             "Threads" => %w[merge not-a-thread],
             "Replies" => %w[code-false-positive viewer-status],
-            "The user's word" => %w[inbox take answer word waker],
+            "The user's word" => %w[inbox take answer word allow waker],
             "History" => %w[renumber undo restore purge prune-pictures vacuum],
             "The gate" => %w[gate-stamp githook]
         }.freeze

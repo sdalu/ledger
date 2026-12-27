@@ -15,7 +15,7 @@ class AbandonButtonTest < ViewerTest
     FOLD = %r{<details class="abandon-fold".*?</details>}m
 
     def page
-        https "/l/#{@lid}/cards"
+        record_get
         last_response.body
     end
 
@@ -93,7 +93,7 @@ class AbandonButtonTest < ViewerTest
         say([%w[ref abandon]])
         body = page
 
-        assert_match(/<span class="meta">abandon asked · /, body)
+        assert_match(/abandon asked<span class="meta">N1, /, body)
         refute_includes body, "malformed line"
     end
 
@@ -104,7 +104,7 @@ class AbandonButtonTest < ViewerTest
 
         assert_match(/\Aafter action:.*\n(?:.*\n)*abandoned: /, out)
         refute_nil @journal.db[:inbox_entries].get(:taken_id)
-        https "/l/#{@lid}/cards"
+        https "/l/#{@lid}"
 
         assert_equal 404, last_response.status
     end

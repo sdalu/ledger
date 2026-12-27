@@ -117,11 +117,6 @@ module LedgerViewer
             # The messages sent and not taken.
             def said_count = inbox.count { !it["taken"] }
 
-            # {id => the id of the next question to answer}.
-            def next_of
-                to_answer.each_cons(2).to_h { |a, b| [a["id"], b["id"]] }
-            end
-
             # The entries the user sent on `ref` that no session took.
             def unfiled_on(ref)
                 @unfiled ||= inbox.reject { it["taken"] }.group_by { it["ref"] }
