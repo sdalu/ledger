@@ -92,4 +92,27 @@ class InboxActionsTest < CommandCase
         assert_listed("U1 is superseded by U3",
                       "file it: ledger user-ask PATH U1 --by U3 --take N1")
     end
+
+    def test_an_open_is_listed_as_a_thread_written_and_the_line_retired
+        send_action("open", "Z4", "make it a piece")
+        retire = "&& ledger retire PATH Z4 --why 'opened as CODE' --take N1"
+        assert_listed("open Z4 as a piece or a question", "make it a piece",
+                      "file it: ledger piece PATH new --title TITLE " \
+                      "--route ROUTE #{retire}",
+                      "file it: ledger ask PATH QUESTION --title TITLE " \
+                      "#{retire}")
+    end
+
+    def test_a_keep_is_listed_with_the_reason_to_file
+        send_action("keep", "Z4", "it's the next release's")
+        assert_listed("keep Z4 noticed", "it's the next release's",
+                      "file it: ledger edit PATH Z4 --keep " \
+                      "'it'\\''s the next release'\\''s' --take N1")
+    end
+
+    def test_an_acted_on_is_listed
+        send_action("acted-on", "U1")
+        assert_listed("U1 was acted on",
+                      "file it: ledger user-ask PATH U1 --acted --take N1")
+    end
 end

@@ -1,6 +1,6 @@
 <%# Built by Render::Index. %>
 <li class="ix-goal">
-<a class="g-link pk" <%== link %>><span class="code"><%= goal.id %></span> <span class="g-title"><%= goal.title %></span></a>
+<a class="g-link pk" <%== link %>><%== item_code(goal.id) %> <span class="g-title"><%= goal.title %></span></a>
 <span class="g-meta"><%== chips %> <span class="g-date muted"><%= counts %>live since <%= goal.date %></span></span>
 <% unless subs.empty? %><ul class="nested"><%== subs %></ul><% end %>
 </li>

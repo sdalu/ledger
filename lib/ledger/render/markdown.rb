@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "ledger/noticed_keep"
 require "ledger/render/ask_lines"
 require "ledger/render/items"
 require "ledger/render/piece_line"
@@ -100,7 +101,7 @@ module Ledger
 
             def noticed(row)
                 line = @ids ? "#{row[:line]} (Z#{row[:id]})" : row[:line]
-                "#{line}#{Expiry.mark(row) if @all}"
+                "#{line}#{NoticedKeep.mark(row)}#{Expiry.mark(row) if @all}"
             end
 
             # EVERY with --all, else the LIVE ones.

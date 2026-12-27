@@ -1,4 +1,4 @@
-<% if sent %><section class="thr-psec" data-section="answer"><h3>Your answer</h3><p class="thr-sent" data-entry="<%= sent.id %>">Answer sent, not filed (<%= sent.id %>).</p></section>
+<% if sent %><section class="thr-psec" data-section="answer"><h3>Your answer</h3><p class="thr-sent" data-entry="<%= sent.id %>">Answer sent, not filed (<%= sent.id %>).</p><%== withdraw.call(sent) %></section>
 <% else %><form class="thr-form" method="post" action="/l/<%= lid %>/say" data-form="answer" data-ref="<%= id %>" data-required="choice">
 <input type="hidden" name="token" value="<%= token %>"><input type="hidden" name="ref" value="<%= id %>">
 <h3>Your answer</h3>

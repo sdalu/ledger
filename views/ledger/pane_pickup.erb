@@ -1,6 +1,6 @@
 <section class="thr-psec thr-pickup" data-section="pickup"><h3>Trigger fired</h3>
 <p class="thr-owes"><%= spec %> has fired and nobody has picked <%= id %> up.</p>
-<% if sent %><p class="thr-sent" data-entry="<%= sent.id %>">Pick up sent, not filed (<%= sent.id %>).</p>
+<% if sent %><p class="thr-sent" data-entry="<%= sent.id %>">Pick up sent, not filed (<%= sent.id %>).</p><%== withdraw.call(sent) %>
 <% else %><form class="thr-form" method="post" action="/l/<%= lid %>/say" data-form="pickup" data-ref="<%= id %>">
 <input type="hidden" name="token" value="<%= token %>">
 <input type="hidden" name="text" value="<%= note %>">

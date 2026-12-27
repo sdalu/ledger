@@ -2,6 +2,7 @@
 
 require "ledger"
 require "ledger/inbox"
+require "ledger/inbox_withdraw"
 require "ledger/threads_events"
 
 require_relative "form"
@@ -22,7 +23,7 @@ module LedgerViewer
         MAX_BODY = 64 * 1024
 
         # What was posted: to ledger `lid`, `route` (say, say-all or
-        # say-batch, the tray), a `body` of `length` bytes (the
+        # say-batch, the tray, withdraw), a `body` of `length` bytes (the
         # Content-Length, -1 when it is no number), `action` the path
         # posted to, `token` the one this
         # session's forms carry, `actor` who sent it (the events row's).
@@ -36,10 +37,7 @@ module LedgerViewer
         def initialize(ledgers) = @ledgers = ledgers
 
         def call(post)
-            refuse(413, "Empty or too long.") unless
-                post.length.between?(1, MAX_BODY)
-            form = Form.parse(post.body)
-            stale!(form, post)
+            form = parsed(post)
             marked(@ledgers.journal.transaction { file(form, post) })
         rescue Ledger::Locked
             raise
@@ -47,7 +45,29 @@ module LedgerViewer
             refuse(409, "#{e.message}; nothing was sent.")
         end
 
+        # The entry the form names taken back, when no session has taken
+        # it (Ledger::InboxWithdraw), its own write; -> where the page goes
+        # back to. A refusal says why and removes nothing.
+        def withdraw(post)
+            form = parsed(post)
+            entry = ledger(post.lid)
+            Ledger::InboxWithdraw.call(@ledgers.journal, entry.path,
+                                       form["entry"], actor: post.actor)
+            "/l/#{post.lid}#inbox"
+        rescue Ledger::Locked
+            raise
+        rescue Ledger::Refused => e
+            refuse(409, e.message)
+        end
+
         private
+
+        # The posted form, once its size and its token are checked.
+        def parsed(post)
+            refuse(413, "Empty or too long.") unless
+                post.length.between?(1, MAX_BODY)
+            Form.parse(post.body).tap { stale!(it, post) }
+        end
 
         def file(form, post)
             entry = ledger(post.lid)

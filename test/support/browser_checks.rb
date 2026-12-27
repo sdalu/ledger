@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "attachments_fixture"
 require_relative "builds_fixture"
 require_relative "choices_fixture"
 require_relative "closed_fixture"
@@ -8,6 +9,7 @@ require_relative "gates_fixture"
 require_relative "groups_fixture"
 require_relative "head_fixture"
 require_relative "index_world"
+require_relative "layout_fixture"
 require_relative "lead_fixture"
 require_relative "live_fixture"
 require_relative "long_fixture"
@@ -35,10 +37,12 @@ module BrowserRun
         # them; the risk and builds checks send words, which the next must
         # not meet, so they are last, builds reading only its own ledger,
         # and live, which reads only its own ledgers' pages and the
-        # index's rows. Each script is also given its ledger's address,
-        # for the checks that change it with bin/ledger. `where` is what
-        # follows the ledger's address in the page's URL: "/cards" for the
-        # checks of the cards page, nothing for the ledger's own page.
+        # index's rows, and layout, whose fixture numbers noticed lines in
+        # the journal the others share, last of all. Each script is also
+        # given its ledger's address, for the checks that change it with
+        # bin/ledger. `where` is what follows the ledger's address in the
+        # page's URL: "/cards" for the checks of the cards page, nothing
+        # for the ledger's own page.
         OWN = [["long", LongFixture, "long.cjs", "/cards"],
                ["groups", GroupsFixture, "groups.cjs", "/cards"],
                ["choices", ChoicesFixture, "choices.cjs", "/cards"],
@@ -65,6 +69,7 @@ module BrowserRun
                ["requests", ThreadsAnswersFixture, "threads_requests.cjs"],
                ["vocabulary", ThreadsAnswersFixture, "threads_vocabulary.cjs"],
                ["answers", ThreadsAnswersFixture, "threads_answers.cjs"],
+               ["kinds", ThreadsAnswersFixture, "threads_kinds.cjs"],
                ["panepics", PanePicturesFixture,
                 "threads_pane_pictures.cjs"],
                ["parents", ThreadsParentsFixture, "threads_parents.cjs"],
@@ -73,6 +78,8 @@ module BrowserRun
                ["live", LiveFixture, "live.cjs", "/cards"],
                ["index", IndexWorld, "index.cjs"],
                ["page", PageFixture, "page.cjs"],
-               ["actions", PageFixture, "page_actions.cjs"]].freeze
+               ["actions", PageFixture, "page_actions.cjs"],
+               ["layout", LayoutFixture, "layout.cjs"],
+               ["attachments", AttachmentsFixture, "attachments.cjs"]].freeze
     end
 end

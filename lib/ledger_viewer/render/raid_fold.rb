@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "attachments"
 require_relative "helpers"
 require_relative "raid"
 require_relative "raid_depends"
@@ -16,9 +17,10 @@ module LedgerViewer
         # Dependencies (each unsettled after or by link, each deferred
         # condition).
         class RaidFold
-            def initialize(kit)
+            def initialize(kit, marked: true)
                 @scope = kit.scope
                 @reading = kit.reading
+                @marked = marked
             end
 
             # [the fold's body, how many rows it holds]; nil when none.
@@ -45,7 +47,14 @@ module LedgerViewer
             # A row: ID's link (to its card) and Markdown after it.
             def said(id, text, cls: "")
                 html = @scope.inline("#{link(id)} #{text}")
-                %(<li class="#{cls}">#{html}</li>)
+                %(<li class="#{cls}">#{html}#{marker(id)}</li>)
+            end
+
+            # The marker of the item ID, empty on a page without a pane.
+            def marker(id)
+                return "" unless @marked
+
+                Attachments.marker(@reading.attachments_of(id), id)
             end
 
             def link(id) = RaidDepends.link(id)
@@ -63,10 +72,11 @@ module LedgerViewer
             # The meter and the risk, then the item it is the risk of.
             def risk(rating, item, rest)
                 meter = @scope.partial("ledger/rating", rating:, label: "risk")
-                title = @scope.inline("#{link(item["id"])} #{item["title"]}")
+                id = item["id"]
+                title = @scope.inline("#{link(id)} #{item["title"]}")
                 %(<li class="#{Helpers.risk_band(rating)}">#{meter} ) +
                     %(<span class="text">#{@scope.inline(rest)}</span>) +
-                    %(<div class="meta">#{title}</div></li>)
+                    %(<div class="meta">#{title}#{marker(id)}</div></li>)
             end
 
             def judgements = RaidJudgements.new(@scope, @reading).rows

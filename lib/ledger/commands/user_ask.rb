@@ -105,12 +105,12 @@ module Ledger
                 modes.first
             end
 
-            # Only a read has a word to give; a read or a supersede has
-            # an entry to take.
+            # Only a read has a word to give; a read, an act or a supersede
+            # has an entry to take.
             def moves_alone!(mode)
                 refuse("--word is for --read") if mode != :read && @opts[:word]
-                refuse("--take is for --read or --by") if
-                    !%i[read by].include?(mode) && takes.any?
+                refuse("--take is for --read, --acted or --by") if
+                    !%i[read acted by].include?(mode) && takes.any?
             end
 
             def report(result, path, row)

@@ -38,7 +38,7 @@ module LedgerViewer
             # The states a node can be in, as the page says them.
             STATES = %i[unopened live waiting parked done dropped].freeze
 
-            # noticed: [[Z<n>, line]] of the live noticed lines; times:
+            # noticed: [[Z<n>, line, kept]] of the live noticed lines; times:
             # {id => [opened, last touched]} as Time; here: the id of the
             # item the session wrote last, or nil.
             Facts = Data.define(:noticed, :times, :here)
@@ -61,7 +61,7 @@ module LedgerViewer
                 def word = state.to_s
             end
 
-            attr_reader :nodes
+            attr_reader :nodes, :reading
 
             def initialize(reading, facts = NONE, criterion_goal: {})
                 @reading = reading
@@ -158,10 +158,10 @@ module LedgerViewer
             end
 
             def noticed
-                @facts.noticed.map do |id, line|
+                @facts.noticed.map do |id, line, kept|
                     node(:noticed, id, title: line.sub(/\A- /, ""),
                                        state: :unopened, parent: @first,
-                                       reason: "noticed, not started")
+                                       reason: ThreadState.of_noticed(kept))
                 end
             end
 

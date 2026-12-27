@@ -1,42 +1,45 @@
-<div id="threads" class="threads" data-lid="<%= lid %>" data-token="<%= token %>" data-record="/l/<%= lid %>/threads/seen" data-say="/l/<%= lid %>/say" data-pane-url="/l/<%= lid %>/pane/" data-record-url="/l/<%= lid %>/record">
-<header class="thr-band" id="thr-band" aria-label="Where you are and what waits on you"></header>
-<div class="thr-shell">
-<div class="thr-main">
-<header class="thr-head">
-<p class="crumbs"><a href="/">All ledgers</a> / <%= name %></p>
-<h1><%= name %></h1>
-<p class="thr-where"><span class="thr-label">Place</span> <code><%= place %></code></p>
-<p class="thr-stamp" data-stamp-slot><%== written %></p>
+<div id="threads" class="threads shell" data-lid="<%= lid %>" data-name="<%= name %>" data-place="<%= place %>" data-token="<%= token %>" data-record="/l/<%= lid %>/threads/seen" data-say="/l/<%= lid %>/say" data-pane-url="/l/<%= lid %>/pane/" data-record-url="/l/<%= lid %>/record">
+<header class="band thr-band" id="thr-band" data-flags aria-label="Where you are and what waits on you"></header>
+<div class="shell-bar">
+<button type="button" class="rail-toggle" data-rail-toggle aria-controls="rail" aria-expanded="false" aria-label="Ledgers and what waits">&#x2630;</button>
+<h1 class="visually-hidden"><%= name %></h1>
 <nav class="thr-tabs" aria-label="Views">
-<% tabs.each do |tab| %><a href="#<%= tab.name %>" data-view="<%= tab.name %>"><%= tab.label %> <kbd><%= tab.key %></kbd><% if tab.name == "answers" %><span class="thr-unread" data-unread-count></span><% end %></a>
+<% tabs.each do |tab| %><a href="#<%= tab.name %>" data-view="<%= tab.name %>" title="<%= tab.why %>"><%= tab.label %> <kbd><%= tab.key %></kbd><% if tab.name == "answers" %><span class="thr-unread" data-unread-count></span><% end %></a>
 <% end %></nav>
-<p class="thr-selbar" data-selbar aria-live="polite"></p>
-<div class="thr-flags" data-flags hidden></div>
+<p class="thr-stamp" data-stamp-slot><%== written %></p>
+<button type="button" class="legend-btn" popovertarget="thr-legend" aria-label="What the words mean">?</button>
+</div>
+<div class="legend-pop" id="thr-legend" popover>
 <div class="thr-legend-box" data-legend>
 <ul class="thr-legend" aria-label="States">
 <% legend.each do |state, meaning| %><li title="<%= meaning %>"><span class="thr-chip is-<%= state %>"><%= state %></span></li>
 <% end %><li><span class="thr-pin">&#x25C9; you are here</span></li>
 </ul>
-<details class="thr-defs"><summary>What the words mean</summary>
-<dl><% legend.each do |state, meaning| %><dt><span class="thr-chip is-<%= state %>"><%= state %></span></dt><dd><%= meaning %></dd>
+<ul class="thr-akeys" aria-label="Attachments">
+<% attachment_legend.each do |kind, glyph, meaning| %><li title="<%= meaning %>"><span class="thr-att-key"><%== glyph %> <%= kind %></span></li>
+<% end %></ul>
+<dl class="thr-defs-list"><% legend.each do |state, meaning| %><dt><span class="thr-chip is-<%= state %>"><%= state %></span></dt><dd><%= meaning %></dd>
 <% end %><dt>kept</dt><dd><%= kept %></dd>
 <% marks.each do |mark, meaning| %><dt><%= mark %></dt><dd><%= meaning %></dd>
+<% end %><% attachment_legend.each do |kind, glyph, meaning| %><dt><span class="thr-att-key"><%== glyph %> <%= kind %></span></dt><dd>a row with this glyph and a count carries <%= meaning %>; a click opens it in the pane</dd>
 <% end %></dl>
-</details>
+<p class="thr-hint">Place: <code><%= place %></code></p>
 </div>
-</header>
-<div class="thr-stage">
-<% tabs.each do |tab| %><section class="thr-view" data-view="<%= tab.name %>" aria-labelledby="thr-h-<%= tab.name %>">
-<h2 id="thr-h-<%= tab.name %>" tabindex="-1"><%= tab.label %></h2>
-<p class="thr-why"><%= tab.why %></p>
+</div>
+<div class="shell-cols" data-ctx>
+<aside class="rail" id="rail" aria-label="Ledgers and what waits on you"><div class="rail-mini"><ul class="rail-minis"><%== rail_mini %></ul></div><div class="rail-full"><%== rail_full %></div></aside>
+<div class="thr-stage shell-stage">
+<% tabs.each do |tab| %><section class="thr-view shell-view" data-view="<%= tab.name %>" aria-labelledby="thr-h-<%= tab.name %>">
+<h2 id="thr-h-<%= tab.name %>" class="visually-hidden" tabindex="-1"><%= tab.label %></h2>
 <div class="thr-body" data-body></div>
 </section>
 <% end %></div>
-</div>
+<div class="split" role="separator" aria-orientation="vertical" tabindex="0" data-split="pane" aria-label="Width of the item pane"></div>
 <aside class="thr-pane" id="thr-pane" aria-label="Selected item" data-sheet="half">
 <div class="thr-pane-bar"><span class="thr-pane-title" data-pane-title>Selected item</span><span class="thr-sheet-ctl" role="group" aria-label="Pane height"><button type="button" data-sheet-set="min" aria-pressed="false">Min</button><button type="button" data-sheet-set="half" aria-pressed="true">Half</button><button type="button" data-sheet-set="full" aria-pressed="false">Full</button></span></div>
 <div class="thr-pane-scroll" data-pane-body></div>
 </aside>
+<aside class="thr-context" id="thr-context" aria-label="Context of the selected item"></aside>
 </div>
 <script type="application/json" data-threads-data><%== json %></script>
 </div>

@@ -56,6 +56,21 @@ module LedgerViewer
                 %(<span class="tag is-split"#{attrs}>#{halves}</span>)
             end
 
+            # An item's code as the ledger page draws it (public/threads.css
+            # .thr-id), in its non-interactive form: the letter on its pale
+            # half, the number on the chip's own. Text that is no item code
+            # comes back escaped, in a chip of one half.
+            def item_code(id)
+                found = ID_CHIP.match(id.to_s)
+                halves = found ? halves_of(found) : Text.escape(id)
+                %(<span class="thr-id">#{halves}</span>)
+            end
+
+            def halves_of(found)
+                %(<span class="l">#{found[1]}</span>) +
+                    %(<span class="n">#{found[2]}</span>)
+            end
+
             def plain_chip(text, attrs)
                 %(<span class="tag"#{attrs}>#{Text.escape(text)}</span>)
             end

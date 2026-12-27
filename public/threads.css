@@ -8,39 +8,16 @@
 
 @layer layout {
   .threads {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-m);
-    max-inline-size: 80rem;
-    margin-inline: auto;
     min-inline-size: 0;
-    & h1 { font-size: var(--text-xl); }
     & .thr-name { font-weight: 400; color: var(--muted); }
   }
-  .thr-head {
-    display: grid;
-    gap: var(--space-xs);
-    min-inline-size: 0;
-    & > * { margin: 0; }
-  }
-  .thr-where {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-xs);
-    align-items: baseline;
-    font-size: var(--text-s);
-    color: var(--muted);
-    & code { overflow-wrap: anywhere; }
-  }
-  .thr-label { font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.06em; }
-  /* a slot for the freshness stamp, empty until the page's script fills it */
+  /* a slot for the freshness stamp, filled by the server and by the page's script */
   .thr-stamp { min-block-size: 0; font-size: var(--text-xs); color: var(--muted); }
   .thr-tabs {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-xs);
   }
-  .thr-selbar { font-size: var(--text-s); color: var(--muted); & b { color: var(--ink); font-weight: 600; } }
   .thr-legend {
     display: flex;
     flex-wrap: wrap;
@@ -48,47 +25,24 @@
     align-items: center;
     margin: 0;
   }
-  /* what the words mean: folded under the legend's chips, a term and its meaning side by side */
-  .thr-defs {
+  /* what the words mean: a term and its meaning side by side, in the legend's popover */
+  .thr-defs-list {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: var(--space-xs) var(--space-s);
+    margin: var(--space-s) 0 0;
     font-size: var(--text-s);
     color: var(--muted);
-    & summary { cursor: pointer; inline-size: fit-content; }
-    & dl {
-      display: grid;
-      grid-template-columns: max-content minmax(0, 1fr);
-      gap: var(--space-xs) var(--space-s);
-      margin: var(--space-xs) 0 0;
-    }
     & dt { margin: 0; }
     & dd { margin: 0; }
   }
-  /* the threads the ledger flags (its thread rules): a short list above the views, nothing when none */
-  .thr-flags {
-    min-inline-size: 0;
-    padding: var(--space-xs) var(--space-s);
-    border: 1px dotted var(--risk-mid);
-    border-radius: var(--radius);
-    background: var(--panel);
-    font-size: var(--text-s);
-    &[hidden] { display: none; }
-    & .thr-flagh { margin: 0; font-weight: 600; }
-    & ul { display: grid; gap: var(--space-xs); margin: var(--space-xs) 0 0; padding: 0; list-style: none; }
-    & li { display: flex; flex-wrap: wrap; gap: var(--space-xs); align-items: baseline; min-inline-size: 0; }
-    @media (forced-colors: active) { border-color: CanvasText; }
-  }
   .thr-stage { min-inline-size: 0; }
+  /* a view is a column of the shell: its width, not the window's, decides how it lays itself out */
   .thr-view {
+    container: view / inline-size;
     min-inline-size: 0;
-    padding: var(--space-m);
-    border: 1px solid var(--rule);
-    border-radius: var(--radius-l);
-    background: var(--panel);
-    box-shadow: var(--shadow);
     &[hidden] { display: none; }
-    /* the box of the heading is its text, so the ring a redraw parks on it fits the text */
-    & h2 { inline-size: fit-content; margin-block: 0 var(--space-xs); font-size: var(--text-l); }
   }
-  .thr-why { margin: 0 0 var(--space-m); max-inline-size: 70ch; font-size: var(--text-s); color: var(--muted); }
   .thr-body:empty { display: none; }
 }
 
@@ -110,6 +64,7 @@
     &[aria-current="page"] { color: var(--on-state); background: var(--accent); border-color: var(--accent); }
     @media (forced-colors: active) { &[aria-current="page"] { border-width: 3px; } }
   }
+  @media (max-width: 63.99rem) { .thr-tabs kbd { display: none; } }
   .thr-tabs kbd {
     padding: 0 0.3em;
     border: 1px solid currentColor;
@@ -193,12 +148,24 @@
     & .thr-nx { display: block; font-size: var(--text-s); color: var(--muted); }
     & .thr-trig { margin-block-start: var(--space-xs); }
     & .thr-meta { display: flex; flex-wrap: wrap; gap: var(--space-xs); justify-content: flex-end; }
-    /* on a phone the state and the badges go under the title, which then has the whole row */
+    align-items: center;
+    min-block-size: 3.5rem;
+    max-block-size: 3.5rem;
+    padding-block: 0;
+    & .thr-t { display: grid; align-content: center; }
+    & .thr-l1, & .thr-l2 { display: flex; gap: var(--space-xs); align-items: baseline; min-inline-size: 0; overflow: hidden; white-space: nowrap; }
+    & .thr-l1 > a { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
+    & .thr-nx { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
+    & .thr-l2 > :not(.thr-nx) { flex: none; }
+    & .thr-meta { flex-wrap: nowrap; white-space: nowrap; }
+    /* on a phone the state and the badges go under the title, which then has the whole row; the row is then as tall as it needs */
     @media (max-width: 40rem) {
       grid-template-columns: 1rem minmax(0, 1fr);
-      & .thr-meta { grid-column: 2; justify-content: flex-start; }
+      max-block-size: none;
+      padding-block: var(--space-xs);
+      & .thr-meta { grid-column: 2; flex-wrap: wrap; justify-content: flex-start; white-space: normal; }
     }
-    & .thr-owes { display: block; font-size: var(--text-s); font-weight: 600; color: var(--ask); }
+    & .thr-owes { font-size: var(--text-s); font-weight: 600; color: var(--ask); }
     &.is-sel {
       border-inline-start-color: var(--accent);
       background: color-mix(in oklab, var(--accent) 12%, var(--panel));
@@ -207,9 +174,14 @@
     /* a settled line is dimmed by colour, not by opacity, so it keeps its contrast */
     &.is-dim, &.is-dim .thr-ttl { color: var(--muted); }
     &.is-dim .thr-ttl { font-weight: 400; }
+    /* a settled row is one line */
+    &.is-dim { min-block-size: 1.75rem; max-block-size: 1.75rem; padding-block: 0; }
+    &.is-dim { @media (max-width: 40rem) { grid-template-columns: 1rem minmax(0, 1fr) auto; & .thr-meta { grid-column: auto; flex-wrap: nowrap; } } }
+    &.is-dim .thr-l2 { display: none; }
     &.is-parked { border-inline-start-style: dashed; border-inline-start-color: var(--muted); }
     &.is-dropped .thr-ttl { text-decoration: line-through; }
   }
+  .thr-sentmark { padding: 0 0.4em; border: 1px dashed var(--edge); border-radius: 999px; font: 600 var(--text-xs) var(--font-mono); color: var(--ink); background: var(--inset); white-space: nowrap; }
   .thr-tree summary .thr-tw::before { content: "\25B8"; }
   .thr-tree details[open] > summary .thr-tw::before { content: "\25BE"; }
   .thr-tree .leaf .thr-tw::before { content: "\00B7"; }
@@ -230,7 +202,7 @@
     display: grid;
     gap: var(--space-m);
     grid-template-columns: minmax(0, 1fr);
-    @media (min-width: 52rem) { grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) minmax(0, 14rem); }
+    @container view (min-width: 52rem) { grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) minmax(0, 14rem); }
   }
   .thr-col {
     min-inline-size: 0;
@@ -341,16 +313,22 @@
   /* D. the board: a column per state */
   .thr-board {
     display: grid;
-    gap: var(--space-m);
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(11rem, 1fr);
+    gap: var(--space-s);
     align-items: start;
     min-inline-size: 0;
+    overflow-x: auto;
+    @media (min-width: 140rem) { grid-auto-columns: minmax(12rem, 1fr); }
   }
   .thr-bcol {
     min-inline-size: 0;
     & h3 { display: flex; gap: var(--space-xs); justify-content: space-between; align-items: center; margin: 0 0 var(--space-xs); font-size: var(--text-xs); }
     & .thr-count { font: var(--text-xs) var(--font-mono); color: var(--muted); }
     & .thr-nx { margin: 0; font-size: var(--text-s); color: var(--muted); }
+    & .thr-mini { block-size: 5rem; align-content: start; overflow: hidden; }
+    & .thr-mini > a { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    & .thr-l2 { display: flex; gap: var(--space-xs); max-inline-size: 100%; overflow: hidden; white-space: nowrap; & > :not(.thr-nx) { flex: none; } & .thr-nx { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; } }
     & .thr-mini.is-sel { border: 2px solid var(--accent); }
     & .thr-more {
       min-block-size: 2rem;
@@ -504,7 +482,7 @@
     grid-template-columns: minmax(0, 1fr);
     align-items: start;
     min-inline-size: 0;
-    @media (min-width: 52rem) { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr); }
+    @container view (min-width: 52rem) { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr); }
     & ol { display: grid; gap: var(--space-xs); margin: 0; padding: 0; list-style: none; }
     & ol > li {
       display: grid;

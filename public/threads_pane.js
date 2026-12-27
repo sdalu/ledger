@@ -1,21 +1,21 @@
 "use strict";
 
-// The band, the pane and the Record tab of the ledger's page
-// (views/ledger/threads.erb), beside the views threads.js draws: it reads
-// the tree through window.Threads and draws again on each thr:drawn. The
-// index (public/index.js) mounts the same pane with a window.Threads of its
-// own and no band.
+// The pane and the Record tab of the ledger's page
+// (views/ledger/threads.erb), beside the views threads.js draws and the
+// band threads_band.js draws: it reads the tree through window.Threads and
+// draws again on each thr:drawn. The index (public/index.js) mounts the
+// same pane with a window.Threads of its own and no band.
 // The pane is the server's fragment for the selected item (GET data-pane-url
 // + ID), the Record tab the server's (GET data-record-url); each is fetched
 // again when the page's data moves (its rev), what was typed in them, the
 // folds opened and the focus kept. Every form of the pane posts to
 // data-say, one entry in the ledger's inbox, which a session files; the
-// page shows it as sent until then. A refusal is said in place and the
-// form stays as it was typed.
+// page shows it as sent until then, with a Withdraw that takes it back
+// while no session has (the entry's words return to their form). A refusal
+// is said in place and the form stays as it was typed.
 (() => {
   const root = document.getElementById('threads');
   if (!root) return;
-  const band = document.getElementById('thr-band');
   const pane = document.getElementById('thr-pane');
   const body = pane.querySelector('[data-pane-body]');
   const recordBox = root.querySelector('.thr-view[data-view="record"] [data-body]');
@@ -24,44 +24,7 @@
   const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const short = (t, n) => t.length > n ? t.slice(0, n - 1) + '…' : t;
   const T = () => window.Threads;
-  const S = {sheet: 'half', panel: false, treeAct: null, confirm: null, paneId: null, paneRev: null, recRev: null, seq: 0, recSeq: 0};
-
-  /* the band: where the session is, what is selected, what waits */
-  const code = n => `<span class="thr-bcode">${esc(n.id)}</span>`;
-  const pos = (glyph, label, n, pre = '') => n ? `<span class="thr-pos">${pre}<a href="#${T().view()}/${n.id}" data-pick="${n.id}" title="${label}: ${esc(n.title)}" aria-label="${label}: ${esc(n.title)}">${glyph} ${code(n)} ${esc(n.title)}</a></span>` : '';
-  const pickedUp = n => (T().model().band.pickups || []).includes(n.id);
-  const isFired = n => n.state === 'parked' && n.trigger && n.trigger.state === 'fired';
-  // what you owe: a waiting thread (an ask only while its answer is unread and no mark read of it is sent), a fired trigger not picked up
-  const owed = () => T().nodes().filter(n => (n.state === 'waiting' && !(n.kind === 'ask' && (!n.unread || T().askSent(n.id)))) || (isFired(n) && !pickedUp(n)));
-  const flight = () => T().model().band.flight || [];
-  const owes = n => isFired(n) ? `trigger fired: ${n.trigger.spec}` : (n.reason || n.state);
-  const pickBtn = n => `<button type="button" class="thr-btn is-small is-primary" data-pickup="${n.id}">Pick up</button>`;
-  const owedRow = n => `<li><span class="thr-what"><a href="#${n.kind === 'ask' ? 'answers' : T().view()}/${n.id}" data-pick="${n.id}" data-in="${n.kind === 'ask' ? 'answers' : ''}">${code(n)} ${esc(short(n.title, 60))}</a><br><span class="thr-owes">${esc(owes(n))}</span></span>${isFired(n) ? pickBtn(n) : ''}${T().markSmall(n)}</li>`;
-  const counts = b => {
-    const f = b.figures || {}, unread = (T().model().asks || []).filter(a => a.unread).length;
-    return `<p class="thr-tiles"><span>${f.verified} of ${f.pieces} pieces verified</span><span>${f.kept} kept</span><span>${f.crit_met} of ${f.crit} criteria met</span><span>${unread} answers unread</span></p>`;
-  };
-  const drawBand = () => {
-    if (!band) return;
-    const t = T(), m = t.model(), b = m.band || {}, here = t.byId(m.here), sel = t.byId(t.sel());
-    const goal = here && t.path(here.id)[0];
-    const list = owed(), fl = flight(), firedN = t.nodes().filter(n => isFired(n) && !pickedUp(n)).length;
-    const hadFocus = band.contains(document.activeElement) ? document.activeElement.id || document.activeElement.dataset.flag : null;
-    band.innerHTML = `<div class="thr-band-grid">
-      ${pos('◉', 'The session is here', here, goal && goal.id !== here.id ? `<a href="#${t.view()}/${goal.id}" data-pick="${goal.id}" title="${esc(goal.title)}">${code(goal)}</a> › ` : '')}${pos('▸', 'Selected', sel)}
-      <div class="thr-band-tail">
-        ${firedN ? `<button type="button" class="thr-flag is-fired" data-flag="fired" data-band-open>⚑ ${firedN} trigger${firedN > 1 ? 's' : ''} fired</button>` : ''}
-        ${b.sent ? `<button type="button" class="thr-flag" data-flag="sent" data-band-open>▲ ${b.sent} not filed</button>` : ''}
-        <button type="button" class="thr-wait" id="thr-wait" aria-expanded="${S.panel}" aria-controls="thr-wpanel">Waiting<span class="thr-full"> on you</span> <span class="thr-wcount">${list.length}</span><span class="thr-full"> · ${fl.length} in flight</span> ▾</button></div></div>
-      <div class="thr-band-panel" id="thr-wpanel" ${S.panel ? '' : 'hidden'}>
-        <h3>Waiting on you (${list.length}): only what you owe</h3><ul>${list.map(owedRow).join('') || '<li>nothing</li>'}</ul>
-        ${b.sent ? `<h3>Sent from this page, not filed (${b.sent})</h3><p class="thr-hint">A session files each one; the pane of the item names it.</p>` : ''}
-        <h3>In flight (${fl.length})</h3><ul>${fl.map(p => `<li><span class="thr-what"><a href="#${t.view()}/${p.id}" data-pick="${p.id}">${code(p)} ${esc(short(p.title, 60))}</a><br><span class="thr-owes">${esc(p.status)}${p.next ? ': ' + esc(short(p.next, 120)) : ''}</span></span></li>`).join('') || '<li>nothing in flight</li>'}</ul>
-        ${(b.fails || []).length ? `<h3>Shape checks failing</h3><ul>${b.fails.map(([name, d]) => `<li>${esc(name)} ${esc(d || '')}</li>`).join('')}</ul>` : ''}
-        <h3>Counts</h3>${counts(b)}</div>`;
-    document.documentElement.style.setProperty('--band-h', band.offsetHeight + 'px');
-    if (hadFocus) (hadFocus === 'thr-wait' ? band.querySelector('#thr-wait') : band.querySelector(`[data-flag="${hadFocus}"]`) || band.querySelector('#thr-wait'))?.focus({preventScroll: true});
-  };
+  const S = {sheet: 'half', treeAct: null, confirm: null, restore: null, paneId: null, paneRev: null, recRev: null, seq: 0, recSeq: 0};
 
   /* what was typed is kept across a redraw: values by id, the radio picked, the folds, the scroll, the focus */
   const snapshot = box => {
@@ -119,10 +82,37 @@
     if (S.treeAct) body.querySelector('details[data-key="tree"]')?.setAttribute('open', '');
     body.querySelectorAll('form[data-action="park"]').forEach(triggerKinds);
   };
+  // what a withdrawn entry said goes back into the form that sent it
+  const putBack = () => {
+    const spec = S.restore;
+    if (!spec) return;
+    S.restore = null;
+    const form = body.querySelector(`form[data-form="${spec.form}"]${spec.action ? `[data-action="${spec.action}"]` : ''}`);
+    if (!form) return;
+    for (const [name, value] of Object.entries(spec.fields || {})) {
+      form.querySelectorAll(`[name="${CSS.escape(name)}"]`).forEach(el => {
+        if (el.type === 'radio') el.checked = el.value === value;
+        else if (el.type !== 'hidden') el.value = value;
+      });
+    }
+    if (spec.form === 'tree') showTree();
+    form.querySelector('textarea, input[type="text"]')?.focus({preventScroll: true});
+  };
   const showConfirm = () => {
     if (!S.confirm) return;
     const form = [...body.querySelectorAll('form[data-confirm]')].find(f => formKey(f) === S.confirm);
     if (form) askConfirm(form); else S.confirm = null;
+  };
+  // an attachments marker names a fold: it opens, scrolled to, once the item's fragment is in place; Pictures is the fold `pics`, the diff stands in the section `change`
+  const showFold = () => {
+    if (!S.fold || !S.paneId || !body.querySelector(`[data-pane="${CSS.escape(S.paneId)}"]`)) return;
+    const key = S.fold;
+    S.fold = null;
+    const el = body.querySelector(`details[data-key="${key}"]`) || body.querySelector(`[data-section="${key === 'diff' ? 'change' : key}"]`);
+    if (!el) return;
+    if (el.tagName === 'DETAILS') el.open = true;
+    if (S.sheet === 'min') setSheet('half');
+    el.scrollIntoView({block: 'start'});
   };
   const drawPane = async force => {
     const t = T(), id = t.sel(), rev = t.model().rev;
@@ -145,8 +135,9 @@
     restore(body, snap, !first);
     if (first) body.scrollTop = 0;
     pane.querySelector('[data-pane-title]').textContent = id + ' ' + short(t.byId(id)?.title || '', 40);
-    showTree(); showConfirm();
+    showTree(); showConfirm(); putBack();
     sheetSize();
+    showFold();
   };
 
   /* the Record tab */
@@ -255,7 +246,6 @@
       if (r.type === 'opaqueredirect' || r.ok) {
         S.confirm = null;
         toast(`Sent to the ledger's inbox: ${form.dataset.form === 'tree' ? form.dataset.action : form.dataset.form}. A session files it; until then it shows as sent.`);
-        if (form.dataset.form === 'tree') S.treeAct = null;
         sending.delete(key);
         await Promise.all([drawPane(true), drawRecord(true)]);
         return;
@@ -268,6 +258,28 @@
       say(form, 'Not sent: the viewer did not answer. What you typed is still here.');
     }
     sending.delete(key);
+  };
+  // Withdraw: the entry is removed unless a session took it first; either way the reason is said
+  const withdraw = async form => {
+    if (form.hasAttribute('aria-busy')) return;
+    const id = form.dataset.withdraw;
+    lock(form, true); say(form, '');
+    try {
+      const r = await fetch(form.getAttribute('action'), {method: 'POST', credentials: 'same-origin', redirect: 'manual',
+        headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body: new URLSearchParams(new FormData(form))});
+      if (r.type === 'opaqueredirect' || r.ok) {
+        S.restore = JSON.parse(form.dataset.restore || 'null');
+        if (S.restore?.form === 'tree') S.treeAct = S.restore.action;
+        toast(`Withdrawn ${id}: what you wrote is back in its form.`);
+        await Promise.all([drawPane(true), drawRecord(true)]);
+        return;
+      }
+      lock(form, false);
+      say(form, (await refusalText(r)).replace(/^Not sent/, 'Not withdrawn'));
+    } catch (e) {
+      lock(form, false);
+      say(form, 'Not withdrawn: the viewer did not answer.');
+    }
   };
   const fieldsOf = form => {
     const data = new URLSearchParams(new FormData(form));
@@ -296,8 +308,10 @@
   };
 
   /* events */
-  root.addEventListener('thr:drawn', () => { drawBand(); drawPane(false); drawRecord(false); });
+  root.addEventListener('thr:drawn', () => { drawPane(false); drawRecord(false); });
   document.addEventListener('submit', e => {
+    const w = e.target.closest?.('form[action$="/withdraw"]');
+    if (w && root.contains(w)) { e.preventDefault(); withdraw(w); return; }
     const f = e.target.closest?.('form[action$="/say"]');
     if (!f || !root.contains(f)) return;
     e.preventDefault(); submit(f);
@@ -307,13 +321,19 @@
     if (!t.closest) return;
     const pk = t.closest('[data-pickup]');
     if (pk && (root.contains(pk) || document.getElementById('thr-card').contains(pk))) { e.preventDefault(); e.stopImmediatePropagation(); pickup(pk.dataset.pickup); return; }
-    const wb = t.closest('#thr-wait, [data-band-open]');
-    if (wb) { S.panel = wb.id === 'thr-wait' ? !S.panel : true; drawBand(); return; }
-    if (S.panel && !t.closest('#thr-wpanel') && !t.closest('#thr-band')) { S.panel = false; drawBand(); }
+    const at = t.closest('[data-att]');
+    if (at && (root.contains(at) || document.getElementById('thr-card').contains(at))) {
+      // a marker of another ledger (the rail's) opens that ledger's page on the item
+      if (at.dataset.attLid && at.dataset.attLid !== root.dataset.lid) { if (!root.dataset.lid) return; e.preventDefault(); location.assign(`/l/${at.dataset.attLid}#outline/${at.dataset.att}`); return; }
+      e.preventDefault(); e.stopPropagation();
+      S.fold = (t.closest('[data-att-fold]') || at).dataset.attFold;
+      if (T().sel() === at.dataset.att) showFold(); else T().go(T().view(), at.dataset.att);
+      return;
+    }
     const sh = t.closest('[data-sheet-set]');
     if (sh) { setSheet(sh.dataset.sheetSet); return; }
     const pick = t.closest('[data-pick]');
-    if (pick && root.contains(pick)) { e.preventDefault(); S.panel = false; const v = pick.dataset.in || T().view(); T().go(v === 'record' ? 'outline' : v, pick.dataset.pick); return; }
+    if (pick && root.contains(pick)) { e.preventDefault(); window.ThreadsBand?.close(); const v = pick.dataset.in || T().view(); T().go(v === 'record' ? 'outline' : v, pick.dataset.pick); return; }
     const tr = t.closest('[data-tree]');
     if (tr && pane.contains(tr)) { if (tr.getAttribute('aria-disabled') === 'true') return; S.treeAct = S.treeAct === tr.dataset.tree ? null : tr.dataset.tree; S.confirm = null; showTree(); return; }
     const cg = t.closest('[data-confirm-go]');
@@ -328,13 +348,11 @@
   document.addEventListener('keydown', e => {
     const link = e.key === 'Enter' && e.target.closest?.('[data-pick][role="link"]');
     if (link && root.contains(link)) { e.preventDefault(); link.click(); return; }
-    if (e.key === 'Escape' && S.panel) { S.panel = false; drawBand(); document.getElementById('thr-wait')?.focus(); }
     if (e.key === 'Escape' && S.confirm) { const f = [...document.querySelectorAll('form[data-confirm]')].find(x => formKey(x) === S.confirm); if (f) { endConfirm(f); f.querySelector('button[type="submit"]')?.focus(); } }
   });
-  if (band) new ResizeObserver(() => { document.documentElement.style.setProperty('--band-h', band.offsetHeight + 'px'); sheetSize(); }).observe(band);
   new ResizeObserver(sheetSize).observe(pane);
   wide.addEventListener('change', sheetSize);
   setSheet(S.sheet);
-  window.ThreadsPane = {draw: drawPane, record: drawRecord, band: drawBand, state: S};
-  if (window.Threads) { drawBand(); drawPane(false); drawRecord(false); }
+  window.ThreadsPane = {draw: drawPane, record: drawRecord, state: S};
+  if (window.Threads) { drawPane(false); drawRecord(false); }
 })();

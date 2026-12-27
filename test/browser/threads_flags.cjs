@@ -31,6 +31,8 @@ const page = url;
   p.on('pageerror', e => errors.push(String(e)));
 
   const settle = () => p.waitForTimeout(250);
+  // the flagged list is a section of the band's panel, which its button opens
+  const panel = async () => { if (!(await p.locator('#thr-wpanel').isVisible())) await p.locator('#thr-band [data-flag="flagged"]').click(); await settle(); };
   const open = async (view, id) => { await p.goto(`${page}#${view}/${id}`); await p.reload(); await settle(); };
   const noScroll = () => p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
   // the badges on the item `id` of the view shown
@@ -46,7 +48,7 @@ const page = url;
     };
     const lum = c => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
     const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
-    const rows = [...document.querySelectorAll('.thr-flag, .thr-flagh, .thr-flags .thr-nx, #thr-card dd')].filter(el => el.getClientRects().length && el.textContent.trim());
+    const rows = [...document.querySelectorAll('.thr-flag, #thr-wpanel [data-flagged] .thr-owes, #thr-card dd')].filter(el => el.getClientRects().length && el.textContent.trim());
     const worst = Math.min(...rows.map(el => { const under = ground(el); return ratio(over(rgba(getComputedStyle(el).color), under), under); }));
     return {checked: rows.length, worst};
   });
@@ -62,7 +64,8 @@ const page = url;
 
   // a noticed line is numbered by its row in the journal, which a run shares with other ledgers: found by its flag
   await open('outline', 'P13');
-  const z = await p.evaluate(() => [...document.querySelectorAll('[data-flags] li')].find(li => /unopened and untouched/.test(li.textContent)).querySelector('.thr-code').dataset.id);
+  await panel();
+  const z = await p.evaluate(() => [...document.querySelectorAll('#thr-wpanel [data-flagged] li')].find(li => /unopened and untouched/.test(li.textContent)).querySelector('a').dataset.pick);
 
   for (const [w, h] of [[1280, 900], [390, 844]]) {
     const where = 'at ' + w + ' px';
@@ -75,8 +78,10 @@ const page = url;
     t(`the Outline marks nothing else ${where}`, (await onItem('P1'))?.length === 0 && (await onItem('P14'))?.length === 0, String(await onItem('P1')));
     t(`no sideways scroll in the Outline ${where}`, await noScroll());
 
-    // the list above the views
-    const list = await p.evaluate(() => { const el = document.querySelector('[data-flags]'); return {shown: !el.hidden && el.getClientRects().length > 0, rows: [...el.querySelectorAll('li')].map(li => li.querySelector('.thr-code').dataset.id + ' ' + li.querySelector('.thr-nx').textContent.trim())}; });
+    // the list in the band's panel
+    await open('outline', z);
+    await panel();
+    const list = await p.evaluate(() => { const el = document.querySelector('#thr-wpanel [data-flagged]'); return {shown: !!el && el.getClientRects().length > 0, rows: [...el.querySelectorAll('li')].map(li => li.querySelector('a').dataset.pick + ' ' + li.querySelector('.thr-owes').textContent.replace(/^[^:]*: /, '').trim())}; });
     t(`the list names each of the four rule flags and the kept piece without evidence with its code and what to do ${where}`, list.shown && list.rows.length === 5 && list.rows.some(r => /^P12 kept without evidence/.test(r)) && list.rows.some(r => /^Z\d+ unopened and untouched/.test(r)) && list.rows.some(r => /^P13 untouched with 1 live threads/.test(r)) && list.rows.some(r => /^G2 4 side goals/.test(r)) && list.rows.some(r => /^G2 same goal as L\d+/.test(r)), JSON.stringify(list));
 
     await open('focus', z);
@@ -100,16 +105,17 @@ const page = url;
     await p.keyboard.press('Escape');
     await settle();
 
-    // keyboard: a code of the list takes focus with a ring and keeps it across a redraw of the views
+    // keyboard: the band's button for the list takes focus with a ring and keeps it across a redraw of the views
     await open('outline', 'P1');
-    const flagged = p.locator(`[data-flags] .thr-code[data-id="${z}"]`);
+    const flagged = p.locator('#thr-band [data-flag="flagged"]');
     await flagged.focus();
     const ring = await flagged.evaluate(el => { const s = getComputedStyle(el); return el.matches(':focus-visible') && s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 2; });
-    t(`a code of the list shows a focus ring ${where}`, ring);
+    t(`the band's flagged button shows a focus ring ${where}`, ring);
     await p.keyboard.press('2');
     await settle();
-    t(`its focus survives a switch of view ${where}`, await p.evaluate(zid => document.activeElement.matches(`[data-flags] .thr-code[data-id="${zid}"]`), z), await p.evaluate(() => document.activeElement.outerHTML.slice(0, 80)));
+    t(`its focus survives a switch of view ${where}`, await p.evaluate(() => document.activeElement.matches('#thr-band [data-flag="flagged"]')), await p.evaluate(() => document.activeElement.outerHTML.slice(0, 80)));
     await open('outline', 'P1');
+    await panel();
     await contrastBoth(`${where}, outline and list`);
   }
 

@@ -3,21 +3,23 @@
 require "ledger/inbox_action"
 require "ledger/inbox_action_show"
 
+require_relative "pane_tree_why"
 require_relative "text"
 
 module LedgerViewer
     module Render
-        # The tree actions of one item's pane: for each of the seven
-        # kinds of Ledger::InboxAction, whether this item takes it (and
-        # the reason when it does not, as SayTree would refuse it) and
-        # the fields of its form, the choices of each drawn from the
-        # tree. Read by the pane's template; the form posts to /say.
+        # The tree actions of one item's pane: for each kind of
+        # Ledger::InboxAction, whether this item takes it (and the reason
+        # when it does not, as SayTree would refuse it) and the fields of
+        # its form, the choices of each drawn from the tree. Read by the
+        # pane's template; the form posts to /say.
         class PaneTree
             LABELS = { "re-parent" => "Re-parent", "park" => "Park",
                        "merge" => "Merge", "not-a-thread" => "Not a thread",
                        "open-here" => "Open a thread here",
                        "done-and-back" => "Done and back",
-                       "supersede" => "Supersede" }.freeze
+                       "supersede" => "Supersede", "open" => "Open",
+                       "keep" => "Keep", "acted-on" => "Acted on" }.freeze
             LETTERS = { "G" => "goal", "P" => "piece", "O" => "question",
                         "U" => "ask", "Z" => "noticed line" }.freeze
             # What a confirm says: the actions that cannot be taken back
@@ -105,6 +107,8 @@ module LedgerViewer
                 when "not-a-thread" then droppable
                 when "done-and-back" then unparented
                 when "supersede" then lone
+                when "keep" then PaneTreeWhy.keep(@node, @row)
+                when "acted-on" then PaneTreeWhy.acted_on(@node, @row)
                 end
             end
 

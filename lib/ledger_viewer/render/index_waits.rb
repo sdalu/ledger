@@ -20,8 +20,10 @@ module LedgerViewer
             # id, title, tag (the words saying why it is listed), view (the
             # page's view its link opens), since (when the wait began, a
             # Time, or nil when it is undated) and moved (when the item
-            # last moved, a Time).
-            Wait = Data.define(:id, :title, :tag, :view, :since, :moved)
+            # last moved, a Time) and attach (what the item carries, by kind:
+            # its node's).
+            Wait = Data.define(:id, :title, :tag, :view, :since, :moved,
+                               :attach)
 
             # `reading` the ledger's Reading, `tree` its ThreadsTree.
             def initialize(reading, tree)
@@ -114,7 +116,8 @@ module LedgerViewer
                 touched = @tree[more.fetch(:moved_by, id)]&.touched
                 moved = [began, touched].compact.max || @reading.updated
                 Wait.new(id:, title:, tag:, view: more.fetch(:view, "outline"),
-                         since: began, moved:)
+                         since: began, moved:,
+                         attach: @reading.attachments_of(id))
             end
 
             def parse(text)

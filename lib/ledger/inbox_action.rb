@@ -29,8 +29,9 @@ module Ledger
 
         # One action: the letters of the item it is about, the other fields
         # it holds with the pattern each value fits (a trigger's is its
-        # own parse), what its `text` is (:title, :why, :why? or nil for
-        # none), and the words that head it in `ledger inbox`.
+        # own parse), what its `text` is (:title, :why, :reason, :why?,
+        # :note or nil for none; :title, :why and :reason are required),
+        # and the words that head it in `ledger inbox`.
         Kind = Data.define(:items, :fields, :text, :verb)
 
         KINDS = {
@@ -49,14 +50,24 @@ module Ledger
                                         "%<item>s is done: back to its " \
                                         "parent"),
             "supersede" => Kind.new(%w[U], { "by" => ASK }, nil,
-                                    "%<item>s is superseded by %<by>s")
+                                    "%<item>s is superseded by %<by>s"),
+            "open" => Kind.new(%w[Z], {}, :note,
+                               "open %<item>s as a piece or a question"),
+            "keep" => Kind.new(%w[Z], {}, :reason,
+                               "keep %<item>s noticed"),
+            "acted-on" => Kind.new(%w[U], {}, nil,
+                                   "%<item>s was acted on")
         }.freeze
         # Every field an action may hold, whichever it is.
         FIELDS = [*KINDS.values.flat_map { it.fields.keys },
                   *OPTIONAL.values.flat_map(&:keys)].uniq.freeze
         # What a text is called in a refusal.
         TEXTS = { title: "the title of the new thread",
-                  why: "why it is no thread", why?: "why it is parked" }.freeze
+                  why: "why it is no thread", why?: "why it is parked",
+                  reason: "why it is kept",
+                  note: "the note on the line" }.freeze
+        # The texts an action cannot be sent without.
+        REQUIRED = %i[title why reason].freeze
 
         module_function
 
@@ -118,7 +129,7 @@ module Ledger
             raise Refused, "an action of this kind has no text" if
                 kind.text.nil? && !text.empty?
             raise Refused, "needs #{what}" if
-                %i[title why].include?(kind.text) && text.strip.empty?
+                REQUIRED.include?(kind.text) && text.strip.empty?
             raise Refused, "#{what} is one line" if text.match?(ONE_LINE)
         end
 

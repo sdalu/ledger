@@ -6,6 +6,7 @@ require "json"
 require "ledger/asks"
 require "ledger/series"
 require "ledger/derive"
+require "ledger/render/json_attachments"
 require "ledger/render/json_builds"
 require "ledger/render/json_gates"
 require "ledger/render/json_relations"
@@ -422,14 +423,16 @@ module Ledger
                     @gates = Gates.new(snapshot, context)
                     @builds = Builds.new(snapshot)
                     @risks = Risks.new(snapshot, derive)
+                    @attachments = Attachments.new(snapshot)
                 end
 
                 def pictures(piece)
-                    { pictures: @derive.pictures(piece).map do |row|
-                        row.slice(:role, :name)
-                    end,
+                    rows = @derive.pictures(piece)
+                    { pictures: rows.map { it.slice(:role, :name) },
                       no_picture: piece[:no_picture],
-                      picture_pending: piece[:picture_pending] }
+                      picture_pending: piece[:picture_pending],
+                      attachments: @attachments.piece(piece,
+                                                      rows.map { it[:name] }) }
                 end
 
                 def head(piece)
@@ -546,6 +549,7 @@ module Ledger
                     @markdown = markdown
                     @refs = Refs.new(snapshot)
                     @asked = derive.asked_since
+                    @attachments = Attachments.new(snapshot)
                     @groups = %i[choices sees pictures].to_h do |kind|
                         rows = snapshot[:"question_#{kind}"]
                         [kind, Refs.group(rows, :question_id)]
@@ -604,7 +608,15 @@ module Ledger
                     { choices: choices(question),
                       items: @derive.items(question),
                       by: (@refs["P", question[:by_id]] if question[:by_id]),
-                      see: sees(question), pictures: pictures(question) }
+                      see: sees(question), pictures: pictures(question),
+                      attachments: attachments(question) }
+                end
+
+                # The counts of the pictures placed on it; an option's own
+                # picture is drawn in the option, not counted.
+                def attachments(question)
+                    rows = @groups[:pictures].fetch(question[:id], [])
+                    @attachments.question(rows.filter_map { it[:name] })
                 end
 
                 def choices(question)

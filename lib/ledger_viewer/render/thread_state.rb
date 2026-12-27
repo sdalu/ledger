@@ -78,6 +78,12 @@ module LedgerViewer
                 ASK_STATES.fetch(ask["state"])
             end
 
+            # Why a live noticed line stands: not started, or kept by the
+            # user for the reason `kept`.
+            def of_noticed(kept)
+                kept ? "kept by you: #{kept}" : "noticed, not started"
+            end
+
             # What a piece does next: its doing line, else its plan; nil
             # when it has neither.
             def step(piece)

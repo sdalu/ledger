@@ -29,7 +29,7 @@ module LedgerViewer
             def sections(*) = ["", ""]
 
             def nav(kit) = Nav.new(kit, closed: true).html
-            def rest(kit) = Record.new(kit).html + REST
+            def rest(kit) = Record.new(kit, marked: false).html + REST
 
             # The muted builders stand in for the forms: none is drawn.
             def forms(*) = Mute.builders

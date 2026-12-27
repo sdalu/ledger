@@ -1,0 +1,5 @@
+<form class="thr-withdraw" method="post" action="/l/<%= lid %>/withdraw" data-withdraw="<%= entry.id %>" data-restore="<%= restore %>">
+<input type="hidden" name="token" value="<%= token %>"><input type="hidden" name="entry" value="<%= entry.id %>">
+<button type="submit" class="thr-btn is-small" title="Take <%= entry.id %> back while no session has filed it; what you wrote comes back in its form">Withdraw <%= entry.id %></button>
+<p class="thr-fmsg" role="alert" hidden></p>
+</form>

@@ -18,7 +18,7 @@ module Ledger
     # in the history, so an undone mockup leaves its blobs.
     class History
         # The events that change no item of the ledger.
-        SILENT = %w[take inbox close].freeze
+        SILENT = %w[take inbox withdraw close].freeze
         EVENT = /\AE([1-9]\d*)\z/
         KEPT = %w[inbox_entries].freeze
 

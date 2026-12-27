@@ -21,7 +21,7 @@ class ThreadsPageTest < ViewerTest
         body = page
 
         assert_predicate last_response, :ok?
-        assert_includes body, "<h1>threads</h1>"
+        assert_includes body, %(<h1 class="visually-hidden">threads</h1>)
         assert_includes body, "threads/.claude/LEDGER.md"
         assert_includes body, 'data-page="threads"'
         assert_includes last_response.headers["Content-Type"], "text/html"
@@ -66,7 +66,7 @@ class ThreadsPageTest < ViewerTest
     def test_the_data_carries_the_band_and_its_revision
         band = document["band"]
 
-        assert_equal %w[fails figures flight pickups sent],
+        assert_equal %w[fails figures flight pickups refs sent waker],
                      band.keys.sort
         assert_includes band["flight"].map { it["id"] }, "P2"
         assert_match(/\A\w+/, document["rev"])

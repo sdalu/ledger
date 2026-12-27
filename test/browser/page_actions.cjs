@@ -155,7 +155,7 @@ const [url, which, address] = process.argv.slice(2);
       const e = last();
       t(`the park files the trigger composed from its kind and name ${where}`, fresh() === before + 1 && e.action === 'park' && e.trigger === 'peer skills-session' && e.text === 'wait for the skills session', JSON.stringify(e));
     }
-    t(`no sideways scroll with a form open ${where}`, await noScroll());
+    t(`no sideways scroll with a form open ${where}`, await noScroll(), await p.evaluate(() => [...document.querySelectorAll('body *')].filter(e => { if (!(e.getBoundingClientRect().right > document.documentElement.clientWidth + 1 && e.getClientRects().length)) return false; for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) if (getComputedStyle(a).overflowX !== 'visible') return false; return true; }).slice(0, 6).map(e => e.tagName + '.' + (e.className.baseVal ?? e.className) + ' ' + Math.round(e.getBoundingClientRect().right)).join('; ')));
 
     // 5. the answer needs a choice, the mark read and the supersede
     await open('outline', I.question);

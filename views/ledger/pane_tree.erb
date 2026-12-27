@@ -4,7 +4,7 @@
 <% actions.each do |action| %><% if action.reason %><p class="thr-hint"><%= action.label %>: <%= action.reason %>.</p><% end %><% end %>
 <p class="thr-hint" data-tree-hint>Pick a tree action. Each one is sent to the inbox; a session files it.</p>
 <% actions.each do |action| %><% next if action.reason %><div class="thr-treeform" data-action="<%= action.name %>" hidden>
-<% if sent.key?(action.name) %><p class="thr-sent" data-entry="<%= sent[action.name].id %>"><%= action.label %> sent, not filed: <%= sent[action.name].what %> (<%= sent[action.name].id %>).</p>
+<% if sent.key?(action.name) %><p class="thr-sent" data-entry="<%= sent[action.name].id %>"><%= action.label %> sent, not filed: <%= sent[action.name].what %> (<%= sent[action.name].id %>).</p><%== withdraw.call(sent[action.name]) %>
 <% else %><form class="thr-form" method="post" action="/l/<%= lid %>/say" data-form="tree" data-action="<%= action.name %>" data-confirm="<%= action.confirm %>" data-required="<%= required.fetch(action.name, "") %>" novalidate>
 <input type="hidden" name="token" value="<%= token %>"><input type="hidden" name="action" value="<%= action.name %>"><input type="hidden" name="item" value="<%= id %>">
 <% if action.name == "re-parent" %><label for="f-<%= id %>-re-parent-parent">New parent (a goal, piece or question; never an ask or a noticed line)</label>
@@ -35,6 +35,13 @@
 <% elsif action.name == "done-and-back" %><p class="thr-hint"><%= id %> is marked done with its evidence and the session goes back to its parent<% if return_point %> (<%== return_point %>)<% end %>.</p>
 <% elsif action.name == "supersede" %><label for="f-<%= id %>-supersede-by">Replaced by (another ask)</label>
 <select id="f-<%= id %>-supersede-by" name="by"><% asks.each do |value, label| %><option value="<%= value %>"><%= label %></option><% end %></select>
+<% elsif action.name == "open" %><label for="f-<%= id %>-open-text">Your note: what it should become (optional)</label>
+<textarea id="f-<%= id %>-open-text" name="text" rows="2" maxlength="4000"></textarea>
+<p class="thr-hint">A session turns <%= id %> into a planned piece, or a question when it needs your word, quoting the line and your note; the line leaves the noticed list.</p>
+<% elsif action.name == "keep" %><label for="f-<%= id %>-keep-text">Why you keep it</label>
+<textarea id="f-<%= id %>-keep-text" name="text" rows="2" maxlength="4000"></textarea>
+<p class="thr-hint"><%= id %> stays noticed, marked kept by you with this reason.</p>
+<% elsif action.name == "acted-on" %><p class="thr-hint">You confirm the session acted on the answer to <%= id %>: it is done.</p>
 <% end %>
 <p class="thr-btns"><button type="submit" class="thr-btn is-primary"><%= action.label %>: send to the inbox</button></p>
 <p class="thr-fmsg" role="alert" hidden></p>

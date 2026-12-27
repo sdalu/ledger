@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "attachments"
 require_relative "index_say"
 
 module LedgerViewer
@@ -72,10 +73,15 @@ module LedgerViewer
                                     pos: position, oldest:,
                                     dormant: dormant(node),
                                     links: entries.map { link(node, it) },
-                                    ages: entries.map { age(it) })
+                                    ages: entries.map { age(it) },
+                                    markers: entries.map { marker(node, it) })
             end
 
             def link(node, entry) = @view.link(node.lid, entry.id, entry.view)
+
+            def marker(node, entry)
+                Attachments.marker(entry.attach, entry.id, lid: node.lid)
+            end
 
             def age(entry)
                 entry.since ? @view.age(entry.since) : "held"

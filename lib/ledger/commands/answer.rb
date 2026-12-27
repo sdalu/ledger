@@ -3,6 +3,7 @@
 require "ledger/asked_since"
 require "ledger/commands/decide"
 require "ledger/commands/heard"
+require "ledger/inbox_withdraw"
 
 module Ledger
     module Commands
@@ -33,9 +34,22 @@ module Ledger
             def entries(change, ids)
                 rows = ids.to_h { [it, entry(change, it)] }
                 bad = rows.select { |_, row| row.nil? }.keys
-                refuse("no inbox entry #{bad.join(", ")}") if bad.any?
+                refuse_missing(change, bad) if bad.any?
                 rows.each { |id, row| refuse_taken(id, row) }
                 rows.values
+            end
+
+            # The entries IDS that are not there: withdrawn by the user,
+            # or never sent.
+            def refuse_missing(change, ids)
+                gone, unknown = ids.partition do |id|
+                    InboxWithdraw.withdrawn?(change, id)
+                end
+                unless gone.empty?
+                    refuse("#{gone.join(", ")} was withdrawn by the user: " \
+                           "there is nothing to file")
+                end
+                refuse("no inbox entry #{unknown.join(", ")}")
             end
 
             def entry(change, id)

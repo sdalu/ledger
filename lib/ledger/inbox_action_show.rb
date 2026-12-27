@@ -19,7 +19,9 @@ module Ledger
         # The method that gives the commands of each action.
         WAYS = { "re-parent" => :reparent, "park" => :park, "merge" => :merge,
                  "not-a-thread" => :drop, "open-here" => :open_here,
-                 "done-and-back" => :done, "supersede" => :supersede }.freeze
+                 "done-and-back" => :done, "supersede" => :supersede,
+                 "open" => :open_line, "keep" => :keep,
+                 "acted-on" => :acted }.freeze
 
         module_function
 
@@ -85,6 +87,23 @@ module Ledger
         def done(entry, take)
             "piece PATH #{entry["item"]} --status verified --verified-by " \
                 "WHO --evidence WHAT #{take}"
+        end
+
+        # A noticed line opened: the thread written from it, then the line
+        # retired in the write that takes the entry.
+        def open_line(entry, take)
+            retire = "&& ledger retire PATH #{entry["item"]} --why " \
+                     "'opened as CODE' #{take}"
+            ["piece PATH new --title TITLE --route ROUTE #{retire}",
+             "ask PATH QUESTION --title TITLE #{retire}"]
+        end
+
+        def keep(entry, take)
+            "edit PATH #{entry["item"]} --keep #{quote(entry["text"])} #{take}"
+        end
+
+        def acted(entry, take)
+            "user-ask PATH #{entry["item"]} --acted #{take}"
         end
 
         def supersede(entry, take)

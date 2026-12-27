@@ -8,7 +8,7 @@ module LedgerViewer
     # stream that pushes the stamp when it moves. A Sinatra extension,
     # registered on Web.
     module Sends
-        ROUTE = %r{/l/([0-9a-f]{10})/(say|say-all|say-batch)}
+        ROUTE = %r{/l/([0-9a-f]{10})/(say|say-all|say-batch|withdraw)}
 
         def self.registered(app)
             app.helpers SendHelpers
@@ -31,6 +31,8 @@ module LedgerViewer
                     lid:, route:, length:, action: request.path_info,
                     body: raw_body(length), token: form_token!, actor:
                 )
+                return settings.sender.withdraw(post) if route == "withdraw"
+
                 settings.sender.call(post)
             end
 

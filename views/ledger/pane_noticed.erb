@@ -1,6 +1,5 @@
 <section class="thr-psec" data-section="noticed"><h3>This noticed line</h3>
-<div class="thr-btns"><% [drop, reparent].each do |action| %><% if action.reason %><button type="button" class="thr-btn is-small" data-note-action="<%= action.name %>" aria-disabled="true" title="<%= action.label %>: <%= action.reason %>"><%= action.label %></button><% else %><button type="button" class="thr-btn is-small" data-tree="<%= action.name %>" aria-pressed="false" title="<%= action.label %>, sent to the inbox"><%= action.label %><% if sent.key?(action.name) %> (sent)<% end %></button><% end %>
-<% end %><% later.each do |label| %><button type="button" class="thr-btn is-small" data-note-action="<%= label.downcase %>" aria-disabled="true" title="<%= label %>: <%= reason %>"><%= label %></button>
+<div class="thr-btns"><% actions.each do |action| %><% if action.reason %><button type="button" class="thr-btn is-small" data-note-action="<%= action.name %>" aria-disabled="true" title="<%= action.label %>: <%= action.reason %>"><%= action.label %></button><% else %><button type="button" class="thr-btn is-small<% if action.name == "open" %> is-primary<% end %>" data-tree="<%= action.name %>" aria-pressed="false" title="<%= action.label %>, sent to the inbox"><%= action.label %><% if sent.key?(action.name) %> (sent)<% end %></button><% end %>
 <% end %></div>
-<p class="thr-hint">Not a thread and Re-parent open their form in Tree actions below. Open it and Keep are not offered yet: <%= reason %>.</p>
+<p class="thr-hint">Open turns the line into a planned piece or a question; Keep leaves it noticed, marked kept by you with your reason. Each opens its form in Tree actions below, and a session files it.</p>
 </section>

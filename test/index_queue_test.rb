@@ -8,13 +8,15 @@ require_relative "support/index_fixture"
 class IndexQueueTest < ViewerTest
     include IndexFixture
 
+    # The queue: from its list to the section of Resume that follows it.
+    QUEUE = /<ul class="ix-queue".*?(?=<section class="idx-block" id="resume")/m
+
     def setup
         super
         @journal.transaction { at(5) { world } }
         @journal.transaction { at(3) { extras } }
         @html = page
-        @queue = @html[%r{<ul class="ix-queue".*?</ul>\n</section>}m] ||
-                 @html[%r{<ul class="ix-queue".*</aside>}m]
+        @queue = @html[QUEUE]
     end
 
     def extras
@@ -40,7 +42,7 @@ class IndexQueueTest < ViewerTest
 
     def test_a_ledger_that_moved_last_comes_first
         ledger("ask", @figures, *question("Latest"))
-        queue = page[%r{<ul class="ix-queue".*</aside>}m]
+        queue = page[QUEUE]
 
         assert_operator queue.index(lid(@figures)), :<,
                         queue.index(lid(@thesis))
@@ -59,7 +61,7 @@ class IndexQueueTest < ViewerTest
         html = page
 
         assert_includes html, "◆ 7 waiting on you"
-        refute_includes html[%r{<ul class="ix-queue".*</aside>}m], "Held one"
+        refute_includes html[QUEUE], "Held one"
         assert_includes html[%r{id="theirs".*?</section>}m], "Held one"
         assert_includes html, "being prepared by P1"
     end

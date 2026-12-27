@@ -8,6 +8,7 @@ require_relative "index_say"
 require_relative "index_summary"
 require_relative "index_tree"
 require_relative "index_view"
+require_relative "rail"
 
 module LedgerViewer
     module Render
@@ -18,8 +19,8 @@ module LedgerViewer
         # in each project (Resume), the pins, and the ledger page's pane
         # mounted beside them, in which an item opens.
         class Index
-            STYLES = %w[threads.css threads_pane.css index.css].freeze
-            SCRIPTS = %w[index.js threads_pane.js].freeze
+            STYLES = %w[threads.css threads_pane.css index.css shell.css].freeze
+            SCRIPTS = %w[index.js threads_pane.js shell.js].freeze
             NOT_MARKED = %(<span class="muted">Mark a ledger seen to count ) \
                          "what moved.</span>"
             NOBODY = %(<span class="muted">No session has written yet.) \
@@ -49,6 +50,16 @@ module LedgerViewer
                            scripts: SCRIPTS.map { file(it) })
             end
 
+            # What the ledger page's rail says (Rail#page), CURRENT the lid
+            # of the page's ledger.
+            def rail(sources, current, now: Time.now)
+                nodes = sources.map { IndexNode.new(it).node }
+                roots = IndexTree.build(nodes)
+                view = IndexView.new(@views, @scope, now)
+                summary = IndexSummary.new(nodes, roots)
+                Rail.new(view).page(nodes, roots, summary, current)
+            end
+
             private
 
             def title(summary)
@@ -60,8 +71,9 @@ module LedgerViewer
                 lists = IndexLists.new(view, nodes)
                 shown = {
                     **band(view, summary), **page(summary, token),
-                    resume: resume(view, summary),
+                    resume: Rail.new(view).resume(summary),
                     tree: IndexRows.new(view).tree(roots),
+                    rail_mini: Rail.new(view).minis(nodes, nil),
                     queue: lists.queue, since: lists.since,
                     theirs: lists.theirs, legend: view.part("legend")
                 }
@@ -105,7 +117,8 @@ module LedgerViewer
                 node = found.node
                 link = view.link(node.lid, found.pin[:id])
                 %(◎ You were here: <a class="pk" #{link}>) +
-                    "#{Text.escape(node.name)} › #{found.pin[:id]} " \
+                    "#{Text.escape(node.name)} › " \
+                    "#{Helpers.item_code(found.pin[:id])} " \
                     "#{Text.escape(found.pin[:title])}</a>"
             end
 
@@ -116,16 +129,6 @@ module LedgerViewer
                     "#{summary.waiting} waiting on you</span></a> in " \
                     "#{count} ledger#{Helpers.plural(count)}" \
                     "#{Text.escape(oldest)}"
-            end
-
-            def resume(view, summary)
-                summary.resume.map do |found|
-                    pin = found.pin
-                    link = view.link(found.node.lid, pin[:id])
-                    view.part("resume", name: found.name, id: pin[:id],
-                                        title: pin[:title], link:,
-                                        at: IndexSay.when(pin[:at], view.now))
-                end.join
             end
 
             # public/NAME, read once.

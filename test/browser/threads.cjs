@@ -137,7 +137,7 @@ const page = url;
     await settle();
 
     // a title selects that thread in the view you are in; the selection is in the fragment and survives a reload
-    await p.locator('.thr-view:not([hidden]) .thr-t > a[data-id="P4"]').click();
+    await p.locator('.thr-view:not([hidden]) .thr-t a[data-id="P4"]').click();
     await settle();
     t(`a title selects its thread in the view you are in, and the pane follows ${where}`, await hash() === '#outline/P4' && (await p.locator('#thr-pane [data-pane="P4"] h2').textContent()) === 'ask before going on', await hash());
     await p.reload();
@@ -274,7 +274,7 @@ const page = url;
     t(`and closes again ${where}`, await count() === shownAtFirst);
     await p.evaluate(() => { location.hash = '#map/Z1'; });
     await settle();
-    t(`a selection inside a closed group opens it ${where}`, await scode('Z1').isVisible() && await count() === shownAtFirst + kinds('noticed'), await count());
+    t(`a selection inside a closed group opens it ${where}`, await scode('Z1').isVisible() && await count() === shownAtFirst + kinds('noticed'), await count() + ' of ' + (shownAtFirst + kinds('noticed')) + ', Z1 ' + await scode('Z1').isVisible());
     await p.evaluate(() => { location.hash = '#map/P4'; });
     await settle();
 

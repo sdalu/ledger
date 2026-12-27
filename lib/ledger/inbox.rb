@@ -113,7 +113,8 @@ module Ledger
         # before it ends. An entry taken meanwhile is not printed whole: one
         # line
         # names who took it, and is recorded as the outcome
-        # `replies.taken-meanwhile`.
+        # `replies.taken-meanwhile`; one the user withdrew meanwhile is
+        # named in one line, nothing to file.
         class Watch
             MONOTONIC = -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) }
             DEFAULTS = { follow: false, timeout: nil, quiet: 60.0, poll: nil,
@@ -205,9 +206,17 @@ module Ledger
             def taken(rows)
                 rows.each do |row|
                     actor = taker(row[:id])
+                    next say(withdrawn_line(row)) unless actor
+
                     say(taken_line(row, actor))
                     record_taken(row, actor)
                 end
+            end
+
+            # A held entry the user took back before any session filed it.
+            def withdrawn_line(row)
+                head = Inbox.show(row).lines.first.chomp.delete_suffix(":")
+                "#{head} withdrawn meanwhile by the user"
             end
 
             def taken_line(row, actor)

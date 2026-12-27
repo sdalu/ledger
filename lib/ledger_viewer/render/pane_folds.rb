@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "pane_withdraw"
 require_relative "text"
 
 module LedgerViewer
@@ -113,10 +114,16 @@ module LedgerViewer
                 fold("inbox", "Inbox entries", @entries.map { entry(it) })
             end
 
+            def withdraw(entry)
+                PaneWithdraw.new(@views, @scope, lid: @lid, token: @token,
+                                                 item: @node.id).html(entry)
+            end
+
             def entry(entry)
                 @views.render("ledger/pane_entry", @scope,
                               { entry:, what: @text.html(entry.what),
                                 text: @text.html(entry.text),
+                                withdraw: (withdraw(entry) unless entry.taken),
                                 fields: entry.fields.map do |name, value|
                                     @text.html("#{name} #{value}")
                                 end }, verbatim: true)

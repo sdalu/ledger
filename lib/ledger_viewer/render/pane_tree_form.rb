@@ -17,12 +17,10 @@ module LedgerViewer
 
             # The field each action needs filled before a send.
             REQUIRED = { "not-a-thread" => "text", "open-here" => "text",
-                         "park" => "trigger" }.freeze
+                         "keep" => "text", "park" => "trigger" }.freeze
             WATCHED = %i[piece question].freeze
-            # What a noticed line will be offered, and why it is not yet.
-            LATER = %w[Open Keep].freeze
-            LATER_WHY = "opening a noticed line as a thread or keeping it " \
-                        "comes with P37"
+            # What leads the pane of a noticed line, in this order.
+            TRIAGE = %w[open keep not-a-thread re-parent].freeze
 
             # `ids`: lid, token, node, row, entries, text, done.
             def initialize(views, scope, tree, ids)
@@ -38,14 +36,12 @@ module LedgerViewer
             end
 
             # The buttons a noticed line leads its pane with: the actions
-            # the tool takes today on it (not a thread, re-parent), and
-            # open and keep, which it does not take yet, disabled and
-            # saying so.
+            # the tool takes on it, each opening its form in Tree actions
+            # below, or saying why it is not offered.
             def triage
                 by = list.actions.to_h { [it.name, it] }
-                draw("pane_noticed", drop: by.fetch("not-a-thread"),
-                                     reparent: by.fetch("re-parent"),
-                                     sent:, later: LATER, reason: LATER_WHY)
+                draw("pane_noticed", actions: TRIAGE.map { by.fetch(it) },
+                                     sent:)
             end
 
             private

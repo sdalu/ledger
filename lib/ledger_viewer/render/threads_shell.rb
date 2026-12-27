@@ -1,0 +1,16 @@
+# frozen_string_literal: true
+
+module LedgerViewer
+    module Render
+        # What a ledger's page is drawn with around its tree: the `stamp`
+        # of the page, the form `token`, the `rail` the shell says (Rail#page)
+        # and whether the ledger's waker is on (`waker_on`), which is what
+        # follows its inbox. STYLES and SCRIPTS are the files of public/ the
+        # page carries after the viewer's own, in this order.
+        class ThreadsShell < Data.define(:stamp, :token, :rail, :waker_on)
+            STYLES = %w[threads.css threads_pane.css shell.css].freeze
+            SCRIPTS = %w[threads_layout.js threads.js threads_band.js
+                         threads_pane.js shell.js].freeze
+        end
+    end
+end

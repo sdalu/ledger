@@ -3,6 +3,7 @@
 require "tilt"
 require "erubi"
 
+require_relative "attachments"
 require_relative "helpers"
 require_relative "icons"
 require_relative "markup"
@@ -75,6 +76,8 @@ module LedgerViewer
 
             def chip(text, attrs = "") = Helpers.chip(text, attrs)
 
+            def item_code(id) = Helpers.item_code(id)
+
             def icon(name) = Icons.icon(name)
 
             def bar(done, total) = Helpers.bar(done, total)
@@ -98,6 +101,8 @@ module LedgerViewer
             def legend_colours = Helpers::LEGEND_COLOURS
 
             def legend_meters = Helpers::LEGEND_METERS
+
+            def attachment_legend = Attachments.legend
         end
     end
 end

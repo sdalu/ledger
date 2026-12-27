@@ -12,6 +12,7 @@ require_relative "reading"
 require_relative "stamp"
 require_relative "threads_page"
 require_relative "threads_pane"
+require_relative "threads_shell"
 require_relative "views"
 require_relative "why"
 
@@ -42,8 +43,13 @@ module LedgerViewer
             # for its lid.
             def threads(entry, token)
                 reading = Reading.new(@ledgers.read(entry))
+                rail = @index.rail(@ledgers.all.map { source(it) }, entry.id)
+                shell = ThreadsShell.new(
+                    stamp: Stamp.of([entry]), token:, rail:,
+                    waker_on: @ledgers.waker(entry).on
+                )
                 threads_page.html(entry, reading, @ledgers.threads_facts(entry),
-                                  Stamp.of([entry]), token)
+                                  shell)
             end
 
             # The Record tab of the ledger `entry`, a fragment: its own

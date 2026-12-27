@@ -40,4 +40,18 @@ class InboxActionsRefusedTest < CommandCase
         refused("no text", action: "done-and-back", item: "P1",
                            text: "words")
     end
+
+    def test_a_keep_needs_its_reason_and_an_open_takes_a_one_line_note
+        refused("needs why it is kept", action: "keep", item: "Z1")
+        refused("the note on the line is one line", action: "open",
+                                                    item: "Z1",
+                                                    text: "two\nlines")
+        refused("item is Z<n>", action: "keep", item: "P1", text: "why")
+        refused("item is Z<n>", action: "open", item: "U1")
+    end
+
+    def test_an_acted_on_is_an_ask_alone_with_no_words
+        refused("item is U<n>", action: "acted-on", item: "P1")
+        refused("no text", action: "acted-on", item: "U1", text: "done")
+    end
 end

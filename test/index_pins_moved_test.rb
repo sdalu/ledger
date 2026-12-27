@@ -17,7 +17,9 @@ class IndexPinsMovedTest < ViewerTest
     def test_each_row_carries_its_pin_and_the_band_the_newest
         html = page
 
-        assert_includes row(html, @figures), "◉ P1"
+        chip = '<span class="thr-id"><span class="l">P</span>' \
+               '<span class="n">1</span></span>'
+        assert_includes row(html, @figures), "◉ #{chip}"
         here = %(◎ You were here: <a class="pk" )
         assert_includes html, "#{here}href=\"/l/#{lid(@figures)}#outline/P1\""
     end

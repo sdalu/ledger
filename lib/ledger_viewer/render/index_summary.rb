@@ -9,7 +9,7 @@ module LedgerViewer
         # (the pins), and the Resume row of each project.
         class IndexSummary
             # The newest write of a project: the ledger holding it
-            # (Node), the item (`pin`, {id:, title:, at:}) and the
+            # (Node), the item (`pin`, {id:, title:, at:, attach:}) and the
             # project's name.
             Pin = Data.define(:name, :node, :pin)
 

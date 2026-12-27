@@ -82,6 +82,26 @@ module LedgerViewer
                         "go back to.")
         end
 
+        # A noticed line is kept once.
+        def do_keep(fields)
+            item = fields["item"]
+            row = noticed_rows.find { it["id"] == item }
+            kept = row && row["kept_why"]
+            return unless kept
+
+            refuse(409, "#{item} is already kept: #{kept}.")
+        end
+
+        # An ask is acted on once its answer is filed: answered or read.
+        def do_acted_on(fields)
+            item = fields["item"]
+            state = ask_rows.find { it["id"] == item }["state"]
+            return if %w[answered read].include?(state)
+
+            refuse(409, "#{item} is #{state}: only an answered or read ask " \
+                        "is acted on.")
+        end
+
         def do_supersede(fields)
             by = fields["by"]
             item = fields["item"]

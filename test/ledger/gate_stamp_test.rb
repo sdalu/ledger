@@ -30,6 +30,17 @@ class GateStampTest < HookRepoCase
         assert_equal trees.last(50), Ledger::GateStamp.trees(@repo)
     end
 
+    def test_a_worktree_shares_the_stamps_of_its_repository
+        git("commit", "-q", "-m", "x")
+        other = File.join(@dir, "worktree")
+        system("git", "-C", @repo, "worktree", "add", "-q", "--detach",
+               other, exception: true)
+
+        assert Ledger::GateStamp.write(other, Ledger::GateStamp.tree(other))
+        assert Ledger::GateStamp.stamped?(@repo, tree)
+        assert_equal stamp_file, Ledger::GateStamp.file(other)
+    end
+
     def test_the_word_stamps_and_refuses_a_stale_tree
         tested = tree
         code, out, = run_cli("gate-stamp", @repo, "--tree", tested)

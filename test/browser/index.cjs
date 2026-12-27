@@ -54,6 +54,14 @@ const shots = process.env.SHOTS;
     }
     await p.emulateMedia({colorScheme: 'light'});
   };
+  // the queue and Resume live in the rail, folded to squares at 1280 and a drawer on a phone: its button opens it
+  const openRail = async () => {
+    if ((await p.locator('#rail').getAttribute('data-state')) === 'open') return;
+    await p.locator('[data-rail-toggle]').click();
+    await settle();
+  };
+  // an item is open in the pane, which a wide window shows beside the views even when none is (as a line saying so)
+  const paneOpen = () => p.evaluate(() => document.getElementById('threads').dataset.pane === 'open' && document.getElementById('thr-pane').getClientRects().length > 0);
   const openAll = () => p.evaluate(() => document.querySelectorAll('.tree details').forEach(d => { d.open = true; }));
 
   for (const [w, h] of [[1280, 900], [390, 844], [320, 700]]) {
@@ -64,6 +72,7 @@ const shots = process.env.SHOTS;
     await p.evaluate(() => localStorage.clear());
     await p.reload();
     await settle();
+    await openRail();
     t('the tree, the queue and the band are drawn ' + where, await p.locator('.tree li.node').count() >= 3 && await p.locator('.q-group').count() >= 2 && await p.locator('#idx-band').isVisible());
     t('no sideways scroll ' + where, await flat());
     const goal = p.locator(`li.node[data-key="n:${lid}"] .ix-goal`).first();
@@ -85,7 +94,7 @@ const shots = process.env.SHOTS;
     const bandH = await p.locator('#idx-band').evaluate(e => e.getBoundingClientRect().height);
     if (w === 1280) {
       await p.goto(base + 'l/' + lid);
-      await p.waitForSelector('#thr-band .thr-band-grid');
+      await p.waitForSelector('#thr-band .band-id');
       const ledgerH = await p.locator('#thr-band').evaluate(e => e.getBoundingClientRect().height);
       t(`the band is as tall as the ledger page's (${bandH.toFixed(0)} px and ${ledgerH.toFixed(0)} px)`, Math.abs(bandH - ledgerH) <= 12);
       await p.goto(base);
@@ -98,7 +107,7 @@ const shots = process.env.SHOTS;
     await first.click();
     await p.waitForSelector('#thr-pane [data-pane]', {timeout: 8000}).catch(() => {});
     await settle();
-    t('a click opens the ledger page\'s pane ' + where, await p.locator('#thr-pane').isVisible() && (await p.locator('#thr-pane [data-pane]').getAttribute('data-pane')) === entry);
+    t('a click opens the ledger page\'s pane ' + where, await paneOpen() && (await p.locator('#thr-pane [data-pane]').getAttribute('data-pane')) === entry);
     t('the open item is in the URL ' + where, new URL(p.url()).hash.startsWith('#open/'), p.url());
     t('the pane says project and ledger before the item ' + where, /›/.test(await p.locator('[data-branch]').innerText()));
     t('the pane holds the answer form ' + where, await p.locator('#thr-pane form[action$="/say"]').count() >= 1);
@@ -114,17 +123,19 @@ const shots = process.env.SHOTS;
     t('previous goes back ' + where, (await p.locator('#thr-pane [data-pane]').getAttribute('data-pane')) === entry && /1 of/.test(await p.locator('[data-pane-pos]').innerText()));
     await p.locator('[data-pane-close]').click();
     await settle();
-    t('Close hides the pane and gives the focus back to the entry ' + where, !(await p.locator('#thr-pane').isVisible()) && await p.evaluate(() => document.activeElement?.classList.contains('q-link')));
+    t('Close hides the pane and gives the focus back to the entry (the rail button when a phone drawer is shut) ' + where, !(await paneOpen()) && await p.evaluate(() => document.activeElement?.classList.contains('q-link') || document.activeElement?.hasAttribute('data-rail-toggle')));
+    await openRail();
     await first.click();
     await settle();
     await p.keyboard.press('Escape');
     await settle();
-    t('Escape closes the pane ' + where, !(await p.locator('#thr-pane').isVisible()));
+    t('Escape closes the pane ' + where, !(await paneOpen()));
     await p.goBack();
     await settle();
-    t('Back reopens the item ' + where, await p.locator('#thr-pane').isVisible());
+    t('Back reopens the item ' + where, await paneOpen());
     await p.goto(base);
     await settle();
+    await openRail();
 
     // pins
     t('the band says where you were ' + where, /You were here/.test(await p.locator('#idx-band').innerText()));

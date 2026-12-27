@@ -8,8 +8,8 @@ module Ledger
             # The parent of each item (Tree): `parent`, the id of the item
             # it sits under or null, set right after the `id` of a goal,
             # piece, question or ask, and `noticed_items`, the live noticed
-            # lines as `{id, parent, line}` (`noticed` keeps them as plain
-            # words).
+            # lines as `{id, parent, line}` and, for a line the user kept,
+            # `kept_why` (`noticed` keeps them as plain words).
             class Parents
                 def initialize(snapshot)
                     @snapshot = snapshot
@@ -27,7 +27,8 @@ module Ledger
                 def noticed
                     @snapshot.live_noticed.map do |row|
                         id = Tree.id("Z", row)
-                        { id:, parent: @parents[id], line: row[:line] }
+                        { id:, parent: @parents[id], line: row[:line],
+                          **row.slice(:kept_why).compact }
                     end
                 end
             end

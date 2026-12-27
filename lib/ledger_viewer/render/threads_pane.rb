@@ -91,12 +91,21 @@ module LedgerViewer
 
             def row_of(node)
                 id = node.id
+                return noticed_row(node) if node.kind == :noticed
                 rows = { goal: @reading.goals, piece: @reading.pieces,
                          question: [*@reading.questions,
                                     *@reading.closed_questions],
                          ask: @reading.asks }.fetch(node.kind, [])
                 rows.find { it["id"] == id } ||
                     { "id" => id, "line" => node.title }
+            end
+
+            # The noticed line as the pane reads it: its words as the tree
+            # gives them, and the user's reason when they kept it.
+            def noticed_row(node)
+                kept = @reading.noticed_items.find { it["id"] == node.id }
+                { "id" => node.id, "line" => node.title,
+                  "kept_why" => kept&.fetch("kept_why", nil) }
             end
 
             # Whether the tool takes no action on it (SayTreeItems):

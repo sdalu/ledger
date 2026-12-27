@@ -34,6 +34,25 @@ module LedgerViewer
 
             def pieces = @data.fetch("pieces")
 
+            # What the piece or question ID carries to look at: the export's
+            # counts by kind, those above zero; {} for an id that carries none
+            # or is neither.
+            def attachments_of(id)
+                item = [*pieces, *questions, *closed_questions]
+                       .find { it["id"] == id }
+                item ? Reading.attachments(item) : {}
+            end
+
+            # What the piece or question row ITEM carries to look at: the
+            # export's counts by kind, those above zero.
+            def self.attachments(item)
+                item.fetch("attachments").select { |_, count| count.positive? }
+            end
+
+            # The live noticed lines, `{id, parent, line}` and `kept_why`
+            # for one the user kept.
+            def noticed_items = @data.fetch("noticed_items", [])
+
             # The status line proposes the close, the Close offered.
             def ready_to_close? = status.end_with?("done: propose close")
 

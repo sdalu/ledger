@@ -71,7 +71,7 @@
 
 @layer base {
   body {
-    padding: clamp(var(--space-s), 2.5vw, var(--space-l));
+    padding: clamp(var(--space-s), 2.5vw, var(--space-m));
     font: var(--text-m)/1.5 system-ui, sans-serif;
     color: var(--ink);
     background: var(--surface);
@@ -145,9 +145,6 @@
     /* the page's own width decides the ledger layout, not the window's:
        a mockup open beside it narrows it */
     container: page / inline-size;
-    max-inline-size: 72rem;
-    margin-inline: auto;
-    &:has(> .ledger-layout) { max-inline-size: 92rem; }
   }
   .crumbs {
     margin-block-end: var(--space-s);

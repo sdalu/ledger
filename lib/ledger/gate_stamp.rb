@@ -29,9 +29,22 @@ module Ledger
         end
 
         # The repository's identity in the stamps directory: the digest
-        # of its working tree's real path.
+        # of its common git directory's real path, so that every worktree
+        # of one repository shares one stamps file: a tree id names the
+        # same content wherever the gate tested it.
         def repo_id(repo)
-            Digest::SHA256.hexdigest(toplevel(repo))[0, 16]
+            Digest::SHA256.hexdigest(common_dir(repo))[0, 16]
+        end
+
+        # The real path of the git directory REPO's worktrees share.
+        def common_dir(repo)
+            out, _, status = Open3.capture3("git", "-C", repo, "rev-parse",
+                                            "--path-format=absolute",
+                                            "--git-common-dir")
+            raise Refused, "#{repo} is not a git working tree" unless
+                status.success?
+
+            File.realpath(out.strip)
         end
 
         # The real path of the top directory of the working tree REPO is

@@ -7,6 +7,7 @@ require_relative "helpers"
 require_relative "reading"
 require_relative "thread_state"
 require_relative "threads_band"
+require_relative "threads_shell"
 require_relative "threads_tree"
 require_relative "written"
 
@@ -80,8 +81,7 @@ module LedgerViewer
                       "flagged" => "a thread rule or the tree raised it" }
                     .freeze
 
-            # `dir` holds threads.css, threads_layout.js, threads.js and
-            # threads_pane.js.
+            # `dir` holds the styles and scripts of ThreadsShell.
             def initialize(views, scope, page, dir)
                 @views = views
                 @scope = scope
@@ -90,37 +90,37 @@ module LedgerViewer
             end
 
             # The page of the ledger `entry`: its Reading and the Facts of
-            # its journal, the `stamp` it is drawn with and the form
-            # token its use is noted with.
-            def html(entry, reading, facts, stamp, token)
+            # its journal, and what it is drawn with around them
+            # (ThreadsShell).
+            def html(entry, reading, facts, shell)
                 tree = ThreadsTree.new(reading, facts)
-                shown = locals(entry, tree, token, reading, stamp)
+                shown = locals(entry, tree, reading, shell).merge(shell.rail)
                 body = @views.render("ledger/threads", @scope, shown,
                                      verbatim: true)
-                @page.html(title: "Ledger #{shown[:name]}", body:, stamp:,
-                           threads: true,
-                           styles: [file(".css"), file("_pane.css")],
-                           scripts: [file("_layout.js"), file(".js"),
-                                     file("_pane.js")])
+                @page.html(title: "Ledger #{shown[:name]}", body:,
+                           stamp: shell.stamp, threads: true,
+                           styles: ThreadsShell::STYLES.map { file(it) },
+                           scripts: ThreadsShell::SCRIPTS.map { file(it) })
             end
 
             # The tree as the document the script reads: `nodes` in the
             # outline's order, `here` and `first` the ids the views centre
             # on. Nothing in it changes with the clock: a request that finds
             # the ledger as it was draws the same data.
-            def self.document(tree, reading, stamp)
+            def self.document(tree, reading, stamp, waker_on)
                 { nodes: tree.nodes.map { with_trigger(it, tree) },
                   here: tree.here&.id,
                   first: tree.default&.id,
                   asks: tree.answers.map(&:to_h),
-                  rev: stamp, band: ThreadsBand.of(reading) }
+                  rev: stamp, band: ThreadsBand.of(reading, waker_on) }
             end
 
             # The node, the trigger its thread holds (nil for none) and the
             # flags the ledger raises on it.
             def self.with_trigger(node, tree)
                 node(node).merge(trigger: tree.trigger_of(node.id),
-                                 flags: tree.flags_of(node.id))
+                                 flags: tree.flags_of(node.id),
+                                 attach: tree.reading.attachments_of(node.id))
             end
 
             def self.node(node)
@@ -142,21 +142,21 @@ module LedgerViewer
 
             private
 
-            def locals(entry, tree, token, reading, stamp)
-                doc = self.class.document(tree, reading, stamp)
+            def locals(entry, tree, reading, shell)
+                doc = self.class.document(tree, reading, shell.stamp,
+                                          shell.waker_on)
                 name = Helpers.project_name(entry.project, entry.path)
                 { lid: entry.id, name:, place: Clock.short(entry.path),
                   written: Written.html(reading.updated, reading.stale_since),
-                  token:, tabs: TABS, legend: LEGEND, marks: MARKS,
+                  token: shell.token, tabs: TABS, legend: LEGEND, marks: MARKS,
                   kept: ThreadState::KEPT,
                   json: self.class.script_json(doc) }
             end
 
-            # public/threadsTAIL, read once.
-            def file(tail)
-                (@files ||= {})[tail] ||=
-                    File.read(File.join(@dir, "threads#{tail}"),
-                              encoding: "UTF-8")
+            # public/NAME, read once.
+            def file(name)
+                (@files ||= {})[name] ||=
+                    File.read(File.join(@dir, name), encoding: "UTF-8")
             end
         end
     end

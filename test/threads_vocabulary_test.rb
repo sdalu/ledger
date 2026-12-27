@@ -78,12 +78,12 @@ class ThreadsVocabularyTest < ViewerTest
         assert_equal 1, html.scan('class="thr-legend"').length
         assert_equal STATES, legend.scan(CHIP).flatten
         assert_operator html.index('class="thr-legend"'), :<,
-                        html.index('<section class="thr-view"')
-        assert_equal 6, html.scan('<section class="thr-view"').length
+                        html.index('<section class="thr-view shell-view"')
+        assert_equal 6, html.scan('<section class="thr-view shell-view"').length
     end
 
     def test_the_legend_defines_each_word_and_says_what_kept_is
-        defs = page[%r{<details class="thr-defs">.*?</details>}m]
+        defs = page[%r{<dl class="thr-defs-list">.*?</dl>}m]
 
         STATES.each { assert_includes defs, ">#{it}</span></dt>" }
         assert_includes defs, "kept is a reason, not a state"
@@ -114,15 +114,14 @@ class ThreadsVocabularyTest < ViewerTest
         assert_includes scope, "the old header wraps at 300 px"
     end
 
-    def test_a_noticed_lines_pane_offers_what_the_tool_takes_today
+    def test_a_noticed_lines_pane_offers_open_keep_not_a_thread_and_re_parent
         html = pane("Z1")
 
-        assert_includes html, 'data-tree="not-a-thread"'
-        assert_includes html, 'data-tree="re-parent"'
-        later = html.scan(/<button[^>]*data-note-action="(open|keep)"[^>]*>/)
-
-        assert_equal 2, later.length
-        assert_includes html, "comes with P37"
+        %w[open keep not-a-thread re-parent].each do |action|
+            assert_includes html, %(data-tree="#{action}")
+        end
+        refute_includes html, "data-note-action"
+        refute_includes html, "comes with P37"
     end
 
     def test_a_piece_pane_has_no_noticed_line_section

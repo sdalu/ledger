@@ -24,6 +24,17 @@ class JsonParentTest < JsonCase
                      document[:noticed_items]
     end
 
+    def test_a_kept_noticed_line_carries_the_users_reason
+        nested
+        write("keep", [], at: T0 + (11 * MINUTE)) do |change|
+            change.update(:noticed, 1, kept_why: "the release needs it")
+        end
+
+        assert_equal [{ id: "Z1", parent: "P2", line: "- a stray file",
+                        kept_why: "the release needs it" }],
+                     document[:noticed_items]
+    end
+
     def test_the_parent_comes_right_after_the_id
         build
 

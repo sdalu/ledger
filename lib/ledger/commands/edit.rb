@@ -2,9 +2,11 @@
 
 require "ledger/commands/action_take_write"
 require "ledger/commands/decide"
+require "ledger/commands/edit_keep"
 require "ledger/commands/edit_rows"
 require "ledger/commands/goal"
 require "ledger/commands/tree_flags"
+require "ledger/noticed_keep"
 
 module Ledger
     module Commands
@@ -15,9 +17,12 @@ module Ledger
         # and Context (--context), its quote staying the user's words.
         # `--until P<n>:commit|verified` on a fact or a noticed line sets
         # the event that ends it (an empty value clears it), alone or with
-        # its words.
+        # its words. `--keep WHY` on a noticed line keeps it, with the
+        # user's reason (NoticedKeep); `--take N<n>` takes the viewer's
+        # `keep` entry it files, or its re-parenting.
         class Edit < CLI::Command
             include ActionTakeWrite
+            include EditKeep
             include EditRows
             include Expiring
             include TreeFlags
@@ -28,6 +33,7 @@ module Ledger
                       "question's detail, noticed line (Z<n>) or the " \
                       "goal's title, short and context (goal)"
             OPTIONS = {
+                **EditKeep::OPTION,
                 text: ["--text TEXT", "the new words"],
                 short: ["--short SENTENCE", "goal: its In short"],
                 context: ["--context POINTERS", "goal: its Context"],
@@ -39,8 +45,10 @@ module Ledger
 
             def flags(parser) = dry_run(parser)
 
-            # The re-parenting of the noticed line the viewer sent.
+            # The keeping or re-parenting of the noticed line the viewer
+            # sent.
             def acting(own)
+                return keeping(own) if keeping?
                 return unless tree[:parent]
 
                 ActionTake::Acting.new(action: "re-parent", item: own,
@@ -55,6 +63,7 @@ module Ledger
                 result = write(path, own: id) do |change|
                     change_item(change, id, words) unless words.empty?
                     expire(change, id)
+                    keep(change, id)
                 end
                 emit(result, path, lines: lines(result.after, id))
                 0
@@ -99,6 +108,7 @@ module Ledger
             end
 
             def own_flags!(id)
+                keep_flag!(id)
                 refuse("--short and --context are the goal's") if
                     @opts.key?(:short) || @opts.key?(:context)
                 refuse("--pointer is a fact's") if
@@ -111,7 +121,8 @@ module Ledger
             # when --until is all that was given.
             def words(id)
                 given = %i[text pointer].select { @opts.key?(it) }
-                return {} if given.empty? && (@opts.key?(:until) || tree?)
+                return {} if given.empty? &&
+                             (@opts.key?(:until) || keeping? || tree?)
                 return { text: line(@opts[:text], "--text") } unless
                     id.start_with?("F")
 
@@ -132,7 +143,8 @@ module Ledger
             def shown(snapshot, id)
                 return Render::Markdown.line(snapshot, id) unless Z.match?(id)
 
-                snapshot.noticed.find { "Z#{it[:id]}" == id }[:line]
+                row = snapshot.noticed.find { "Z#{it[:id]}" == id }
+                "#{row[:line]}#{NoticedKeep.mark(row)}"
             end
         end
 

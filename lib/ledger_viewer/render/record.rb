@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "attachments"
 require_relative "commit_diff"
 require_relative "decisions"
 require_relative "entry"
@@ -26,18 +27,20 @@ module LedgerViewer
             DASH = /\A- /
 
             # `noticed` is [[Z<n>, line]] of the live noticed lines: with
-            # it the out-of-scope list carries their codes.
-            def initialize(kit, noticed = [])
+            # it the out-of-scope list carries their codes. `marked` says
+            # whether a row carries its attachments marker, which opens the
+            # pane: a page without a pane has none.
+            def initialize(kit, noticed = [], marked: true)
                 @noticed = noticed
                 @scope = kit.scope
                 @reading = kit.reading
                 @lid = kit.lid
                 @kit = kit
                 @mockups = kit.mockups
-                @raid_fold = RaidFold.new(kit)
+                @raid_fold = RaidFold.new(kit, marked:)
                 @entry = Entry.new(@scope)
                 @diff = CommitDiff.new(@scope)
-                rows(kit)
+                rows(kit, marked)
             end
 
             def html
@@ -52,7 +55,8 @@ module LedgerViewer
             private
 
             # The builders of the rows that need more than the entry.
-            def rows(kit)
+            def rows(kit, marked)
+                @marked = marked
                 @serving = Serving.new(@scope, @reading)
                 @decisions = Decisions.new(@scope, @entry, @lid, kit.mockups)
                 @sourced = Sourced.new(@scope, @entry)
@@ -131,10 +135,17 @@ module LedgerViewer
                 @entry.html(tag: piece["id"], text: Reading.what(piece),
                             anchor: "piece-#{piece["id"]}",
                             why: Running.html(piece) +
-                                 Why.icon(@lid, piece["id"]),
+                                 Why.icon(@lid, piece["id"]) + marker(piece),
                             by: @kit.ties.successor(piece),
                             fold: fold_of(piece), lead: @kit.lead.piece(piece),
                             **state_fields(piece), **Links.fields(piece))
+            end
+
+            # The marker of PIECE, empty on a page without a pane.
+            def marker(piece)
+                return "" unless @marked
+
+                Attachments.marker(piece["attachments"], piece["id"])
             end
 
             # What a settled row folds: its ties, RAID line, mockups and

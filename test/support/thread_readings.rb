@@ -39,11 +39,13 @@ module ThreadReadings
         { "id" => id, "title" => "piece #{id}", "status" => status,
           "awaits" => [], "for" => [], "doing" => nil, "plan" => nil,
           "evidence" => nil, "kept_reason" => nil, "until" => nil,
+          "attachments" => {},
           **fields.transform_keys(&:to_s) }
     end
 
     def question(id, **fields)
         { "id" => id, "title" => "question #{id}", "see" => [], "by" => nil,
+          "attachments" => {},
           **fields.transform_keys(&:to_s) }
     end
 

@@ -1135,6 +1135,30 @@ a tree of threads in six views (`public/threads.js`,
 `public/threads_pane.css`, all inline in the page): *Outline*, *Map*,
 *Focus*, *Board*, *Answers* and *Record*, with the band above them and the
 pane of the selected item beside them (under them, as a sheet, on a phone).
+**The shell.** The index and the ledger page share one shell
+(`public/shell.css`, `public/shell.js`): a band of one line (at most
+3rem), a row of tabs (2.5rem) and, under them, columns that each scroll on
+their own from 64rem, the page itself not scrolling. Nothing caps the
+page's width: extra width buys columns, never text or gutters (the type is
+the same at every width, the edges at most 1rem). From 64rem: the rail
+(3rem collapsed, one square for each ledger with what it owes; 16rem open:
+the ledgers as a tree, what waits, Resume), the view and the pane (22 to
+34rem, set by a splitter: a focusable `role=separator`, Left and Right
+move it by 1rem, Home and End to its bounds, the width kept for each width
+class in the browser). From 100rem the page shows two views side by side
+(the Outline with the Map, one selection; the Board alone takes both);
+from 140rem a context column (28rem) takes the pane's folds, open. Under
+64rem there is one view, the pane a sheet (Min 3rem, Half 45dvh, Full) and
+the rail a drawer. The band says where the ledger page's user is in three
+places (what the session wrote last, what is selected, where the user last
+left the ledger), each a link that moves the selection by the fragment, so
+the browser's Back returns; entries sent from the page and not filed are
+marked on the item they name and counted in the band, which warns when the
+ledger's waker is off, so no session follows the inbox. A settled row is
+one line (1.75rem), a live row two (3.5rem), a Board card 5rem; settled
+siblings fold into one line. The legend is behind the `?` button.
+`test/browser/layout.cjs` measures all of it at 390, 1280, 1920 and 2560 px.
+
 `/l/ID/threads`, the address of the page before the two were one, answers
 301 to `/l/ID`, the fragment (the view and the item) kept by the browser.
 The sections below that describe the old ledger page's cards, sent forms
@@ -1228,6 +1252,27 @@ detail) when the card shows a return point; the viewer files `page.mark-made`
 `Ledger::ThreadsEvents`, the same
 origin and token checks as a send, and `threads-report` counts them.
 
+**Attachments marker.** A row that has something to look at carries a
+small marker: one glyph and a count for each kind, *picture* (an image
+or a screenshot), *page* (an HTML mockup), *figure* (a text figure) and
+*diff* (the piece's staged diff), under one accessible name, "2
+pictures, a diff". The counts are the export's `attachments` on every
+piece and question (`ledger show --json`; an option's own picture is
+drawn in the option and not counted), the page's nodes carry them as
+`attach`, and one helper draws the marker, in Ruby
+(`Render::Attachments`) for the rows the server draws and in
+`public/threads.js` for the rows the script draws, from the same glyphs
+(`test/attachments_test.rb` keeps the two alike). It is on the Outline's
+rows, the Map's boxes (hung on their bottom edge), Focus, the Board's
+cards, the heading of each group of the Answers view, the Record's rows
+of done pieces and of its RAID lists, the band's waiting entries and the
+index's queue and Resume rows (which name their ledger, `data-att-lid`).
+A click on it selects the item and opens the pane on its Pictures fold,
+or on the change for the diff glyph; on the index it opens the item of
+that ledger. The legend names the four glyphs beside the states, and
+`test/browser/attachments.cjs` checks all of it at 390, 1280 and 1920
+px, with the contrast of its text and strokes at 4.5:1 in both schemes.
+
 **Band, pane, Record.** The *band* is fixed at the top: where the session
 is (`◉`, its goal first), what is selected (`▸`), `⚑ N triggers fired` and
 `▲ N not filed` when there are any, and *Waiting on you N · M in flight*,
@@ -1259,9 +1304,17 @@ piece, a question or a noticed line), `park` (`trigger`, composed by the
 script from its kind and argument, and the plan as text; a piece),
 `merge` (`into`, the same kind; a piece or a question), `not-a-thread`
 (text, why; a piece or a noticed line), `open-here` (text, the title; a
-goal, a piece or a question), `done-and-back` (a piece) and `supersede`
-(`by`, another ask; an ask); one the item does not take is disabled and
-says why. Each form names the commands a session files it with
+goal, a piece or a question), `done-and-back` (a piece), `supersede`
+(`by`, another ask; an ask), and on a noticed line `open` (text, the
+user's note, optional) and `keep` (text, why, required), on an answered or
+read ask `acted-on`; one the item does not take is disabled and says why.
+A noticed line's pane leads with its four buttons (Open, Keep, Not a
+thread, Re-parent), each opening its form in *Tree actions*; a kept line
+says *kept by you: WHY*. Beside each entry sent and not filed, in the
+form's place and in the *Inbox entries* fold, a *Withdraw N<n>* posts to
+`/l/ID/withdraw`: the entry is removed unless a session took it first
+(otherwise the 409 says *already taken by SESSION*), and the pane draws its
+form again with what the entry said put back in it. Each form names the commands a session files it with
 (`Ledger::InboxActionShow`), `PATH` in each. *Pick up* is a note to the
 session (no `ref`; its text begins `Pick up ID:`), on the row, the card,
 the band's panel and the pane. The *Record* tab is GET `/l/ID/record`:
@@ -1563,6 +1616,9 @@ What the page takes, all as inbox entries, of the kinds
   | `open-here` | `G<n>`, `P<n>`, `O<n>`, the parent | none | the new thread's title, required | `piece PATH new --title T --parent CODE --route R --take N<n>`, or `noticed PATH T --parent CODE --take N<n>` |
   | `done-and-back` | `P<n>` | none | none | `piece PATH P<n> --status verified --verified-by WHO --evidence WHAT --take N<n>`, then the parent is written, which takes its return point |
   | `supersede` | `U<n>` | `by` (`U<n>`) | none | `user-ask PATH U<n> --by U<m> --take N<n>` |
+  | `open` | `Z<n>` | none | the user's note, optional | a piece (`piece PATH new --title T --route R`) or a question (`ask PATH QUESTION --title T ...`), then `retire PATH Z<n> --why 'opened as CODE' --take N<n>` |
+  | `keep` | `Z<n>` | none | why, required | `edit PATH Z<n> --keep WHY --take N<n>`: the line stays noticed, marked `[kept: WHY]` |
+  | `acted-on` | `U<n>` | none | none | `user-ask PATH U<n> --acted --take N<n>` |
 
   The server refuses (409), writing nothing, an item or a target this
   ledger does not hold (another ledger's codes too), a piece verified,
@@ -1856,7 +1912,7 @@ and its links page; `L<n>` is its row id, and a live ledger's or one the
 journal lacks is a 404), `/m/ID/NAME[/PATH]` and
 `/m/k/TOKEN/ID/NAME[/PATH]` (the pictures; ID is a live ledger's or a
 closed one's `L<n>`), `/stamp` and `/events`, and the POSTs `/l/ID/say`,
-`/l/ID/say-all`, `/l/ID/say-batch`, `/l/ID/waker`, `/l/ID/threads/seen` and `/l/ID/seen`. A browser
+`/l/ID/say-all`, `/l/ID/say-batch`, `/l/ID/withdraw`, `/l/ID/waker`, `/l/ID/threads/seen` and `/l/ID/seen`. A browser
 navigating (a GET accepting HTML) without a session is sent to
 `/sign-in`; a program is refused. A request outside these is a 404 page,
 a 422 has its own page, a journal still locked after 2 s a 503 page, any

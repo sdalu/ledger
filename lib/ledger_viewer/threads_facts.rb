@@ -64,9 +64,12 @@ module LedgerViewer
 
         def key(row) = row.values_at(:tbl, :row_id)
 
-        # [[Z<n>, line]] of the live noticed lines.
+        # [[Z<n>, line, why]] of the live noticed lines, why the reason
+        # the user kept it for (nil when they did not).
         def noticed(snapshot)
-            snapshot.live_noticed.map { ["Z#{it[:id]}", it[:line]] }
+            snapshot.live_noticed.map do |row|
+                ["Z#{row[:id]}", row[:line], row[:kept_why]]
+            end
         end
     end
 end

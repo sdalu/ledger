@@ -8,7 +8,7 @@
 // focus the thread, its asks and what waits; the answers asks alone; the record
 // pieces and noticed lines in the same words, kept with its reason); an ask
 // waiting on an answer unread has its Mark read in the band's waiting entries,
-// sent from there; a noticed line's pane offers what the tool takes today.
+// sent from there; a noticed line's pane offers Open, Keep, Not a thread and Re-parent.
 // Prints one ok/FAIL line per check; exit 1 on any FAIL.
 const pw = require(process.env.PLAYWRIGHT_CORE);
 const [page, which] = process.argv.slice(2);
@@ -50,11 +50,13 @@ const KINDS = ['G', 'O', 'P', 'U', 'Z'];
     const legends = await p.locator('.thr-legend').count();
     const chips = await p.locator('.thr-legend .thr-chip').allTextContents();
     t(`one legend with the six state words in order ${where}`, legends === 1 && chips.join() === STATES.join(), chips.join());
-    const defs = await p.locator('.thr-defs').textContent();
+    const defs = await p.locator('.thr-defs-list').textContent();
     t(`the legend says what kept is ${where}`, /kept is a reason, not a state/.test(defs));
     for (const view of ['outline', 'map', 'focus', 'board', 'answers', 'record']) {
       await show(view);
-      t(`the legend is on the ${view} view ${where}`, await p.locator('.thr-legend').isVisible() && await p.locator(`.thr-view[data-view="${view}"]`).isVisible());
+      await p.locator('button[popovertarget="thr-legend"]').click();
+      t(`the legend opens behind [?] on the ${view} view ${where}`, await p.locator('.thr-legend').isVisible() && await p.locator(`.thr-view[data-view="${view}"]`).isVisible());
+      await p.keyboard.press('Escape');
     }
 
     // the outline, every fold opened
@@ -130,7 +132,7 @@ const KINDS = ['G', 'O', 'P', 'U', 'Z'];
   t('a Mark read sent from the band takes that ask off what you owe', await owed().count() === 2 && /Waiting\s*(on you)?\s*\d/.test(await p.locator('#thr-wait').textContent()), String(await owed().count()));
   await p.keyboard.press('Escape');
 
-  // a noticed line's pane: what the tool takes today, and what it will
+  // a noticed line's pane: the four things the user can do with it
   // a noticed line's code is its row number in the journal, whatever else the journal holds
   const noticed = await p.evaluate(() => [...document.querySelectorAll('.thr-view[data-view="outline"] .thr-code')].map(c => c.dataset.id).find(id => id[0] === 'Z'));
   await p.goto(page + '#outline/' + noticed);
@@ -138,8 +140,7 @@ const KINDS = ['G', 'O', 'P', 'U', 'Z'];
   await p.waitForSelector('#thr-pane [data-section="noticed"]', {timeout: 20000});
   const triage = await p.evaluate(() => [...document.querySelectorAll('#thr-pane [data-section="noticed"] button')].map(x => [x.textContent.trim(), x.getAttribute('aria-disabled') === 'true', x.title]));
   const by = Object.fromEntries(triage.map(([label, off, why]) => [label, [off, why]]));
-  t('a noticed line offers Not a thread and Re-parent, which the tool takes', by['Not a thread']?.[0] === false && by['Re-parent']?.[0] === false, JSON.stringify(triage));
-  t('Open and Keep are disabled, with their reason', by.Open?.[0] === true && by.Keep?.[0] === true && /P37/.test(by.Open[1] + by.Keep[1]), JSON.stringify(triage));
+  t('a noticed line offers Open, Keep, Not a thread and Re-parent', ['Open', 'Keep', 'Not a thread', 'Re-parent'].every(label => by[label]?.[0] === false), JSON.stringify(triage));
   await p.locator('#thr-pane [data-section="noticed"] [data-tree="not-a-thread"]').click();
   t('Not a thread opens its form', await p.locator('#thr-pane form[data-action="not-a-thread"]').isVisible());
 

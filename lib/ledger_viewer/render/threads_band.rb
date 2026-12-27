@@ -5,7 +5,8 @@ module LedgerViewer
         # What the band of the ledger's page says beyond the tree, as the
         # JSON the script draws it from: the pieces in flight, the figures
         # that were the old page's tiles, the checks failing, the entries
-        # sent and not filed, and the items whose fired trigger the user
+        # sent and not filed (and which items they name), whether the
+        # waker is on, and the items whose fired trigger the user
         # has picked up (a note sent, not filed).
         module ThreadsBand
             FIGURES = %i[pieces verified kept crit crit_met planned out
@@ -14,11 +15,20 @@ module LedgerViewer
 
             module_function
 
-            def of(reading)
+            # WAKER_ON: whether the ledger's waker is on, which is what
+            # follows its inbox for the user; `refs`, how many entries sent
+            # and not filed name each item.
+            def of(reading, waker_on)
                 { flight: reading.flight.map { flight(it) },
                   figures: reading.figures.to_h.slice(*FIGURES),
                   fails: reading.failing.map { it.values_at(0, 1) },
-                  sent: reading.said_count, pickups: pickups(reading) }
+                  sent: reading.said_count, pickups: pickups(reading),
+                  refs: refs(reading), waker: waker_on }
+            end
+
+            def refs(reading)
+                reading.inbox.reject { it["taken"] }
+                       .filter_map { it["ref"] }.tally
             end
 
             def flight(piece)

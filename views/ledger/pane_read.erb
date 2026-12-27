@@ -1,5 +1,5 @@
 <section class="thr-psec" data-section="reading"><h3>Reading</h3>
-<% if sent %><p class="thr-sent" data-entry="<%= sent.id %>">Mark read sent, not filed (<%= sent.id %>).</p>
+<% if sent %><p class="thr-sent" data-entry="<%= sent.id %>">Mark read sent, not filed (<%= sent.id %>).</p><%== withdraw.call(sent) %>
 <% elsif unread %><form class="thr-form" method="post" action="/l/<%= lid %>/say" data-form="read" data-ref="<%= id %>">
 <input type="hidden" name="token" value="<%= token %>"><input type="hidden" name="ref" value="<%= id %>">
 <p class="thr-btns"><button type="submit" class="thr-btn">Mark read</button></p>

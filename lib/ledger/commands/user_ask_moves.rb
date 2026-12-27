@@ -37,8 +37,10 @@ module Ledger
                 Moved.new("answered", Asks.id(row))
             end
 
+            # Acted on, the viewer's entry taken when one is given.
             def do_acted(change, row)
                 Asks.acted(change, row)
+                file_entries(change, acting_on(row)) if takes.any?
                 Moved.new("acted-on", Asks.id(row))
             end
 
@@ -48,6 +50,10 @@ module Ledger
                 Asks.supersede(change, row, by)
                 file_entries(change, superseding(row, by)) if takes.any?
                 Moved.new("superseded", Asks.id(row))
+            end
+
+            def acting_on(row)
+                ActionTake::Acting.new(action: "acted-on", item: Asks.id(row))
             end
 
             def superseding(row, by)

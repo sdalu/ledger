@@ -20,8 +20,8 @@ module LedgerViewer
         # other goals are live; goals: the live goals (IndexGoals::Goal);
         # figures: its own (Figures); waits: IndexWaits; step: the next
         # step, {id:, text:, stored:} or nil; pin: the item the session
-        # wrote last, {id:, title:, at:} or nil; moved: what moved since
-        # the mark (MovedLately) or nil when never marked; up, related:
+        # wrote last, {id:, title:, at:, attach:} or nil; moved: what moved
+        # since the mark (MovedLately) or nil when never marked; up, related:
         # the links the ledger holds (`ledger` of its document).
         Node = Data.define(:lid, :ledger_id, :name, :place, :file, :updated,
                            :root, :more, :goals, :not_placed, :figures,
@@ -83,7 +83,8 @@ module LedgerViewer
             def pin
                 node = @tree.here or return
                 at = @facts.times.fetch(node.id).last
-                { id: node.id, title: node.title, at: }
+                { id: node.id, title: node.title, at:,
+                  attach: @reading.attachments_of(node.id) }
             end
 
             # The step the ledger holds on a piece still to do, the

@@ -658,8 +658,8 @@
              ['[data-key]', e => e.dataset.key], ['details.done-fold[id]', e => e.id], ['li[id]', e => e.id]],
     index: [['p.queue-summary', () => 'summary'], ['[data-key]', e => e.dataset.key]],
     links: [['header.links-head', () => 'head'], ['section.links-back', () => 'back'], ['section.links-forward', () => 'forward']],
-    // the threads page draws its views from this data, in its own script: a part of its own, so a change swaps the data and nothing else
-    threads: [['script[data-threads-data]', () => 'threads-data']],
+    // the threads page draws its views from this data, in its own script: a part of its own, so a change swaps the data; the rail and the freshness stamp are the server's alone, each a part of its own, so the columns the script draws stay where they are
+    threads: [['script[data-threads-data]', () => 'threads-data'], ['aside.rail', () => 'rail'], ['.thr-stamp', () => 'stamp']],
   }[document.body.dataset.page] || [];
   const PART_SEL = PARTS.map(([sel]) => sel).join(', ');
   const isPart = el => !!PART_SEL && el.matches(PART_SEL);

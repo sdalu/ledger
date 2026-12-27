@@ -1,13 +1,19 @@
 # frozen_string_literal: true
 
+require "ledger/commands/action_take_write"
+
 module Ledger
     module Commands
         # `retire PATH F<n>|Z<n> --why WORDS`: a fact or a noticed line
         # that no longer holds, out of the live lists, kept in the
         # history and in `show --all`. An event like any other: `undo`
         # and `restore` take it back. A decision or piece that cites the
-        # fact keeps its reference.
+        # fact keeps its reference. `--take N<n>` on a noticed line takes
+        # the viewer's entry that opened it as a thread (the thread is
+        # written first, with `piece new` or `ask`).
         class Retire < CLI::Command
+            include ActionTakeWrite
+
             USAGE = "PATH ID"
             SYNOPSIS = "PATH F<n>|Z<n> --why WORDS"
             SUMMARY = "retire a fact or noticed line: out of the live " \
@@ -18,6 +24,13 @@ module Ledger
             private
 
             def flags(parser) = dry_run(parser)
+
+            # The line the viewer sent to open, retired once it is one.
+            def acting(own)
+                return unless own.start_with?("Z")
+
+                ActionTake::Acting.new(action: "open", item: own)
+            end
 
             def run(path, id)
                 match = ID.match(id) or

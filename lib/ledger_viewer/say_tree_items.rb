@@ -33,6 +33,7 @@ module LedgerViewer
         end
 
         def tree_list = @data.fetch("tree", [])
+        def noticed_rows = @data.fetch("noticed_items", [])
         def tree_rows = tree_list.to_h { [it["id"], it] }
         def ask_rows = @data.fetch("asks", [])
         def goal_rows = @data.fetch("goals")

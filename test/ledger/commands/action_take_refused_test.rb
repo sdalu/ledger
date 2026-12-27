@@ -59,9 +59,10 @@ class ActionTakeRefusedTest < ActionCase
         ok("user-ask", BETA, "Fold again", "--quote", "fold them again",
            "--under", "P2")
         id = send_action("supersede", "U1", by: "U2")
+        ok("user-ask", BETA, "U1", "--answer", "folded")
 
         assert_refused("user-ask", BETA, "U1", "--acted", "--take", id,
-                       "--take is for --read or --by")
+                       "is not a request to acted-on U1")
         assert_refused("user-ask", BETA, "U1", "--by", "U3", "--take", id,
                        "no ask of this ledger")
     end

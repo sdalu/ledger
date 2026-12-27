@@ -68,7 +68,7 @@
   };
   const openItem = (lid, id, opener, push = true) => {
     const first = root.dataset.pane !== 'open';
-    if (first) S.side = $('.idx-side').scrollTop;
+    if (first) S.side = $('#rail').scrollTop;
     Object.assign(S, {lid, id, opener: opener || S.opener, focus: true, title: opener ? opener.textContent.replace(/^\s*\S+\s/, '').trim() : S.title});
     root.dataset.paneUrl = `/l/${lid}/pane/`;
     root.dataset.say = `/l/${lid}/say`;
@@ -86,8 +86,8 @@
     if (push) history.pushState(null, '', location.pathname + location.search);
     const back = S.opener?.isConnected ? S.opener : (queue().map(linkOf).find(a => a.dataset.lid === S.lid && a.dataset.item === S.id));
     queue().forEach(li => li.classList.remove('is-here'));
-    $('.idx-side').scrollTop = S.side;
-    if (back) { back.closest('.q-item')?.hidden && showMore(back.closest('.q-group'), true); back.focus({preventScroll: true}); back.scrollIntoView({block: 'nearest'}); }
+    $('#rail').scrollTop = S.side;
+    if (back) { back.closest('.q-item')?.hidden && showMore(back.closest('.q-group'), true); back.focus({preventScroll: true}); back.scrollIntoView({block: 'nearest'}); if (document.activeElement !== back) $('[data-rail-toggle]')?.focus({preventScroll: true}); }
   };
   const step = by => {
     const i = at(), li = queue()[i + by];
@@ -119,6 +119,14 @@
       all.textContent = on ? 'Show three each' : 'Show every entry';
       $$('.q-group').forEach(g => { showMore(g, on); $('details', g).open = true; more[g.dataset.key] = on; });
       store('ledger-index-more', more);
+      return;
+    }
+    const att = t.closest('[data-att]');
+    if (att && att.dataset.attLid) {
+      e.preventDefault();
+      const opener = $('a.pk, a.rq-link', att.closest('li'));
+      window.ThreadsPane.state.fold = (t.closest('[data-att-fold]') || att).dataset.attFold;
+      openItem(att.dataset.attLid, att.dataset.att, opener);
       return;
     }
     const a = t.closest('a.pk');

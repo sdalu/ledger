@@ -37,7 +37,9 @@ class PageIdsTest < ViewerTest
         group = last_response.body[%r{<li class="q-group".*?</li>\n</ul>}m]
 
         link = %r{<a class="q-link pk" href="/l/\h+#outline/O1"[^>]*>}
-        assert_match(%r{#{link}<span class="code">O1</span>}, group)
+        code = '<span class="thr-id"><span class="l">O</span>' \
+               '<span class="n">1</span></span>'
+        assert_match(/#{link}#{Regexp.escape(code)}/, group)
         assert_match(%r{<a class="q-name" href="/l/\h+">\w+</a>}, group)
     end
 end
