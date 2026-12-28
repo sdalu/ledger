@@ -22,6 +22,10 @@ module Ledger
         #   fast-forward lands exactly that tree; what a merge commit would
         #   land is not known before, so no stamp is asked of it.
         #
+        # `--no-commit` is no option the grant covers: a merge under it
+        # must land a commit, so that the tree it lands is the gated one.
+        # A merge the user's words let through is released by GrantMerge.
+        #
         # A grant that holds is the only thing read; nothing is written
         # here (WordGate files the use).
         module GrantGate

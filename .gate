@@ -1,0 +1,12 @@
+# The gate: one shell command per step, run in order from the top of an
+# export of the git index (bin/gate-run.sh run); every step runs, and a
+# step is green only on exit status 0.
+#
+# Cheapest first. The export is a worktree at HEAD with the index's files,
+# so `git diff --cached HEAD` there is the change being committed: the
+# browser runs are skipped, with status 0, when it touches none of the
+# viewer's directories.
+bundle exec rake rubocop
+bundle exec rake test
+git diff --cached --quiet HEAD -- lib/ledger_viewer views public || ONLY=chrome bundle exec ruby test/browser_run.rb
+git diff --cached --quiet HEAD -- lib/ledger_viewer views public || ONLY=firefox bundle exec ruby test/browser_run.rb

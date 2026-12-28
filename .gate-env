@@ -1,0 +1,5 @@
+# The gate's environment as its key (bin/gate-run.sh): the ruby, and the
+# lockfile that pins every gem the gate calls (rubocop's version among
+# them), read the same in or out of the bundle.
+ruby -v
+ruby -rdigest -e 'puts Digest::SHA256.file("Gemfile.lock").hexdigest'

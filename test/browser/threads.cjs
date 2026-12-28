@@ -243,6 +243,8 @@ const page = url;
 
     // fold and unfold, by pointer and by keyboard; focus stays on the button
     const count = () => p.locator('.thr-map .thr-gnode').count();
+    // the count of group nodes reached, within a bound: the redraw after a fold or a selection is waited on, not guessed at
+    const countIs = n => p.waitForFunction(n => document.querySelectorAll('.thr-map .thr-gnode').length === n, n, {timeout: 5000}).catch(() => null);
     const fold = p.locator('.thr-fold[data-fold="G1"]');
     await reveal(fold);
     await clickAt(fold);
@@ -267,13 +269,13 @@ const page = url;
     // by the keyboard: Firefox's click does not reach an SVG element far down a long page
     const clickFold = async id => { await p.locator(`.thr-fold[data-fold="${id}"]`).evaluate(e => e.focus()); await p.keyboard.press('Enter'); };
     await clickFold('G1/question');
-    await settle();
+    await countIs(shownAtFirst + kinds('question'));
     t(`a closed group opens by its button, focus kept ${where}`, await count() === shownAtFirst + kinds('question') && await scode('O1').isVisible() && await active() === 'thr-fold|G1/question', await count() + ' ' + await active());
     await clickFold('G1/question');
-    await settle();
+    await countIs(shownAtFirst);
     t(`and closes again ${where}`, await count() === shownAtFirst);
     await p.evaluate(() => { location.hash = '#map/Z1'; });
-    await settle();
+    await countIs(shownAtFirst + kinds('noticed'));
     t(`a selection inside a closed group opens it ${where}`, await scode('Z1').isVisible() && await count() === shownAtFirst + kinds('noticed'), await count() + ' of ' + (shownAtFirst + kinds('noticed')) + ', Z1 ' + await scode('Z1').isVisible());
     await p.evaluate(() => { location.hash = '#map/P4'; });
     await settle();

@@ -51,10 +51,9 @@ module LedgerViewer
                            scripts: SCRIPTS.map { file(it) })
             end
 
-            # What the ledger page's rail says (Rail#page), CURRENT the lid
-            # of the page's ledger.
-            def rail(sources, current, now: Time.now)
-                nodes = sources.map { IndexNode.new(it).node }
+            # What the ledger page's rail says (Rail#page) of NODES, the
+            # Node of each live ledger; CURRENT the lid of the page's ledger.
+            def rail(nodes, current, now: Time.now)
                 roots = IndexTree.build(nodes)
                 view = IndexView.new(@views, @scope, now)
                 summary = IndexSummary.new(nodes, roots)

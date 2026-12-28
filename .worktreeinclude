@@ -1,0 +1,5 @@
+# Ignored inputs the gate needs and the index does not hold: the vendored
+# bundle and the untracked local test settings.
+vendor
+.bundle
+test/local.rb

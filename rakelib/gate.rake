@@ -3,7 +3,8 @@
 require "open3"
 require_relative "partial_gate"
 
-# gate.rake -- a partial gate for the edit loop: only what changed.
+# gate.rake -- the gate (`rake`, gate:run) and a partial gate for the edit
+# loop: only what changed.
 #
 #   rake gate:partial            changed since HEAD, untracked files too
 #   rake gate:partial BASE=main  changed since another commit
@@ -14,9 +15,15 @@ require_relative "partial_gate"
 #
 # The tests named after the changed files (or requiring them), rubocop on
 # the changed Ruby files, one browser when a page changed. It is not the
-# gate: `rake` and both browser checks still decide before a commit.
+# gate: `rake` decides before a commit.
 
 namespace :gate do
+    desc "The gate: bin/gate-run.sh run, the steps of .gate on the index"
+    task :run do
+        sh(File.expand_path("../bin/gate-run.sh", __dir__), "run",
+           verbose: false)
+    end
+
     def gate_changed
         given = ENV.fetch("FILES", nil)
         return given.split if given

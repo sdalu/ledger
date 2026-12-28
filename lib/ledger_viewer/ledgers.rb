@@ -91,22 +91,22 @@ module LedgerViewer
         def moved_since(entry) = MovedLately.read(@journal.db, entry.ledger_id)
 
         # The document with each piece's captured diff told the last tree
-        # a gate stamped for its project (`stamped`, nil when no stamp is
-        # readable).
+        # a gate passed for its project (`stamped`, nil when no verdict is
+        # readable or the diff kept no checkout).
         def stamped(document)
             last = {}
             document["pieces"].each do |piece|
                 diff = piece["diff"] or next
-                repo = diff["repo"]
-                last[repo] = stamp_of(repo) unless last.key?(repo)
-                diff["stamped"] = last[repo]
+                place = diff["place"]
+                last[place] = stamp_of(place) unless last.key?(place)
+                diff["stamped"] = last[place]
             end
             document
         end
 
-        # The last tree stamped for REPO's file, or nil: a file read once
-        # per repository, not once per piece.
-        def stamp_of(repo) = Ledger::GateStamp.last_stamped(@journal.path, repo)
+        # The last tree a gate passed in the repository of the checkout
+        # PLACE, or nil: read once per checkout, not once per piece.
+        def stamp_of(place) = (Ledger::GateStamp.last_green(place) if place)
 
         # The bytes and type of a picture's file, or nil: NAME is a
         # picture of the ledger, PATH its file under it ("" for one file).

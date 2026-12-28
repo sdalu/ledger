@@ -2,6 +2,7 @@
 
 require "test_helper"
 require_relative "support/edit_record_file"
+require_relative "support/noon_today"
 require_relative "support/threads_page"
 
 # The ledger's last write in the header slot of its threads page: the
@@ -9,6 +10,7 @@ require_relative "support/threads_page"
 # included.
 class ThreadsWrittenTest < ViewerTest
     include ThreadsPageSupport
+    include NoonToday
 
     MIN = 60_000
     SESSION = "s-viewer"
@@ -30,7 +32,7 @@ class ThreadsWrittenTest < ViewerTest
     end
 
     def test_a_session_working_on_past_the_write_makes_the_slot_stale
-        written = Ledger::Write.now - 3_600_000
+        written = noon_today
         @journal.db[:events].update(at: written)
         link_session(written + (25 * MIN))
         clock = Time.at(written / 1000).strftime("%H:%M")
@@ -40,7 +42,7 @@ class ThreadsWrittenTest < ViewerTest
     end
 
     def test_a_session_ten_minutes_past_the_write_leaves_the_slot_alone
-        written = Ledger::Write.now - 3_600_000
+        written = noon_today
         @journal.db[:events].update(at: written)
         link_session(written + (10 * MIN))
 
@@ -48,7 +50,7 @@ class ThreadsWrittenTest < ViewerTest
     end
 
     def test_a_session_linked_to_another_ledger_makes_nothing_stale
-        written = Ledger::Write.now - 3_600_000
+        written = noon_today
         @journal.db[:events].update(at: written)
         link_session(written + (25 * MIN), ledger: Fixture.alpha(@dir))
 

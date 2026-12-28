@@ -32,18 +32,18 @@ class CommitDiffCardTest < ViewerTest
         assert_includes html, '<span class="diff-binary">binary</span>'
     end
 
-    def test_a_stamp_of_another_tree_is_said
+    def test_a_verdict_for_another_tree_is_said
         stage("a.txt", "one\n")
         awaiting
-        stamps = File.join(File.dirname(@journal.path), "stamps")
-        FileUtils.mkdir_p(stamps)
-        File.write(File.join(stamps, Ledger::GateStamp.repo_id(@repo)),
-                   "#{"f" * 40}\n")
+        gate = File.join(@repo, ".git", "gate")
+        FileUtils.mkdir_p(gate)
+        File.write(File.join(gate, "verdicts"),
+                   "#{"f" * 40} env gate green 2026-12-27T10:00:00\n")
 
         assert_includes card, "The gate last passed for another tree (fffffff)"
     end
 
-    def test_no_stamp_says_nothing
+    def test_no_verdict_says_nothing
         stage("a.txt", "one\n")
         awaiting
 

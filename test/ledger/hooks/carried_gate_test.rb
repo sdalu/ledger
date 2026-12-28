@@ -71,7 +71,7 @@ class CarriedGateTest < HookTest
     # The awaiting write of PIECE under a green gate.
     def await_green(piece)
         stage_pending
-        cli("gate-stamp", @repo)
+        green_gate
         cli("piece", @address, piece, "--awaits", "commit")
         git("rm", "-q", "--cached", "pending.txt")
     end

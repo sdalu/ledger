@@ -79,7 +79,10 @@ class ViewerTest < Minitest::Test
         @app = LedgerViewer::Web.configured(@config, journal: @journal).new
     end
 
-    def teardown = @journal.close
+    def teardown
+        @journal.close
+        FileUtils.rm_rf(@dir)
+    end
 
     # Not the class: calling it memoises the middleware stack.
     attr_reader :app

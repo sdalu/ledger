@@ -4,9 +4,12 @@ require "json"
 
 require_relative "helper"
 require_relative "../../support/edit_record_file"
+require_relative "../../support/noon_today"
 
 # `status`: the status line, or its parts as JSON v1.
 class StatusTest < CommandCase
+    include NoonToday
+
     def test_the_line_is_printed_with_the_ledgers_last_write
         clock = Time.at(db[:events].max(:at) / 1000).strftime("%H:%M")
 
@@ -26,7 +29,7 @@ class StatusTest < CommandCase
     # The session worked 25 minutes past the ledger's last write: its
     # edit record says so, and the line says since when, once recorded.
     def test_a_session_working_on_past_the_write_makes_the_line_stale
-        written = Ledger::Write.now - 3_600_000
+        written = noon_today
         db[:events].update(at: written)
         EditRecordFile.touch(@journal.path, "s-stale", written + (25 * 60_000))
         ENV["CLAUDE_CODE_SESSION_ID"] = "s-stale"

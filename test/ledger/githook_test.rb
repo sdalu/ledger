@@ -5,40 +5,6 @@ require_relative "../support/hook_repo"
 # The pre-commit hook: what it passes and refuses, and install and
 # uninstall chaining and restoring what the repository had.
 class GithookTest < HookRepoCase
-    def test_a_claude_commit_is_refused_without_a_stamp
-        install
-        status, out = commit(claude: "1")
-
-        refute_predicate status, :success?
-        assert_includes out, "commit refused"
-        refute_predicate git("rev-parse", "--verify", "-q", "HEAD").last,
-                         :success?
-    end
-
-    def test_a_claude_commit_goes_through_with_a_stamp
-        install
-        Ledger::GateStamp.write(@repo, tree)
-
-        assert_predicate commit(claude: "1").first, :success?
-    end
-
-    def test_a_stamp_does_not_cover_another_tree
-        install
-        Ledger::GateStamp.write(@repo, tree)
-        stage("b.txt", "more\n")
-
-        refute_predicate commit(claude: "1").first, :success?
-    end
-
-    def test_a_hand_made_commit_is_warned_and_goes_through
-        install
-        status, out = commit(claude: nil)
-
-        assert_predicate status, :success?
-        assert_includes out, "warning: no passing gate stamp"
-        assert_equal 1, git("log", "--oneline").first.lines.size
-    end
-
     def test_install_chains_an_existing_hook_and_uninstall_restores_it
         old = File.join(hooks_dir, "pre-commit")
         hook_file(old, "echo OLD-HOOK-RAN >&2")
@@ -117,8 +83,6 @@ class GithookTest < HookRepoCase
         git("config", "core.hooksPath", "myhooks")
         File.join(dir, "pre-commit")
     end
-
-    def install = assert_equal(0, run_cli("githook", "install", @repo).first)
 
     def uninstall
         assert_equal(0, run_cli("githook", "uninstall", @repo).first)

@@ -1,9 +1,11 @@
 # -*- ruby -*-
 # frozen_string_literal: true
 
-# The project's gate is `rake`: it runs the suite and the style check
-# and exits nonzero if either fails, so "the gate passed" is one
-# observable fact rather than two commands somebody has to remember.
+# The project's gate is `rake`: it runs bin/gate-run.sh on the index (the
+# steps of .gate: the style check, the suite, the browser runs the staged
+# change calls for) and exits nonzero if any step fails, so "the gate
+# passed" is one observable fact rather than commands somebody has to
+# remember. The steps call `rake rubocop` and `rake test`, never `rake`.
 
 # help.rake enumerates the described tasks, which rake only records when
 # told to before any task is defined; the Rakefile loads before rakelib/.
@@ -61,6 +63,4 @@ task :rubocop do
     rubocop_run(%w[lib test rakelib config Rakefile config.ru])
 end
 
-# The stamp brackets the run: the index tree taken first, stamped last,
-# so a run that fails stamps nothing.
-task default: %i[stamp:begin test rubocop stamp:write]
+task default: "gate:run"

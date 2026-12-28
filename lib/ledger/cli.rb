@@ -18,7 +18,7 @@ module Ledger
     # nothing written.
     #
     #     exit Ledger::CLI.run(ARGV)
-    # The command class of a word: gate-stamp is Commands::GateStamp.
+    # The command class of a word: githook is Commands::Githook.
     module Commands
         def self.named(word) = const_get(word.split("-").map(&:capitalize).join)
     end
@@ -27,7 +27,7 @@ module Ledger
         WORDS = %w[new goal check show status close fact constraint
                    decide noticed criterion edit retire piece ask answer word
                    choice renumber undo restore inbox take mockup survey match
-                   stats threads-report waker purge vacuum githook gate-stamp
+                   stats threads-report waker purge vacuum githook
                    brief prune-pictures user-ask code-false-positive merge
                    not-a-thread viewer-status under allow].freeze
         # The words that write to the journal: their refusals are the
@@ -365,5 +365,4 @@ require "ledger/commands/purge"
 require "ledger/commands/prune_pictures"
 require "ledger/commands/vacuum"
 require "ledger/commands/githook"
-require "ledger/commands/gate_stamp"
 require "ledger/commands/brief"

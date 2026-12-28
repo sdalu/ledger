@@ -1,0 +1,4 @@
+bin/gate-run.sh	dev/project-gates/assets/gate-run/gate-run.sh	b0b3239d719948ee84977ed2e1345480d999063d
+rakelib/check.rake	web/sinatra-service/assets/check.rake	c01d87b173c99878fd9dda49b38af9fa1870b54d
+rakelib/help.rake	web/sinatra-service/assets/help.rake	101b7c911b634053848c5fc0c72741539d205daa
+rakelib/server.rake	web/sinatra-service/assets/server.rake	f08b992ed6f8ff3740f63ea228eaa65b979dbb72

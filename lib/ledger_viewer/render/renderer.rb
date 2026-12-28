@@ -9,6 +9,7 @@ require_relative "index"
 require_relative "notices"
 require_relative "ledger_page"
 require_relative "page"
+require_relative "rail_nodes"
 require_relative "reading"
 require_relative "stamp"
 require_relative "threads_page"
@@ -44,7 +45,7 @@ module LedgerViewer
             # for its lid.
             def threads(entry, token)
                 reading = Reading.new(@ledgers.read(entry))
-                rail = @index.rail(@ledgers.all.map { source(it) }, entry.id)
+                rail = @index.rail(rail_nodes.of(@ledgers.all), entry.id)
                 shell = ThreadsShell.new(
                     stamp: Stamp.of([entry]), token:, rail:,
                     waker_on: @ledgers.waker(entry).on
@@ -148,6 +149,8 @@ module LedgerViewer
                   crumbs: Why.crumbs(lid, name),
                   card: Why.card(lid, id, Reading.new(data).decision_ids) }
             end
+
+            def rail_nodes = @rail_nodes ||= RailNodes.new(@ledgers)
 
             def threads_page
                 @threads_page ||= ThreadsPage.new(@views, @scope, @page, @dir)

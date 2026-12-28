@@ -3,6 +3,7 @@
 require "stringio"
 
 require_relative "helper"
+require_relative "../../support/green_gate"
 require "ledger/cli"
 
 # What the commit-record tests share: a scratch git repository with a
@@ -10,6 +11,8 @@ require "ledger/cli"
 # and the hook run after a Bash command in a session whose id the
 # ledger's commands carry.
 module CommitRepo
+    include GreenGate
+
     SESSION = "s-1234"
     GOAL = ["--goal", "build the thing now", "--title", "Build the thing",
             "--short", "build it", "--date", "2026-11-20"].freeze
@@ -36,6 +39,7 @@ module CommitRepo
         git("init", "-q")
         git("config", "user.email", "t@example.invalid")
         git("config", "user.name", "T")
+        gate_file(@repo)
         commit("first")
         @base = git_out("branch", "--show-current").chomp
         @address = File.join(@repo, "LEDGER.md")

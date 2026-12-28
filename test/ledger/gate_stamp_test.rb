@@ -1,82 +1,81 @@
 # frozen_string_literal: true
 
-require "rake"
-
 require_relative "../support/hook_repo"
 
-# The stamp a passing gate leaves for the tree it tested, and the rake
-# tasks and the word that write it.
+# What the gate said about a tree, as the commit check and the viewer read
+# it: bin/gate-run.sh's verdict for the staged tree, in this environment.
 class GateStampTest < HookRepoCase
-    def test_a_stamp_is_written_for_the_tree_tested
-        tested = tree
+    def test_gate_run_is_called_without_the_compat_path
+        saved = ENV.fetch("PATH")
+        ENV["PATH"] = "/compat/linux/bin:/usr/bin:/compat/linux/usr/bin:/bin"
 
-        assert Ledger::GateStamp.write(@repo, tested)
-        assert Ledger::GateStamp.stamped?(@repo, tested)
-        assert_equal [tested], File.readlines(stamp_file, chomp: true)
+        assert_equal({ "PATH" => "/usr/bin:/bin" },
+                     Ledger::GateStamp.native_env)
+    ensure
+        ENV["PATH"] = saved
     end
 
-    def test_no_stamp_when_the_index_changed_during_the_run
+    def test_a_tree_gate_run_passed_is_stamped
         tested = tree
+
+        refute Ledger::GateStamp.stamped?(@repo, tested)
+        assert_predicate run_gate.first, :success?
+        assert Ledger::GateStamp.stamped?(@repo, tested)
+    end
+
+    def test_the_verdict_says_why_a_tree_is_not_green
+        green, said = Ledger::GateStamp.verdict(@repo, tree)
+
+        refute green
+        assert_includes said, "no green full run of tree #{tree}"
+    end
+
+    def test_a_tree_gate_run_did_not_pass_is_not_stamped
+        stage(".gate", "false\n")
+        run_gate
+
+        refute Ledger::GateStamp.stamped?(@repo, tree)
+    end
+
+    def test_another_tree_is_not_stamped
+        run_gate
         stage("a.txt", "two\n")
 
-        assert_nil Ledger::GateStamp.write(@repo, tested)
-        refute File.exist?(stamp_file)
+        refute Ledger::GateStamp.stamped?(@repo, tree)
     end
 
-    def test_the_last_fifty_are_kept
-        trees = Array.new(52) { "#{it.to_s.rjust(2, "0")}#{"a" * 38}" }
-        trees.each { Ledger::GateStamp.record(@repo, it) }
+    def test_a_tree_without_a_gate_is_not_stamped
+        git("rm", "-q", "--cached", ".gate")
 
-        assert_equal trees.last(50), Ledger::GateStamp.trees(@repo)
+        refute Ledger::GateStamp.stamped?(@repo, tree)
     end
 
-    def test_a_worktree_shares_the_stamps_of_its_repository
-        git("commit", "-q", "-m", "x")
+    def test_nothing_is_stamped_without_a_tree_or_a_directory
+        refute Ledger::GateStamp.stamped?(@repo, nil)
+        refute Ledger::GateStamp.stamped?(File.join(@dir, "gone"), tree)
+    end
+
+    def test_a_worktree_shares_the_verdicts_of_its_repository
+        run_gate
+        tested = tree
         other = File.join(@dir, "worktree")
         system("git", "-C", @repo, "worktree", "add", "-q", "--detach",
                other, exception: true)
 
-        assert Ledger::GateStamp.write(other, Ledger::GateStamp.tree(other))
-        assert Ledger::GateStamp.stamped?(@repo, tree)
-        assert_equal stamp_file, Ledger::GateStamp.file(other)
+        assert Ledger::GateStamp.stamped?(other, tested)
+        assert_equal Ledger::GateStamp.repo_id(@repo),
+                     Ledger::GateStamp.repo_id(other)
     end
 
-    def test_the_word_stamps_and_refuses_a_stale_tree
-        tested = tree
-        code, out, = run_cli("gate-stamp", @repo, "--tree", tested)
+    def test_the_last_green_tree_of_a_repository_is_read_without_the_gate
+        assert_nil Ledger::GateStamp.last_green(@repo)
+        run_gate
+        first = tree
+        stage("a.txt", "two\n")
+        run_gate
 
-        assert_equal [0, "stamped #{tested}\n"], [code, out]
-        stage("a.txt", "three\n")
-        _, out, err = run_cli("gate-stamp", @repo, "--tree", tested)
-
-        assert_empty out
-        assert_includes err, "nothing stamped"
-    end
-
-    def test_the_rake_tasks_stamp_a_run_that_left_the_index_alone
-        out, = capture_io { run_stamp_tasks { nil } }
-
-        assert_includes out, "gate stamp written"
-        assert Ledger::GateStamp.stamped?(@repo, tree)
-    end
-
-    def test_the_rake_tasks_stamp_nothing_when_the_index_changed
-        _, err = capture_io { run_stamp_tasks { stage("a.txt", "two\n") } }
-
-        refute File.exist?(stamp_file)
-        assert_includes err, "index changed during the run"
-    end
-
-    private
-
-    # stamp:begin, the block (the gate's run), stamp:write, in @repo.
-    def run_stamp_tasks
-        Rake.application = Rake::Application.new
-        load File.expand_path("../../rakelib/stamp.rake", __dir__)
-        Dir.chdir(@repo) do
-            Rake::Task["stamp:begin"].invoke
-            yield
-            Rake::Task["stamp:write"].invoke
-        end
+        assert_equal tree, Ledger::GateStamp.last_green(@repo)
+        refute_equal first, Ledger::GateStamp.last_green(@repo)
+        assert_nil Ledger::GateStamp.last_green(File.join(@dir, "gone"))
     end
 end

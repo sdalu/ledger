@@ -457,10 +457,11 @@ already holds a commit, or not in the ledger, and stored as one
 `series_words` row per piece (migration 034), `--quote` the user's
 message (the series as filed by default). Each row is consumed by the
 `piece P<n> --awaits commit` write that follows, only when the gate
-stamp matches the staged tree that write captured (`gate-stamp`): the
+has a green verdict for the staged tree that write captured (`bin/gate-run.sh`,
+below, Tests): the
 same write files a Decision `by user` quoting it, `P<n>: "commit"
 (series, QUOTE)`, with the `led_to` edge `word` writes, and the piece no
-longer awaits commit; with no stamp or a stale one nothing is consumed,
+longer awaits commit; with no verdict or a stale one nothing is consumed,
 the piece awaits as before and the line says the series word waits for a
 green gate. A piece outside the series is untouched. `show` prints each
 series still waiting, `series word: commit P4 P5 P3, push — waiting for
@@ -564,7 +565,7 @@ word would commit: `piece --awaits commit` does it on its own, and
 `--diff` refreshes it after the index changed. The tool runs `git diff
 --cached --no-color --no-ext-diff` and `git write-tree` in the ledger's
 project (the directory of its address) and stores the text, the tree and
-the id of the project's gate stamps file in `piece_diffs`, one row per
+the id of the project's repository in `piece_diffs`, one row per
 piece, a later capture replacing it. The diff is cut after the last whole
 line within 512 KiB, and the write says so (`diff: stored +12 -3, tree
 a1b2c3d (cut at 512 KiB of 700 KiB)`). `--diff PATH` reads the index
@@ -699,8 +700,7 @@ the bytes on disk (journal plus `-wal`) and the logical size (`page_count` times
 `page_size`) before and after, and the backup path. `--dry-run` prints
 `page_count`, `freelist_count`, `page_size`, the logical size and the bytes on
 disk, and writes nothing. Like `purge` it is no event, and the backup is the way
-back. `gate-stamp [PATH] [--tree TREE]` and `githook install|uninstall
-PATH` (below, The gate stamp) take a git
+back. `githook install|uninstall PATH` (below, The gate) takes a git
 repository's path, not a ledger's. The `self-routed` check fails
 a piece in flight, awaiting no word, routed `peer:` to the ledger's own
 project (the session that holds the ledger): keep it or route it to a
@@ -893,7 +893,7 @@ also what the waker needs, registered by the user (The waker, below).
   the ledger holds a standing grant (`allow`, above) that holds and
   covers it: the grant's conditions then decide. Commit: some piece is
   verified, awaits commit and holds no commit yet, and the staged tree
-  carries a green gate stamp (`gate-stamp`); only the staged tree, so no
+  has a green gate verdict (`bin/gate-run.sh`); only the staged tree, so no
   `-a`, `-i`, `--amend` or path. Push: it names the branch's tracked
   remote and branch (`branch.B.remote` and `.merge`) or none, is not
   forced (`-f`, `--force*`, a `+refspec`), takes no option but `-u`,
@@ -902,9 +902,13 @@ also what the waker needs, registered by the user (The waker, below).
   verified piece of the ledger. Merge: one branch, `--ff-only`,
   `--no-ff`, `--no-edit`, `-m` and `-q` the only options, and either
   every commit of `HEAD..BRANCH` is recorded on a verified piece, or the
-  branch's tip tree carries a green gate stamp (a fast-forward lands that
+  branch's tip tree has a green gate verdict (a fast-forward lands that
   very tree; the tree a merge commit would land is not known before, so
-  no stamp is asked of it). A grant that was revoked or whose last day is
+  no verdict is asked of it); `--no-commit` is no option it covers, so a
+  merge under a grant lands a commit. A merge the words let through
+  (another piece holds an unspent word) is released the same way: the
+  pieces of its commits that still await merge are named in a use.
+  A grant that was revoked or whose last day is
   past covers nothing: the refusal is the one above, unchanged, and so
   is every ledger's with no grant; with a live grant that does not
   cover the call, the refusal adds why. The gate only decides: it writes
@@ -1930,18 +1934,19 @@ fold is open) opens or closes every file fold of that diff. A binary file says
 `binary`. When two or more pieces on the page hold the same tree (the
 diff's `tree`), the first card in page order draws the diff and each later
 one says "Same staged tree as P<n>", P<n> linking to that card, with its own
-gate-stamp line if any; the record is not changed. A cut diff says so. Its head names the checkout path and the
+gate line if any; the record is not changed. A cut diff says so. Its head names the checkout path and the
 branch the capture read (stored with it). A piece awaiting its commit
 word with no diff held draws the section anyway, saying why: nothing
 was captured, or no git working tree at the ledger's place (the viewer
-looks for a `.git` there; it never runs git). When the stamp file the capture names (the
-tree of the last passing gate, `gate-stamp`) is readable and holds
-another tree than the diff's, the card says the gate last passed for
-another tree; with no readable stamp it says nothing. The record keeps
+looks for a `.git` there; it never runs git). When the verdicts of the capture's checkout
+(`gate/verdicts` in its git common directory, where `bin/gate-run.sh`
+files them) name a last green tree other than the diff's, the card says
+the gate last passed for another tree; with no readable verdict, or a
+capture that kept no checkout, it says nothing. The record keeps
 the diff after the commit: the committed piece's row under "Pieces
 done, dropped or kept" draws the same stored diff, same fold and
-threshold, headed "Diff of" its commit ids and without the gate-stamp
-line (the stamp speaks of the staged tree only); a piece with no stored
+threshold, headed "Diff of" its commit ids and without the gate
+line (the verdict speaks of the staged tree only); a piece with no stored
 diff or no commits draws none there.
 
 It writes inbox entries, never a ledger's items: under each open
@@ -2199,8 +2204,7 @@ Written:
   session, removed when another is written once untouched for seven days),
   `pushes` (word-gate, one line per repository and remote), `grant_uses/ID`
   (word-gate, the push or merge uses of a standing grant that commit-record
-  files once the command went through) and `stamps/REPO` (the
-  gate stamps, Tests below). Each is replaced whole through a temporary
+  files once the command went through). Each is replaced whole through a temporary
   name, except the three a hook appends to, `edits/ID`, `dispatches/ID`
   and `delegates/ID`; the viewer reads the `delegates/` files touched in
   the last seven days.
@@ -2314,8 +2318,8 @@ it is unset:
   `projects/`, `~/.claude`.
 - `CLAUDE_CODE_MESSAGING_SOCKET`: the socket `session-start` records for
   the waker; unset, none is recorded.
-- `CLAUDECODE`: set and not empty, the commit hook refuses an unstamped
-  commit; unset, it warns.
+- `CLAUDECODE`: set and not empty, the commit hook refuses a commit
+  without a green verdict; unset, it warns.
 - `DEBUG=1` to edit (the real exception page, request logging) and
   `PRODUCTION=1` to serve (`bin/ledger-viewer` sets `RACK_ENV=production`);
   neither is the default, and both together is refused by the launcher,
@@ -2347,25 +2351,33 @@ The rake tasks of `rake -T` that the sections above do not name:
 | `rake tls:root`           | the fingerprint of an own authority's root  |
 | `rake user:list`          | users: password, passkeys, open invitation  |
 | `rake user:remove`        | a user, their passkeys and sessions         |
-| `rake stamp:begin`        | take the index tree the gate will test      |
-| `rake stamp:write`        | stamp that tree, if the index still has it  |
 
 ## Tests
 
-The gate is `bundle exec rake`: the minitest suite under `test/`, then
-the house rubocop rules with this project's deltas in
-`.rubocop.local.yml`; `rake test` and `rake rubocop` run either alone.
+The gate is `low-priority bundle exec rake`, which runs
+`bin/gate-run.sh run`: the steps of `.gate`, in order, on an export of the
+git index (not the working copy): the house rubocop rules with this
+project's deltas in `.rubocop.local.yml`, the minitest suite under
+`test/`, then the Chrome and the Firefox runs of `test/browser_run.rb`
+when the staged change (`git diff --cached HEAD`) touches
+`lib/ledger_viewer`, `views` or `public`. A step passes on exit status 0
+only; every step runs, and the run's log (named on its last line) holds
+all of their output. `rake test` and `rake rubocop` run either step alone.
 
-**The gate stamp.** When the default task passes, it writes the tree id
-of the git index it tested (`git write-tree`, taken before the run and
-compared after: an index that changed during the run is not stamped)
-into `stamps/<repo id>` beside the journal, one tree per line, the last
-50 kept (`rakelib/stamp.rake`, `lib/ledger/gate_stamp.rb`); the repo id
-is the first 16 hex digits of the SHA-256 of the working tree's real
-path. A project whose gate is not rake calls `ledger gate-stamp [PATH]
-[--tree TREE]` at its end, `TREE` being what it took before the run.
-`ledger githook install PATH` makes the stamps count: its pre-commit
-hook passes a commit whose staged tree is stamped. Otherwise, from a
+**The gate.** `bin/gate-run.sh` is the shelf's copy (`.vendored-assets`;
+its header documents `.gate`, `.gate-env` for the environment key and
+`.worktreeinclude` for the ignored inputs the export links in). A green
+full run files `TREE ENV GATE green DATE` in `gate/verdicts` under the
+repository's common git directory, beside `gate/runs`, one line per run;
+a tree already green is not run again. The commit is one command line:
+`bin/gate-run.sh run && bin/gate-run.sh require && git commit -F msg`,
+`require` exiting 0 only for a tree whose full run was green under this
+gate and this environment, so an index changed after the run, another
+`.gate` or another tool version has no verdict. The ledger reads the same
+verdict through `lib/ledger/gate_stamp.rb`, which runs `require`.
+
+`ledger githook install PATH` makes the verdicts count: its pre-commit
+hook passes a commit whose staged tree has a green verdict. Otherwise, from a
 Claude session (`CLAUDECODE` set in the environment) it refuses the
 commit with one sentence naming the gate; by hand it prints one warning
 line and lets the commit through. The hook lives in `.git/ledger-hooks`
@@ -2423,8 +2435,8 @@ test/
 │   ├── cli_test.rb, help_notes_test.rb
 │   │                    the dispatch and the launcher, what help says of
 │   │                    the writers
-│   ├── githook_test.rb, gate_stamp_test.rb
-│   │                    the pre-commit hook and the gate stamps
+│   ├── githook_test.rb, githook_check_test.rb, gate_stamp_test.rb
+│   │                    the pre-commit hook, its check, the gate verdicts
 │   ├── *_migration_test.rb  the migrations that move data
 │   ├── render/          show's Markdown per item kind, JSON v1
 │   ├── text/            the title, picker, awaits, risk and option rules

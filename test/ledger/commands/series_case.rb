@@ -1,12 +1,15 @@
 # frozen_string_literal: true
 
+require_relative "../../support/green_gate"
 require_relative "diff_case"
 
 # What the series word tests share: the ledger of DiffCase at the top of a
 # scratch git repository, with pieces P1 to P3 verified, the series filed
-# by `word --series`, and the helpers that stage a file and stamp the
-# gate for the tree staged.
+# by `word --series`, and the helpers that stage a file and turn the
+# gate green for the tree staged.
 class SeriesCase < DiffCase
+    include GreenGate
+
     DATE = ["--date", "2026-11-20"].freeze
 
     def setup
@@ -22,8 +25,8 @@ class SeriesCase < DiffCase
         ok("word", @path, "--series", pieces, "--word", words, *DATE, *)
     end
 
-    # The gate stamped for the tree now staged.
-    def stamp = ok("gate-stamp", @repo)
+    # The gate green for the tree now staged.
+    def stamp = green_gate
 
     def await(id = "P1") = ok("piece", @path, id, "--awaits", "commit")
 

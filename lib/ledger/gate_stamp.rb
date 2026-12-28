@@ -1,22 +1,23 @@
 # frozen_string_literal: true
 
 require "digest"
-require "fileutils"
 require "open3"
 
 require "ledger"
 
 module Ledger
-    # The stamp a passing gate leaves for the tree it tested: the tree
-    # id of the git index (`git write-tree`), one per line in
-    # <journal dir>/stamps/<repo id>, the last KEEP kept. The pre-commit
-    # check (Githook) passes a commit whose staged tree is among them.
+    # What the gate said about a tree: the verdict `bin/gate-run.sh`
+    # files for the tree it ran on, under the gate and the environment
+    # (its header says how each is keyed), in
+    # <git common dir>/gate/verdicts. The pre-commit check (Githook)
+    # passes a commit whose staged tree has a green verdict; nothing
+    # here writes one, the gate does.
     #
-    #     tree = Ledger::GateStamp.tree(repo)   # before the gate runs
-    #     Ledger::GateStamp.write(repo, tree)   # when it passed
-    #     Ledger::GateStamp.stamped?(repo, Ledger::GateStamp.tree(repo))
+    #     tree = Ledger::GateStamp.tree(repo)
+    #     Ledger::GateStamp.stamped?(repo, tree)
+    #     Ledger::GateStamp.verdict(repo, tree)   # [green?, gate-run's line]
     module GateStamp
-        KEEP = 50
+        GATE_RUN = File.expand_path("../../bin/gate-run.sh", __dir__)
 
         module_function
 
@@ -28,10 +29,10 @@ module Ledger
             id if status.success? && id.match?(/\A\h{40,64}\z/)
         end
 
-        # The repository's identity in the stamps directory: the digest
-        # of its common git directory's real path, so that every worktree
-        # of one repository shares one stamps file: a tree id names the
-        # same content wherever the gate tested it.
+        # The repository's identity in the journal: the digest of its
+        # common git directory's real path, so that every worktree of one
+        # repository has one id: a tree id names the same content
+        # wherever the gate tested it.
         def repo_id(repo)
             Digest::SHA256.hexdigest(common_dir(repo))[0, 16]
         end
@@ -58,49 +59,43 @@ module Ledger
             File.realpath(out.strip)
         end
 
-        def file(repo)
-            File.join(File.dirname(Journal.path), "stamps", repo_id(repo))
+        # Whether TREE has a green full run of REPO's gate (the tree's
+        # own .gate) in this environment: `gate-run.sh require` run in
+        # REPO, so that the gate and the environment key are read by the
+        # script that wrote the verdict.
+        def stamped?(repo, tree) = verdict(repo, tree).first
+
+        # [green?, the line gate-run printed] for TREE in REPO; a tree
+        # of nil, or a REPO that is no directory, is not green.
+        def verdict(repo, tree)
+            return [false, "no tree"] if tree.nil?
+
+            out, status = Open3.capture2e(native_env, GATE_RUN, "require",
+                                          tree, chdir: repo)
+            [status.success?, out.strip]
+        rescue SystemCallError => e
+            [false, e.message]
         end
 
-        # The tree ids stamped for REPO, oldest first.
-        def trees(repo)
-            File.readlines(file(repo), chomp: true).reject(&:empty?)
-        rescue Errno::ENOENT
-            []
+        # PATH without the Linux-compat entries: a hook runs on that side,
+        # where git, uname and ruby are other builds, so gate-run there
+        # would key another environment and refuse every green tree.
+        def native_env
+            path = ENV.fetch("PATH", "").split(":")
+                      .reject { it.start_with?("/compat/") }
+            { "PATH" => path.join(":") }
         end
 
-        # The last tree stamped in the file named REPO (a repo_id) beside
-        # JOURNAL, a journal's path; nil when none is readable. The
-        # viewer's way to a stamp: it never asks git.
-        def last_stamped(journal, repo)
-            path = File.join(File.dirname(journal), "stamps", repo)
-            File.readlines(path, chomp: true).reject(&:empty?).last
-        rescue SystemCallError
+        # The tree of the last green full run filed for the repository
+        # of the working tree PLACE, whatever its gate and environment;
+        # nil when there is none or PLACE is gone. The viewer's way to a
+        # verdict: it does not ask what the gate would say now.
+        def last_green(place)
+            path = File.join(common_dir(place), "gate", "verdicts")
+            rows = File.readlines(path, chomp: true).map(&:split)
+            rows.reverse_each.find { it[3] == "green" }&.first
+        rescue SystemCallError, Refused
             nil
-        end
-
-        def stamped?(repo, tree) = !tree.nil? && trees(repo).include?(tree)
-
-        # TREE appended to REPO's stamps, moved to the end when already
-        # there, the oldest dropped beyond KEEP; the file replaced whole
-        # so an interrupt leaves the old or the new one.
-        def record(repo, tree)
-            path = file(repo)
-            kept = (trees(repo) - [tree] + [tree]).last(KEEP)
-            FileUtils.mkdir_p(File.dirname(path))
-            temp = "#{path}.#{Process.pid}.part"
-            File.write(temp, "#{kept.join("\n")}\n")
-            File.rename(temp, path)
-        end
-
-        # Stamp TESTED, the tree taken before the gate ran, when the
-        # index still holds it; nothing written otherwise. The tree
-        # written, nil when none.
-        def write(repo, tested)
-            return if tested.nil? || tree(repo) != tested
-
-            record(repo, tested)
-            tested
         end
     end
 end

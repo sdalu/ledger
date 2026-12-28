@@ -22,7 +22,7 @@ module Ledger
             "Replies" => %w[code-false-positive viewer-status],
             "The user's word" => %w[inbox take answer word allow waker],
             "History" => %w[renumber undo restore purge prune-pictures vacuum],
-            "The gate" => %w[gate-stamp githook]
+            "The gate" => %w[githook]
         }.freeze
 
         NOTES = <<~TEXT
@@ -30,8 +30,8 @@ module Ledger
             (.claude/LEDGER.md or LEDGER-NAME.md); the journal holds it, nothing is
             written there. Every writer but new, take, close, mockup, waker, purge and
             prune-pictures takes --dry-run, which prints the diff and writes
-            nothing. In githook and gate-stamp, PATH is a git repository's, and no
-            ledger is written.
+            nothing. In githook, PATH is a git repository's, and no ledger is
+            written.
 
             ledger help WORD, or ledger WORD --help, gives the word's options.
 

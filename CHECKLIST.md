@@ -7,14 +7,16 @@ What has to be true before a unit of work here is done.
 Run in order, from the checkout. A red gate is answered before anything
 else.
 
-- [ ] `low-priority bundle exec rake` -- the suite, then
-      rubocop; both must pass. `rake gate:partial` while editing is no
-      substitute: it runs only the tests that name the changed files.
-- [ ] `bundle exec ruby test/browser_run.rb`, once with `ONLY=chrome`
-      and once with `ONLY=firefox` -- every line `ok`, whenever the
-      round touched `lib/ledger_viewer/`, `views/` or `public/`. They
-      are not part of `rake`, and a viewer change gated by `rake` alone
-      has broken one.
+- [ ] `low-priority bin/gate-run.sh run && bin/gate-run.sh require &&
+      git commit -F MSG` -- the one command line (`rake` is the first part:
+      it runs `bin/gate-run.sh run`). The steps of `.gate` run on an export
+      of the index: rubocop, the suite, and the Chrome and Firefox runs
+      of `test/browser_run.rb` whenever the staged change touches
+      `lib/ledger_viewer/`, `views/` or `public/`; each passes on exit
+      status 0 only, and the log the last line names holds every step's
+      output. Documents and the message come before the last run: a file
+      touched after green is a new tree. `rake gate:partial` while editing
+      is no substitute: it runs only the tests that name the changed files.
 - [ ] A round that adds a migration: open a copy of the real journal
       with the round's code (`LEDGER_JOURNAL=COPY`), never the journal
       itself, before main carries the migration.

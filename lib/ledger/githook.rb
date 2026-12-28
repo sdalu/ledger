@@ -8,10 +8,11 @@ require "ledger/git_repo"
 
 module Ledger
     # The git pre-commit hook that checks a commit's staged tree against
-    # the gate's stamps (GateStamp): a commit made from a Claude session
-    # (CLAUDECODE set) is refused without a stamp, any other gets a
-    # one-line warning and goes through. `install` puts the hook in a
-    # hooks directory of its own under .git, or in the directory
+    # the gate's verdict (GateStamp, the one bin/gate-run.sh filed): a
+    # commit made from a Claude session (CLAUDECODE set) is refused unless
+    # the tree has a green full run of its gate in this environment, any
+    # other gets a one-line warning and goes through. `install` puts the
+    # hook in a hooks directory of its own under .git, or in the directory
     # core.hooksPath already names, chaining the pre-commit hook it
     # finds there; `uninstall` puts the previous state back.
     module Githook
@@ -27,18 +28,17 @@ module Ledger
         # The pre-commit check for REPO: 0 passes, 1 refuses. Says why
         # on ERR.
         def check(repo, env: ENV, err: $stderr)
-            return 0 if GateStamp.stamped?(repo, GateStamp.tree(repo))
-            return warn_only(err) if env.fetch("CLAUDECODE", "").empty?
+            green, said = GateStamp.verdict(repo, GateStamp.tree(repo))
+            return 0 if green
+            return warn_only(err, said) if env.fetch("CLAUDECODE", "").empty?
 
-            err.puts "ledger: commit refused: no passing gate stamp " \
-                     "matches the staged tree; run the gate (rake) " \
-                     "and commit again"
+            err.puts "ledger: commit refused: #{said}; run the gate " \
+                     "(rake, which runs bin/gate-run.sh run) and commit again"
             1
         end
 
-        def warn_only(err)
-            err.puts "ledger: warning: no passing gate stamp matches " \
-                     "this tree (run the gate: rake)"
+        def warn_only(err, said)
+            err.puts "ledger: warning: #{said} (run the gate: rake)"
             0
         end
 

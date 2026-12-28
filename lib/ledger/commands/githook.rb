@@ -12,8 +12,9 @@ module Ledger
             ACTIONS = %w[install uninstall].freeze
             SUMMARY = "install, or remove, the git pre-commit hook of the " \
                       "repository at PATH: a commit from a Claude session " \
-                      "(CLAUDECODE set) is refused unless the gate stamped " \
-                      "its staged tree (gate-stamp), any other commit is " \
+                      "(CLAUDECODE set) is refused unless " \
+                      "bin/gate-run.sh passed its staged tree, any " \
+                      "other commit is " \
                       "warned of that and goes through. An existing " \
                       "pre-commit hook is chained, and put back by " \
                       "uninstall. The hook runs `githook check`"

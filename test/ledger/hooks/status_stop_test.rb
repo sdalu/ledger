@@ -2,10 +2,13 @@
 
 require_relative "helper"
 require_relative "../../support/edit_record_file"
+require_relative "../../support/noon_today"
 
 # status-stop: the status line is shown at a stop while a piece is out
 # or back, once per distinct line for the session.
 class StatusStopTest < HookTest
+    include NoonToday
+
     ID = "sess-1"
 
     def stop(id: ID, **) = hook("status-stop", session_id: id, **)
@@ -62,8 +65,9 @@ class StatusStopTest < HookTest
     # A piece out, written an hour ago, the session editing just now.
     def stale_session
         write("import") { piece(it, status: "out") }
-        db[:events].update(at: Ledger::Write.now - 3_600_000)
-        EditRecordFile.touch(@journal.path, ID, Ledger::Write.now)
+        written = noon_today
+        db[:events].update(at: written)
+        EditRecordFile.touch(@journal.path, ID, written + (25 * 60_000))
     end
 
     def test_an_unchanged_line_is_shown_once_per_session

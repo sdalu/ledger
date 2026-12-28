@@ -6,6 +6,7 @@ require "ledger/commit_word"
 require "ledger/hooks/git_commands"
 require "ledger/hooks/grant_pending"
 require "ledger/hooks/grant_gate"
+require "ledger/hooks/grant_merge"
 require "ledger/hooks/ledgers"
 require "ledger/hooks/main"
 require "ledger/hooks/push_word"
@@ -39,7 +40,9 @@ module Ledger
         # lets through is left for the record hook to file as a use of the
         # grant once the command has gone through (GrantPending,
         # GrantRecord), a commit's by it once it lands (CommitRecord); the
-        # gate itself writes no ledger. A rebase, a
+        # gate itself writes no ledger. A merge the words let through is
+        # left the same way for the pieces that await the merge, as no
+        # word was given on them. A rebase, a
         # reset, a branch deletion or a tag is nothing a grant covers.
         #
         # No live ledger, a delegate, or any other command passes
@@ -87,7 +90,9 @@ module Ledger
                 return if found.empty?
 
                 why = ruled(found, call, dir, pushes)
-                why && GrantGate.pass(found, call, dir, uses, why)
+                return GrantGate.pass(found, call, dir, uses, why) if why
+
+                GrantMerge.note(found, call, dir, uses)
             end
 
             # The user's words decide: why not, nil when they let CALL go.

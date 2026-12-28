@@ -186,15 +186,29 @@ class AnnounceRowsTest < AnnounceCase
                                   "stakes low, risk 2/10)\n"
     end
 
+    # The clock moves a second at each call, so the two events differ in
+    # time and an order of the pair that is not the events' own shows.
     def test_show_lists_each_assessment_with_its_time
-        announce
-        announce(block(WHICH: "gpt-6.2-sol", RISK: "r"))
-        times = db[:events].order(:id).last(2)
+        ticking do
+            announce
+            announce(block(WHICH: "gpt-6.2-sol", RISK: "r"))
+        end
+        times = db[:events].order(:id).all.last(2)
                            .map { Ledger::Render::Json.time(it[:at]) }
         assert_equal ["assessment: #{times[0]}, sonnet, effort: medium, " \
                       "axis: stakes (low), risk: 2/10, attended",
                       "assessment: #{times[1]}, gpt-6.2-sol, risk: unrated, " \
                       "attended"], shown
+    end
+
+    # The write clock advancing 1000 ms at each call, while the block runs.
+    def ticking
+        at = 0
+        original = Ledger::Write.method(:now)
+        Ledger::Write.define_singleton_method(:now) { at += 1000 }
+        yield
+    ensure
+        Ledger::Write.define_singleton_method(:now, original)
     end
 
     def shown

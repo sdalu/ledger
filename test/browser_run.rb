@@ -14,7 +14,8 @@
 # without them it says what it skips and exits 0. $ONLY=chrome or
 # firefox runs one; $KEYS=1 runs only the key-renewal check, on a viewer
 # whose mockup keys live KEYS_TTL seconds; $PANE=1 runs only the pane
-# separator check, on the fixture's ledger; $CHECK=comment,groups runs
+# separator check, on the fixture's ledger; $PAGES=1 runs only the pages
+# check (test/browser_pages.cjs), in each browser; $CHECK=comment,groups runs
 # only the named own-ledger checks (the tags of Checks::OWN); $LAN=1
 # runs without signing in, 127.0.0.1 being in the viewer's lan setting,
 # where the default signs a user in. Run from the checkout:
@@ -194,6 +195,7 @@ module BrowserRun
         def call(sandbox, cookie)
             return keys_pass?(sandbox, cookie) if ENV["KEYS"]
             return pane_pass?(sandbox, cookie) if ENV["PANE"]
+            return pages_pass?(sandbox, cookie) if ENV["PAGES"]
             return chosen_pass?(sandbox, cookie) if ENV["CHECK"]
 
             shared = @browsers.map do |name, exe|
@@ -225,6 +227,15 @@ module BrowserRun
 
                 system(env(sandbox, cookie), "node", PANE, sandbox.base,
                        sandbox.ledger, name)
+            end.all?
+        end
+
+        # The pages check alone, in each browser (PAGES=1 starts it so).
+        def pages_pass?(sandbox, cookie)
+            @browsers.map do |name, exe|
+                next true unless File.executable?(exe)
+
+                system(env(sandbox, cookie), "node", PAGES, sandbox.base, name)
             end.all?
         end
 

@@ -4,6 +4,7 @@ require "ledger/asked_since"
 require "ledger/commands/word_carried"
 require "ledger/commands/word_start"
 require "ledger/series"
+require "ledger/series_late"
 require "ledger/threads_events"
 
 module Ledger
@@ -71,12 +72,15 @@ module Ledger
                 refs
             end
 
+            # The write also gives the word to the pieces already awaiting
+            # commit (SeriesLate, kept in @late for the report).
             def file_series(change, refs, words, ids, path)
                 pieces = refs.map { find(change, it, path) }
                 pieces.each { settled!(it) }
                 heard!(since(pieces)) if ids.empty?
                 take(change, ids)
                 rows(change, pieces, words, series_quote(refs, words))
+                @late = SeriesLate.new(change, journal.db).call(pieces)
                 change.event_id
             end
 
@@ -120,11 +124,12 @@ module Ledger
             end
 
             def report_series(result, path, ids)
-                lines = [Series.lines(result.after).last]
+                lines = [Series.lines(result.after).last, *@late.said]
                 lines << take_line(result.after, ids) if ids.any? &&
                                                          !result.dry
                 emit(result, path, first: "series word filed", lines:)
                 note_series(result)
+                @late.record(result, journal.path, err: @err)
             end
 
             def note_series(result)

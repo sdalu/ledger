@@ -15,7 +15,7 @@ class GrantGateCase < HookTest
 
     def stamp
         stage_pending
-        cli("gate-stamp", @repo)
+        green_gate
     end
 
     def head = git_out("rev-parse", "--short=7", "HEAD").chomp
@@ -29,11 +29,11 @@ class GrantGateCase < HookTest
     end
 
     # What makes ACTION pass under the grant: -> the command.
-    def ready(action)
+    def ready(action, options = nil)
         case action
         when "commit" then ready_commit
         when "push" then ready_push
-        else ready_merge
+        else ready_merge(options)
         end
     end
 
@@ -51,11 +51,11 @@ class GrantGateCase < HookTest
         "git push"
     end
 
-    def ready_merge
+    def ready_merge(options = nil)
         piece("Land the sort", "merge")
         branch
         file("P1", landed)
-        "git merge --ff-only feat"
+        "git merge #{options || "--ff-only"} feat"
     end
 
     # The command the gate let through, run for real (the block, or
@@ -233,7 +233,7 @@ class GrantGateMergeTest < GrantGateCase
         piece("Land the sort", "merge")
         branch
         git("checkout", "-q", "feat")
-        cli("gate-stamp", @repo)
+        green_gate
         git("checkout", "-q", @base)
         allow
 
@@ -437,7 +437,7 @@ class GrantGateMergeUseTest < GrantGateCase
         piece("Land the sort", "merge")
         branch
         git("checkout", "-q", "feat")
-        cli("gate-stamp", @repo)
+        green_gate
         git("checkout", "-q", @base)
         allow
         command = "git merge --ff-only feat"
@@ -445,6 +445,41 @@ class GrantGateMergeUseTest < GrantGateCase
 
         assert_equal ["standing grant: merge #{landed.last}"], uses
     end
+
+    def test_a_merge_the_words_let_through_is_filed_too
+        command = ready("merge", "--no-ff --no-edit")
+        piece("Other work", "commit")
+        cli("word", @address, "P2", "--word", "commit")
+        allow
+        went(command) { git("merge", "-q", "--no-ff", "--no-edit", "feat") }
+
+        assert_equal ["standing grant: merge P1 #{landed.reverse.join(" ")}"],
+                     uses
+        assert_empty awaits(1)
+    end
+
+    def test_a_merge_with_no_other_word_is_filed_once_it_landed
+        command = ready("merge", "--no-ff --no-edit")
+        allow
+        went(command) { git("merge", "-q", "--no-ff", "--no-edit", "feat") }
+
+        assert_equal ["standing grant: merge P1 #{landed.reverse.join(" ")}"],
+                     uses
+        assert_empty db[:piece_awaits].all
+    end
+
+    def test_a_merge_the_words_let_through_that_did_not_land_files_no_use
+        command = ready("merge", "--no-ff --no-edit")
+        piece("Other work", "commit")
+        cli("word", @address, "P2", "--word", "commit")
+        allow
+        went(command)
+
+        assert_empty uses
+        assert_equal 1, awaits(1).size
+    end
+
+    def awaits(n) = db[:piece_awaits].where(piece_id: piece_id(n)).all
 
     def test_a_use_that_cannot_be_filed_is_told_on_stderr
         command = ready("push")
