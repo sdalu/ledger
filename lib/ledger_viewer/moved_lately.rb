@@ -18,10 +18,27 @@ module LedgerViewer
 
         module_function
 
-        # The Moved of the ledger row LEDGER_ID in DB; nil for a ledger
-        # that was never marked seen, of which nothing can be said.
-        def read(db, ledger_id)
-            since = Ledger::LedgerSeen.at(db, ledger_id) or return
+        # {ledger id => [the time of its last mark, the id of its newest
+        # outcome row of the two kinds the reading depends on]} for the
+        # ledgers marked, in one statement for them all: a mark is an
+        # outcome, no event, and a fired trigger is another, so neither
+        # moves a ledger's version. A key of the reading, with it.
+        def marks(db)
+            seen = Sequel.case({ Ledger::LedgerSeen::RULE => Sequel[:at] },
+                               nil, Sequel[:rule])
+            kinds = [Ledger::LedgerSeen::RULE, Ledger::MovedSince::FIRED]
+            rows = db[:outcomes].where(kind: "threads", rule: kinds)
+                                .exclude(ledger_id: nil).group(:ledger_id)
+            rows.select(:ledger_id, Sequel.function(:max, seen).as(:seen),
+                        Sequel.function(:max, :id).as(:last))
+                .to_h { [it[:ledger_id], it.values_at(:seen, :last)] }
+        end
+
+        # The Moved of the ledger row LEDGER_ID in DB, SINCE being the
+        # time of its mark (marks); nil for a ledger that was never
+        # marked seen, of which nothing can be said.
+        def read(db, ledger_id, since)
+            return unless since
 
             snapshot = Ledger::Snapshot.read(db, ledger_id)
             found = Ledger::MovedSince.read(db, snapshot, since)

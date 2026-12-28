@@ -74,7 +74,7 @@ module LedgerViewer
             # when it is not a time.
             def minute(text)
                 time = Ledger::Text.local_time(text)
-                time&.localtime&.strftime("%Y-%m-%d %H:%M").to_s
+                time&.getlocal&.strftime("%Y-%m-%d %H:%M").to_s
             end
         end
     end

@@ -20,7 +20,7 @@ module LedgerViewer
             # "Closed DATE, finished" or "Closed DATE, abandoned".
             def banner(closed)
                 how = closed.abandoned ? "abandoned" : "finished"
-                date = closed.closed_at.localtime.strftime("%Y-%m-%d")
+                date = closed.closed_at.getlocal.strftime("%Y-%m-%d")
                 tone = closed.abandoned ? " is-abandoned" : ""
                 %(<p class="closed-banner#{tone}" role="status">) +
                     "Closed #{date}, #{how}</p>"

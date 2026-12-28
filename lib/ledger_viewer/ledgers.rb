@@ -8,16 +8,17 @@ require "ledger/gate_stamp"
 require "ledger/read"
 require "ledger/waker"
 
-require_relative "documents_kept"
-require_relative "moved_lately"
+require_relative "derived"
+require_relative "memo"
 require_relative "observed"
 require_relative "render/age"
 require_relative "stale_mark"
-require_relative "threads_facts"
 
 module LedgerViewer
-    # The live ledgers of the journal, read afresh each time, and what a
-    # page reads of one: its JSON v1 document (Ledger::Read). A closed
+    # The live ledgers of the journal, listed afresh each time, and what a
+    # page reads of one: its JSON v1 document (Ledger::Read), its facts
+    # (ThreadsFacts) and what moved in it (MovedLately), each derived once
+    # per version of the ledger and the minute (Memo). A closed
     # ledger keeps its live one's address, so its URL id would name the
     # live one: it is told by its row id, L<n> (`closed`, `find_closed`),
     # never among `all`.
@@ -34,14 +35,20 @@ module LedgerViewer
         # What names a closed ledger in a URL.
         CLOSED_ID = /\AL[1-9]\d*\z/
 
-        attr_reader :journal
+        # derived: what is derived from each ledger's rows (Derived), where
+        # the pages keep what they derive too.
+        attr_reader :journal, :derived
 
-        def initialize(journal) = @journal = journal
+        def initialize(journal, memo: Memo.new)
+            @journal = journal
+            @derived = Derived.new(journal, memo)
+        end
 
-        # Every live ledger, in the journal's order.
+        # Every live ledger, in the journal's order: one read of the
+        # journal, which a request makes once and hands down.
         def all
             seen = Observed.read(@journal.path)
-            live_rows.map { entry(it, seen) }
+            @derived.known(:live, live_rows.map { entry(it, seen) })
         end
 
         def find(lid) = all.find { it.id == lid }
@@ -51,7 +58,8 @@ module LedgerViewer
             rows = closed_rows.order(Sequel.desc(:closed_at),
                                      Sequel.desc(:id)).all
             gone = Ledger::Abandon.ids(@journal.db, rows.map { it[:id] })
-            rows.map { closed_of(it, gone.include?(it[:id])) }
+            list = rows.map { closed_of(it, gone.include?(it[:id])) }
+            @derived.known(:closed, list, &:entry)
         end
 
         # The closed ledger LID (L<n>) names, or nil: a live ledger, a row
@@ -73,22 +81,16 @@ module LedgerViewer
         end
 
         # The ledger's JSON v1 document, string keys, its own to write
-        # into (DocumentsKept holds the journal's part as text).
+        # into (the journal's part is kept as text, DocumentText).
         def read(entry)
-            document = stamped(Ledger::Read.parse(kept.text(entry.ledger_id)))
+            document = stamped(Ledger::Read.parse(@derived.text(entry)))
             Observed.document(StaleMark.mark(document, @journal, entry),
                               @journal.path, entry.path)
         end
 
         # What the threads page reads of the ledger beyond its document
         # (ThreadsFacts).
-        def threads_facts(entry)
-            ThreadsFacts.read(@journal.db, entry.ledger_id)
-        end
-
-        # What moved in the ledger since the user marked it seen
-        # (MovedLately); nil when it was never marked.
-        def moved_since(entry) = MovedLately.read(@journal.db, entry.ledger_id)
+        def threads_facts(entry) = @derived.facts(entry)
 
         # The document with each piece's captured diff told the last tree
         # a gate passed for its project (`stamped`, nil when no verdict is
@@ -150,8 +152,6 @@ module LedgerViewer
         def self.url_id(address) = Digest::SHA1.hexdigest(address)[0, 10]
 
         private
-
-        def kept = @kept ||= DocumentsKept.new(@journal)
 
         def live_rows
             db = @journal.db

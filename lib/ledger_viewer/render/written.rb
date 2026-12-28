@@ -30,7 +30,7 @@ module LedgerViewer
 
             # TIME as `HH:MM`, or `YYYY-MM-DD HH:MM` when it is not today.
             def clock(time)
-                time = time.localtime
+                time = time.getlocal
                 today = time.to_date == Date.today
                 Age.of(time.strftime(today ? "%H:%M" : "%F %H:%M"))
             end

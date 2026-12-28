@@ -85,7 +85,7 @@ module LedgerViewer
             # "HH:MM" for today, else "YYYY-MM-DD".
             def when(time, now)
                 same = time.to_date == now.to_date
-                time.localtime.strftime(same ? "%H:%M" : "%Y-%m-%d")
+                time.getlocal.strftime(same ? "%H:%M" : "%Y-%m-%d")
             end
 
             # The address of the item ID of the ledger LID: the answers

@@ -72,21 +72,21 @@ module LedgerViewer
 
         get "/" do
             page_headers
-            settings.renderer.index(form_token)
+            settings.renderer.index(entries, form_token)
         end
 
         get %r{/l/([0-9a-f]{10})} do |lid|
-            entry = settings.ledgers.find(lid) or not_found
+            entry = entry_of(lid) or not_found
             page_headers
-            settings.renderer.threads(entry, form_token)
+            settings.renderer.threads(entries, entry, form_token)
         end
 
         # The links page of a piece or a decision: what led to it, what
         # it led to. An id the ledger does not hold is not found.
         get %r{/l/([0-9a-f]{10})/why/([PX][1-9]\d*)} do |lid, id|
-            entry = settings.ledgers.find(lid) or not_found
+            entry = entry_of(lid) or not_found
             page_headers
-            settings.renderer.links(entry, id)
+            settings.renderer.links(entry, id, entries:)
         rescue LinksGraph::Error
             not_found
         end
@@ -104,6 +104,11 @@ module LedgerViewer
         end
 
         helpers do
+            # Every live ledger, read once for the request.
+            def entries = @entries ||= settings.ledgers.all
+
+            def entry_of(lid) = entries.find { it.id == lid }
+
             def busy
                 status 503
                 erb :busy

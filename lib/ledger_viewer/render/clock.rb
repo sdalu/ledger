@@ -20,7 +20,7 @@ module LedgerViewer
             def clock(stamp)
                 found = ISO.match(Text.strip(stamp.to_s))
                 time = found && instant(found)
-                time ? time.localtime.strftime("%H:%M") : ""
+                time ? time.getlocal.strftime("%H:%M") : ""
             rescue ArgumentError
                 ""
             end

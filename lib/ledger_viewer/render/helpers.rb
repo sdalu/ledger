@@ -107,7 +107,7 @@ module LedgerViewer
             end
 
             def when_text(time)
-                Time.at(time).localtime.strftime("%Y-%m-%d %H:%M")
+                Time.at(time).getlocal.strftime("%Y-%m-%d %H:%M")
             end
         end
     end

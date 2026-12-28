@@ -7,11 +7,11 @@ require_relative "closed_page"
 require_relative "code_facts"
 require_relative "helpers"
 require_relative "index"
+require_relative "nodes"
 require_relative "notices"
 require_relative "ledger_page"
 require_relative "links_page"
 require_relative "page"
-require_relative "rail_nodes"
 require_relative "reading"
 require_relative "stamp"
 require_relative "threads_page"
@@ -30,12 +30,14 @@ module LedgerViewer
             # The files of public/, under the URLs the pages link them by.
             attr_reader :assets
 
-            def initialize(config, ledgers, views_dir: VIEWS)
+            # CLOCK gives the Time a page's ages are told from.
+            def initialize(config, ledgers, views_dir: VIEWS,
+                           clock: -> { Time.now })
                 views = Views.new(views_dir)
                 scope = Scope.new(views)
                 @assets = Assets.new(config.public_dir, prefix: config.prefix)
                 page = Page.new(views, scope, @assets)
-                @index = Index.new(views, scope, page)
+                @index = Index.new(views, scope, page, clock:)
                 @ledger = LedgerPage.new(scope, page, ledgers, config)
                 @page = page
                 @ledgers = ledgers
@@ -43,14 +45,15 @@ module LedgerViewer
                 @scope = scope
             end
 
-            # The page of the live ledger `entry` (Ledgers::Entry): the
+            # The page of the live ledger `entry` (Ledgers::Entry), one of
+            # `entries` (Ledgers#all, which the request read once): the
             # tree in six views, the band, the pane, the record. Its
             # forms and its use are noted with the form token `token`; its
             # stamp is that ledger's alone, which /stamp and /events answer
             # for its lid.
-            def threads(entry, token)
+            def threads(entries, entry, token)
                 reading = Reading.new(@ledgers.read(entry))
-                rail = @index.rail(rail_nodes.of(@ledgers.all), entry.id)
+                rail = @index.rail(nodes.of(entries), entry.id)
                 shell = ThreadsShell.new(
                     stamp: Stamp.of([entry]), token:, rail:,
                     waker_on: @ledgers.waker(entry).on
@@ -79,22 +82,18 @@ module LedgerViewer
                 ThreadsPane.new(@views, @scope, reading, tree, ids).html(id)
             end
 
-            # The index page: every live ledger, read as the ledger page
-            # reads it; `token` is the form token its pane's forms and its
-            # seen marks carry.
-            def index(token)
-                entries = @ledgers.all
-                sources = entries.map { source(it) }
-                @index.html(sources, Stamp.of(entries), token)
+            # The index page: `entries` (Ledgers#all, which the request read
+            # once), each read as the ledger page reads it; `token` is the
+            # form token its pane's forms and its seen marks carry.
+            def index(entries, token)
+                @index.html(nodes.moved_of(entries), Stamp.of(entries), token)
             end
 
             # The page listing the closed ledgers, newest first.
             def closed_index
                 closed = @ledgers.closed
-                readings = closed.to_h do |one|
-                    [one.entry.id, @ledgers.read(one.entry)]
-                end
-                ClosedList.new(@scope, @page).html(closed, readings)
+                summaries = closed.to_h { [it.entry.id, summary(it.entry)] }
+                ClosedList.new(@scope, @page).html(closed, summaries)
             end
 
             # The read-only page of the closed ledger `closed`
@@ -109,12 +108,13 @@ module LedgerViewer
             # The links page of piece or decision `id` of the ledger
             # `entry`: what led to it, what it led to (LinksGraph). Raises
             # LinksGraph::Error when the ledger has no such item. A closed
-            # ledger's (`closed`) is read-only like its page.
-            def links(entry, id, closed: false)
+            # ledger's (`closed`) is read-only like its page; a live
+            # one's page carries the stamp of `entries` (Ledgers#all).
+            def links(entry, id, closed: false, entries: nil)
                 name = Helpers.project_name(entry.project, entry.path)
                 body = links_page.body(entry, id, name)
                 look = if closed then { closed: true, stamp: "" }
-                       else { links: true, stamp: Stamp.of(@ledgers.all) }
+                       else { links: true, stamp: Stamp.of(entries) }
                        end
                 @page.html(title: "Why #{id} — #{name}", body:,
                            styles: %w[links.css], scripts: %w[item_code.js],
@@ -136,20 +136,20 @@ module LedgerViewer
 
             private
 
-            # What the index reads of the live ledger `entry`.
-            def source(entry)
-                document = @ledgers.read(entry)
-                Source.new(entry:, reading: Reading.new(document),
-                           links: document.fetch("ledger"),
-                           facts: @ledgers.threads_facts(entry),
-                           moved: @ledgers.moved_since(entry))
+            def nodes = @nodes ||= Nodes.new(@ledgers)
+
+            # What the closed list says of the ledger `entry`, kept like a
+            # node.
+            def summary(entry)
+                @ledgers.derived.of(entry, :closed) do
+                    reading = Reading.new(@ledgers.read(entry))
+                    ClosedList.summary(entry, reading)
+                end
             end
 
             def links_page
                 @links_page ||= LinksPage.new(@views, @scope, @ledgers)
             end
-
-            def rail_nodes = @rail_nodes ||= RailNodes.new(@ledgers)
 
             def threads_page
                 @threads_page ||= ThreadsPage.new(@views, @scope, @page)

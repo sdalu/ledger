@@ -30,17 +30,18 @@ module LedgerViewer
             # STYLES and SCRIPTS name the files of public/ the page shares
             # with the ledger page (threads.css, threads_pane.css,
             # threads_pane.js) and its own (index.css, index.js).
-            def initialize(views, scope, page)
+            # CLOCK gives the Time its ages are told from.
+            def initialize(views, scope, page, clock: -> { Time.now })
                 @views = views
                 @scope = scope
                 @page = page
+                @clock = clock
             end
 
-            # SOURCES: a Source for each live ledger; `stamp` the page's
+            # NODES: the Node of each live ledger; `stamp` the page's
             # (Stamp.of); `token` the form token of the session, which the
             # pane's forms and the seen marks carry.
-            def html(sources, stamp, token, now: Time.now)
-                nodes = sources.map { IndexNode.new(it).node }
+            def html(nodes, stamp, token, now: @clock.call)
                 roots = IndexTree.build(nodes)
                 view = IndexView.new(@views, @scope, now)
                 summary = IndexSummary.new(nodes, roots)
@@ -51,7 +52,7 @@ module LedgerViewer
 
             # What the ledger page's rail says (Rail#page) of NODES, the
             # Node of each live ledger; CURRENT the lid of the page's ledger.
-            def rail(nodes, current, now: Time.now)
+            def rail(nodes, current, now: @clock.call)
                 roots = IndexTree.build(nodes)
                 view = IndexView.new(@views, @scope, now)
                 summary = IndexSummary.new(nodes, roots)

@@ -140,10 +140,13 @@ class RaidForwardTest < ViewerTest
                *by, "--no-picture", "a choice of words")
     end
 
-    # O1 or O2 waiting HOURS, as the journal's question row says.
+    # O1 or O2 waiting HOURS, as the journal's question row says. The
+    # rows are rewritten under the memo, which no write of the journal
+    # does, so what it kept is dropped with them.
     def age_questions(hours)
         at = Ledger::Write.now - (hours * 3_600_000)
         @journal.db[:events].update(at:)
+        app.settings.ledgers.derived.memo.keep([])
         @page = @panes = nil
     end
 

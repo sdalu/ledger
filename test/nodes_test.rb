@@ -4,9 +4,9 @@ require "test_helper"
 require_relative "support/counted_calls"
 require_relative "support/ledger_fixture"
 
-# The rail's node of each ledger, kept while the ledger's entry has its
-# version and made again with the next event or after the term.
-class RailNodesTest < Minitest::Test
+# The node of each ledger, kept while the ledger's entry has its version
+# and made again with the next event or the next minute.
+class NodesTest < Minitest::Test
     include CountedCalls
     include LedgerFixture
 
@@ -15,7 +15,7 @@ class RailNodesTest < Minitest::Test
         @journal = Fixture.journal(@dir)
         @ledgers = LedgerViewer::Ledgers.new(@journal)
         super
-        @nodes = LedgerViewer::Render::RailNodes.new(@ledgers)
+        @nodes = LedgerViewer::Render::Nodes.new(@ledgers)
     end
 
     def teardown
@@ -58,14 +58,14 @@ class RailNodesTest < Minitest::Test
         refute_equal first, again.first
     end
 
-    def test_a_kept_node_is_good_for_the_term_only
+    def test_a_kept_node_is_good_for_the_minute_only
         now = 0
-        nodes = LedgerViewer::Render::RailNodes.new(@ledgers, term: 1000,
-                                                              clock: -> { now })
-        count = calls_of(@ledgers, :read) do
-            [0, 999, 1000].each do |at|
+        memo = LedgerViewer::Memo.new(clock: -> { now })
+        ledgers = LedgerViewer::Ledgers.new(@journal, memo:)
+        count = calls_of(ledgers, :read) do
+            [0, 59_999, 60_000].each do |at|
                 now = at
-                nodes.of(@ledgers.all)
+                LedgerViewer::Render::Nodes.new(ledgers).of(ledgers.all)
             end
         end
 

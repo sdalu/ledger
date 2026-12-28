@@ -2118,10 +2118,17 @@ stamp no live ledger has); the index passes none and watches every
 ledger's. What a
 stamp or a page reads again and again is read once while it stands: a
 delegate session file (`delegates/SESSION_ID`) only when its size or time
-moved (`lib/ledger/delegates_kept.rb`), and a ledger's journal document
-(`lib/ledger_viewer/documents_kept.rb`) until the ledger's next event or
-60 s, so that a piece's stall, which time alone brings, shows within the
-minute. A sent
+moved (`lib/ledger/delegates_kept.rb`), and what a page derives from a
+ledger's rows (`lib/ledger_viewer/memo.rb`: its document as text, its
+facts, its index node, what moved in it since it was marked seen) once
+per version of that ledger (its last event) and per minute, so that a
+piece's stall, which time alone brings, shows within the minute. One
+value is kept per ledger, the latest, and a write to a ledger leaves
+every other ledger's alone. A request lists the live ledgers once
+(`Ledgers#all`) and hands the list down; the index then makes a fixed
+number of statements (the list and the marks), and a ledger page a fixed
+number more, however many ledgers the journal holds; ages ("oldest 3 days") are worked out from the
+nodes' times at each request, never kept. A sent
 card reads `sent HH:MM · unfiled for N min`, a filed entry reads `filed
 at HH:MM` (the take event's time), and the header reads `Last written
 HH:MM` (the ledger's newest event; the ISO date before the time when it

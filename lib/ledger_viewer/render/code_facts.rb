@@ -38,7 +38,7 @@ module LedgerViewer
             def node_facts(node)
                 { state: node.word, title: node.title, reason: node.reason,
                   next_step: node.next_step,
-                  touched: node.touched&.utc&.iso8601(3) }.compact
+                  touched: node.touched&.getutc&.iso8601(3) }.compact
             end
 
             # A piece's work risk rating and the first line of its plan.
