@@ -85,6 +85,7 @@ class IndexTest < ViewerTest
         https "/stamp"
         before = last_response.body
         Ledger::Write.run(@journal, Fixture.alpha(@dir), "touch", []) { nil }
+        watched
         https "/stamp"
 
         refute_equal before, last_response.body

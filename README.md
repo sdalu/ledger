@@ -2106,14 +2106,28 @@ their password, passkeys and open invitation, and `rake user:remove
 NAME=alice` removes one with their passkeys and sessions.
 
 The viewer is pushed changes over server-sent events (`GET /events`): a
-page draws its changed parts anew, in place, within about a second of a
-ledger write. The 3 s poll of `/stamp` runs beside it, slowed to 30 s
-while the stream is open; a stream down for 10 s shows
+page draws its changed parts anew, in place, within about two seconds of a
+ledger write. One watcher thread (`lib/ledger_viewer/watcher.rb`, started
+with the first stream) lists the live ledgers once a second, for every open
+stream and for `/stamp`, whatever their number; a stream runs no query, and
+sleeps until the watcher writes to it. A ledger that moved is one event
+`ledger`, `{"ledger": LID, "version": N, "changed": ["P4", "O2"]}`: its URL
+id, its version, and the item codes its journal events touched since its
+previous version (`changed` empty when it cannot be told, and `version` null
+once the ledger is no longer live). Each event has an `id`
+(`BOOT-N`); a reconnecting client's `Last-Event-ID` is sent what came after
+it, or one `reset` event, which every page takes as "read again", when the id
+is of another run of the viewer or older than the last 500 events. A page
+passes the stamp it was drawn with as `since`, and gets a `reset` at once
+when it is no longer current. A ledger page follows the events that name
+its own ledger alone, so a write to another ledger costs it no request; the
+index and the other pages follow any. The 3 s poll of `/stamp` runs beside
+it, slowed to 30 s while the stream is open and answered from the watcher's
+last read; a stream down for 10 s shows
 *Live updates paused — reconnecting* in the head, and the page opens it
-again after 2 s, doubling to 30 s. Both
-take an optional `lid`: a ledger page passes its own and watches that
-ledger's stamp alone, which its `data-stamp` carries too, so a write to
-another ledger leaves it untouched (a ledger closed or unknown answers a
+again after 2 s, doubling to 30 s. `/stamp` and `/events` take an optional
+`lid`: a ledger page passes its own and watches that ledger's stamp alone,
+which its `data-stamp` carries too (a ledger closed or unknown answers a
 stamp no live ledger has); the index passes none and watches every
 ledger's. What a
 stamp or a page reads again and again is read once while it stands: a

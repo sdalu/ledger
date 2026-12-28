@@ -32,6 +32,7 @@ module LedgerViewer
         set :ledgers, nil
         set :renderer, nil
         set :sender, nil
+        set :watcher, nil
         set :host_authorization, lambda {
             config ? { permitted_hosts: config.permitted_hosts } : {}
         }
@@ -49,6 +50,7 @@ module LedgerViewer
             Class.new(self) do
                 set config:, renderer:, ledgers:,
                     sender: Sender.new(ledgers),
+                    watcher: Watcher.new(ledgers),
                     sesam: Accounts.settings(config, Accounts.open(journal))
             end
         end

@@ -292,7 +292,9 @@
   // sessionStorage (keepDrafts), is put back on load with a line saying
   // so; a choice no longer offered is said, not dropped silently; a send
   // clears it; without storage nothing is kept
-  const lid = (location.pathname.match(/^\/l\/([^/]+)/) || [])[1] || '';
+  // the ledger the page is of, as the page says (the address holds a prefix
+  // when the viewer is mounted under one)
+  const lid = document.getElementById('threads')?.dataset.lid || '';
   // the answer forms in a root, each under its item's ref (#2 for a second
   // form of the same item)
   const formsIn = root => {
@@ -595,7 +597,7 @@
   wide.addEventListener('change', e => {
     if (!e.matches && paneOpen()) { closePane(false); expand(opener); }
   });
-  // a changed ledger is pushed over /events; the poll stays as the fallback,
+  // a moved ledger is told over /events; the poll stays as the fallback,
   // every 3 s while the stream is not open and every 30 s while it is
   const threadsPage = document.body.dataset.page === 'threads';
   // a closed ledger's page, and the list of them, are read-only and never change:
@@ -1090,6 +1092,18 @@
   const changed = stamp => {
     if (sending || stamp.trim() === here) return;
     if (last) outside();
+  };
+  // an event of the stream names the ledger that moved: a ledger page
+  // follows its own ledger alone, the index and the rest follow any; a
+  // reset (null), or an event that cannot be read, concerns every page
+  const moved = data => {
+    let event = {};
+    try { event = (data && JSON.parse(data)) || {}; } catch (e) {}
+    if (sending || !last) return;
+    // a ledger page follows its own ledger alone, and skips a change it
+    // already shows (its own send): the event's stamp is the page's own
+    if (threadsPage && lid && event.ledger && (event.ledger !== lid || event.stamp === here)) return;
+    outside();
   };
   // after the user's own send, the parts it drew again are as the server
   // sent them; the rest is drawn from the same page when somebody else
@@ -1613,7 +1627,8 @@
           delay = Math.min(delay * 2, 30000);
         }
       });
-      es.addEventListener('stamp', e => changed(e.data));
+      es.addEventListener('ledger', e => moved(e.data));
+      es.addEventListener('reset', () => moved(null));
     };
     open();
   }

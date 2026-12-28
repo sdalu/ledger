@@ -80,12 +80,17 @@ class ViewerTest < Minitest::Test
     end
 
     def teardown
+        app.settings.watcher.stop if app.respond_to?(:settings)
         @journal.close
         FileUtils.rm_rf(@dir)
     end
 
     # Not the class: calling it memoises the middleware stack.
     attr_reader :app
+
+    # The watcher has read the journal now, as its next tick would:
+    # what a test that wrote and then asks for a stamp waits for.
+    def watched = app.settings.watcher.tick
 
     def request_headers = Fixture::HOST
 

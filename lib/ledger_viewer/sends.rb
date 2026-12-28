@@ -5,7 +5,7 @@ require "json"
 module LedgerViewer
     # What the page's script talks to: the sends it posts (a form, one
     # word for several pieces, the tray), the stamp it polls and the
-    # stream that pushes the stamp when it moves. A Sinatra extension,
+    # stream that tells it which ledgers moved. A Sinatra extension,
     # registered on Web.
     module Sends
         ROUTE = %r{/l/([0-9a-f]{10})/(say|say-all|say-batch|withdraw)}
@@ -44,16 +44,15 @@ module LedgerViewer
                 current_stamp(query.get("lid"))
             end
 
-            # `since` is the stamp of the page asking, or the current one;
-            # `lid` the ledger whose page asks, whose stamp moves with that
-            # ledger alone.
+            # The stream of the ledgers that move (Events). `since` is the
+            # stamp of the page asking and `lid` the ledger whose page it
+            # is; a reconnecting client's Last-Event-ID takes their place.
             def stamp_stream
-                lid = query.get("lid")
-                since = query.get("since")
                 headers Headers::EVENTS
                 response["Content-Type"] = "text/event-stream"
-                Events.new(since || current_stamp(lid),
-                           -> { current_stamp(lid) },
+                wanted = { resume: request.env["HTTP_LAST_EVENT_ID"],
+                           since: query.get("since"), lid: query.get("lid") }
+                Events.new(settings.watcher, wanted,
                            socket: request.env["puma.socket"])
             end
 
@@ -115,13 +114,9 @@ module LedgerViewer
 
             def query = @query ||= Form.parse(request.query_string)
 
-            # Every live ledger's stamp, or with `lid` that ledger's.
-            def current_stamp(lid = nil)
-                entries = settings.ledgers.all
-                return Render::Stamp.of(entries) unless lid
-
-                Render::Stamp.ledger(entries, lid)
-            end
+            # Every live ledger's stamp, or with `lid` that ledger's, as
+            # the watcher last read them.
+            def current_stamp(lid = nil) = settings.watcher.stamp(lid)
 
             # The token a send must carry: a caller with no session has a
             # form to send from only on the LAN (its token is the one the

@@ -1,43 +1,50 @@
 # frozen_string_literal: true
 
 module LedgerViewer
-    # The live updates, as a Rack body: server-sent events.
-    # "event: stamp" when the stamp moves, a
-    # comment line every 15 quiet seconds, and it ends when the client
-    # goes (the write that cannot be made raises in the server).
-    # `since` is the page's own stamp, so a change between the page's
-    # render and this connection is sent at once. `socket`, when given,
-    # is the client's: a readable socket with nothing to read is a client
-    # that left, which ends the stream at once rather than at the next
-    # write, so that its thread is free for the next page.
+    # The live updates, as a Rack body: server-sent events. Each ledger
+    # that moved is one "event: ledger" (its URL id, its version and the
+    # item codes touched, JSON), with an id the client sends back as
+    # Last-Event-ID when it reconnects, so that what it missed is sent, or
+    # one "event: reset" when that cannot be told. A comment line goes
+    # every QUIET seconds of silence, and the stream ends when the client
+    # goes: a readable socket with nothing to read is a client that left,
+    # which ends it at once rather than at the next write, so that its
+    # thread is free for the next page. It runs no query: the Watcher
+    # reads for every stream, and the thread sleeps until it is written to.
+    # `wanted` is what the Watcher's `subscribe` is asked for: `resume`,
+    # `since` and `lid`.
     class Events
         QUIET = 15
 
-        # `stamp` answers the current stamp when called.
-        def initialize(since, stamp, pause: 1.0, socket: nil)
-            @since = since
-            @stamp = stamp
-            @pause = pause
+        def initialize(watcher, wanted = {}, quiet: QUIET, socket: nil)
+            @watcher = watcher
+            @wanted = wanted
+            @quiet = quiet
             @socket = socket
         end
 
-        def each
+        def each(&)
             yield ": open\n\n"
-            quiet = 0
+            mailbox, owed = @watcher.subscribe(**@wanted)
+            owed.each { yield frame(it) }
+            listen(mailbox, &)
+        ensure
+            mailbox&.close
+        end
+
+        private
+
+        def listen(mailbox)
             loop do
-                current = @stamp.call
-                quiet = tick(current, quiet) { yield it }
-                break unless alive?
+                ready = mailbox.wait(@quiet, @socket)
+                mailbox.take.each { yield frame(it) }
+                yield ":\n\n" if ready.empty?
+                break if ready.include?(:socket) && !present?
             end
         end
 
-        # One pause, cut short when the client writes or goes; whether
-        # the client is still there.
-        def alive?
-            return sleep(@pause).positive? || true unless @socket
-            return true unless @socket.to_io.wait_readable(@pause)
-
-            present?
+        def frame(item)
+            "id: #{item.id}\nevent: #{item.event}\ndata: #{item.data}\n\n"
         end
 
         # Whether the client is still there: what is readable is its
@@ -48,20 +55,6 @@ module LedgerViewer
             true
         rescue EOFError, SystemCallError
             false
-        end
-
-        # How many quiet ticks now, having written what is due.
-        def tick(current, quiet)
-            if current != @since
-                @since = current
-                yield "event: stamp\ndata: #{current}\n\n"
-                1
-            elsif quiet >= QUIET
-                yield ":\n\n"
-                1
-            else
-                quiet + 1
-            end
         end
     end
 end

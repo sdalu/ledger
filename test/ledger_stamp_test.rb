@@ -51,8 +51,10 @@ class LedgerStampTest < ViewerTest
 
     private
 
-    # /stamp, or with `lid` that ledger's.
+    # /stamp, or with `lid` that ledger's, as the watcher reads the
+    # journal now.
     def stamp(lid = nil)
+        watched
         https(lid ? "/stamp?lid=#{lid}" : "/stamp")
         last_response.body
     end
