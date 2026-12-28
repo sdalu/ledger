@@ -43,7 +43,7 @@ const shots = process.env.SHOTS || path.join(__dirname, '../../tmp');
   // a noticed line's code is its row number in the journal, whatever else the journal holds
   await p.goto(page);
   await settle();
-  const noticed = await p.evaluate(() => [...document.querySelectorAll('.thr-view[data-view="outline"] .thr-code')].map(c => c.dataset.id).find(id => id[0] === 'Z'));
+  const noticed = await p.evaluate(() => [...document.querySelectorAll('.thr-view[data-view="outline"] a.code')].map(c => c.dataset.code).find(id => id[0] === 'Z'));
   // what the page sent that no session has filed, as [id, line] of `ledger inbox`
   const pending = () => [...inbox().matchAll(/^(N\d+) \([^)]*\):?$/gm)].map(m => m[1]);
 

@@ -31,7 +31,7 @@ module LedgerViewer
             end
 
             # Where `id` stands on its ledger's page: a live ledger's page
-            # selects the piece, or opens the Record tab for a decision; a
+            # selects the piece, or reveals the decision's record; a
             # closed one's has a piece's card and a decision's row in the
             # record (its place among `decisions`, the ids in row order).
             def card(lid, id, decisions)
@@ -43,8 +43,18 @@ module LedgerViewer
             end
 
             def live_card(lid, id)
-                at = id.start_with?("X") ? "record" : "outline/#{id}"
+                at = id.start_with?("X") ? "record/#{id}" : "outline/#{id}"
                 "/l/#{lid}##{at}"
+            end
+
+            # The named link of a pane to the links page of piece `id`, ""
+            # for an item that has none.
+            def link(lid, id)
+                return "" unless STARTABLE.match?(id)
+
+                said = "Why #{id}, and what it led to"
+                %(<a class="thr-why" href="#{path(lid, id)}" ) +
+                    %(aria-label="#{said}">Why</a>)
             end
 
             # The icon beside an id chip that leads to its links page, the

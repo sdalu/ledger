@@ -6,6 +6,7 @@ require_relative "index_figures"
 require_relative "index_goals"
 require_relative "index_waits"
 require_relative "reading"
+require_relative "state_words"
 require_relative "text"
 require_relative "threads_tree"
 
@@ -22,10 +23,12 @@ module LedgerViewer
         # step, {id:, text:, stored:} or nil; pin: the item the session
         # wrote last, {id:, title:, at:, attach:} or nil; moved: what moved
         # since the mark (MovedLately) or nil when never marked; up, related:
-        # the links the ledger holds (`ledger` of its document).
+        # the links the ledger holds (`ledger` of its document); states:
+        # {id => state} of each item of its tree, which colours its code.
         Node = Data.define(:lid, :ledger_id, :name, :place, :file, :updated,
                            :root, :more, :goals, :not_placed, :figures,
-                           :waits, :step, :pin, :moved, :up, :related)
+                           :waits, :step, :pin, :moved, :up, :related,
+                           :states)
 
         # The input of the index for one ledger: its Ledgers::Entry, its
         # Reading, the `ledger` header of its document (which holds its
@@ -57,10 +60,12 @@ module LedgerViewer
                 root, more = goals.root
                 Node.new(**names, **standing(waits, goals), **links,
                          root:, more:, goals: goals.live, step:, pin:,
-                         moved: @moved)
+                         moved: @moved, states:)
             end
 
             private
+
+            def states = StateWords.of(@tree)
 
             def names
                 path = @entry.path
@@ -83,7 +88,7 @@ module LedgerViewer
             def pin
                 node = @tree.here or return
                 at = @facts.times.fetch(node.id).last
-                { id: node.id, title: node.title, at:,
+                { id: node.id, title: node.title, at:, state: node.state.to_s,
                   attach: @reading.attachments_of(node.id) }
             end
 

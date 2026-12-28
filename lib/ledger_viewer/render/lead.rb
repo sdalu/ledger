@@ -1,13 +1,11 @@
 # frozen_string_literal: true
 
-require_relative "id_chip"
-
 module LedgerViewer
     module Render
         # What opens a piece's card under its head, before the facets and
         # the Technical scope fold: its Context paragraph, then a Serves
         # line spelling out, one line each, the criteria it serves (the
-        # id chip and the criterion's text) and the question whose answer
+        # code and the criterion's text) and the question whose answer
         # led to it, then a line for each series word of the user's still
         # waiting that names the piece. "" for a piece with none of these.
         class Lead
@@ -52,28 +50,17 @@ module LedgerViewer
             def criterion(id)
                 found = @reading.criteria.find { it["id"] == id }
                 text = found ? found["text"].to_s : ""
-                "#{chip(id, "#crit-#{id}")} #{@scope.inline(text)}".strip
+                "#{@scope.code(id)} #{@scope.inline(text)}".strip
             end
 
-            # "chosen in O3: the question", the chip leading to the
-            # question while it is open, else to the decision's row.
+            # "chosen in O3: the question", the code leading to the
+            # question.
             def chosen(chosen)
                 return unless chosen
 
-                id = chosen["question"]
-                "chosen in #{chip(id, href(chosen))}: " \
+                "chosen in #{@scope.code(chosen["question"])}: " \
                     "#{@scope.inline(chosen["title"].to_s)}"
             end
-
-            def href(chosen)
-                id = chosen["question"]
-                return "#q-#{id}" if @reading.questions.any? { it["id"] == id }
-
-                at = @reading.decision_ids.index(chosen["decision"])
-                at ? "#dec-#{at}" : "#q-#{id}"
-            end
-
-            def chip(id, href) = IdChip.link(@scope, id, href, "")
         end
     end
 end

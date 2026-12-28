@@ -36,7 +36,7 @@ const page = url;
   const open = async (view, id) => { await p.goto(`${page}#${view}/${id}`); await p.reload(); await settle(); };
   const noScroll = () => p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
   // the badges on the item `id` of the view shown
-  const onItem = id => p.evaluate(i => { const c = document.querySelector(`.thr-view:not([hidden]) .thr-code[data-id="${i}"]`); const row = c && (c.closest('summary, .thr-node, .thr-mini') || c.parentElement); return row ? [...row.querySelectorAll('.thr-flag')].map(e => e.textContent.trim()) : null; }, id);
+  const onItem = id => p.evaluate(i => { const c = document.querySelector(`.thr-view:not([hidden]) a.code[data-code="${i}"]`); const row = c && (c.closest('summary, .thr-node, .thr-mini') || c.parentElement); return row ? [...row.querySelectorAll('.thr-flag')].map(e => e.textContent.trim()) : null; }, id);
   const contrast = () => p.evaluate(() => {
     const ctx = document.createElement('canvas').getContext('2d', {willReadFrequently: true});
     const rgba = css => { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = '#000'; ctx.fillStyle = css; ctx.fillRect(0, 0, 1, 1); const d = ctx.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
@@ -48,7 +48,7 @@ const page = url;
     };
     const lum = c => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
     const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
-    const rows = [...document.querySelectorAll('.thr-flag, #thr-wpanel [data-flagged] .thr-owes, #thr-card dd')].filter(el => el.getClientRects().length && el.textContent.trim());
+    const rows = [...document.querySelectorAll('.thr-flag, #thr-wpanel [data-flagged] .thr-owes, #thr-pane .thr-marks')].filter(el => el.getClientRects().length && el.textContent.trim());
     const worst = Math.min(...rows.map(el => { const under = ground(el); return ratio(over(rgba(getComputedStyle(el).color), under), under); }));
     return {checked: rows.length, worst};
   });
@@ -91,19 +91,17 @@ const page = url;
     t(`the Board's card for it says it ${where}`, (await onItem(z))?.join() === 'flagged: untouched, drop?', String(await onItem(z)));
     t(`no sideways scroll in the Board ${where}`, await noScroll());
     await open('map', z);
-    const box = await p.evaluate(zid => { const g = [...document.querySelectorAll('.thr-map .thr-gnode')].find(e => e.querySelector(`.thr-scode[data-id="${zid}"]`)); if (!g) return null; const r = g.querySelector('.box').getBBox(); const words = [...g.querySelectorAll('text')].filter(x => /flagged/.test(x.textContent)); return {words: words.length, fits: words.every(x => { const b = x.getBBox(); return b.x >= r.x && b.x + b.width <= r.x + r.width + 1; })}; }, z);
+    const box = await p.evaluate(zid => { const g = [...document.querySelectorAll('.thr-map .thr-gnode')].find(e => e.querySelector(`a.code[data-code="${zid}"]`)); if (!g) return null; const r = g.querySelector('.box').getBBox(); const words = [...g.querySelectorAll('text')].filter(x => /flagged/.test(x.textContent)); return {words: words.length, fits: words.every(x => { const b = x.getBBox(); return b.x >= r.x && b.x + b.width <= r.x + r.width + 1; })}; }, z);
     t(`the Map's box for it carries the word, inside the box ${where}`, !!box && box.words === 1 && box.fits, JSON.stringify(box));
     t(`no sideways scroll beside the Map's own box ${where}`, await noScroll());
 
-    // the card
-    await open('outline', 'P13');
-    await p.locator('.thr-view:not([hidden]) .thr-code[data-id="P13"]').first().click();
+    // the pane, opened by the item's code
+    await open('outline', 'P1');
+    await p.locator('.thr-view:not([hidden]) a.code[data-code="P13"]').first().click();
     await settle();
-    const card = await p.locator('#thr-card').innerText();
-    t(`the card gives the flag a row with what to do ${where}`, /FLAGGED\s+untouched with 1 live threads under it: split one into its own root, or close/i.test(card), card);
-    await contrastBoth(`${where}, card open`);
-    await p.keyboard.press('Escape');
-    await settle();
+    const card = await p.locator('#thr-pane').innerText();
+    t(`the pane gives the flag a row with what to do ${where}`, /untouched with 1 live threads under it: split one into its own root, or close/i.test(card), card);
+    await contrastBoth(`${where}, pane open`);
 
     // keyboard: the band's button for the list takes focus with a ring and keeps it across a redraw of the views
     await open('outline', 'P1');

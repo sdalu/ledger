@@ -99,9 +99,10 @@ module LedgerViewer
                 ident = IDENT.match(words)
                 words = ident.post_match if ident
                 what, why = split(words)
-                mark = ident ? "#{@scope.chip(ident[1])} " : ""
+                mark = ident ? "#{@scope.code(ident[1])} " : ""
                 @scope.partial("ledger/decision",
-                               { at:, mark:, what: @scope.inline(what),
+                               { at:, mark:, record: @ids[at].to_s,
+                                 what: @scope.inline(what),
                                  meta: meta(why, parsed), why: why_link(at),
                                  picture: picture(ident, words) })
             end

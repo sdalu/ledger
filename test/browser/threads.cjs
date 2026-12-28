@@ -7,8 +7,8 @@
 // selection lives in the URL's fragment and survives a reload, the pin (where
 // the session is) is drawn apart from the selection and h returns to it, a
 // code gives a hint on hover or on keyboard focus which Escape dismisses and
-// a card on a click, focus moving to the card's close button and back to the
-// code, the page notes the view and the card opened (as outcome rows, never a
+// selects its thread on a click, the pane opening with focus on its heading,
+// the page notes the view opened (as outcome rows, never a
 // ledger item), the Map (the tree in an SVG: the selection and the pin drawn,
 // the tab order following the drawing, a fold button folding and unfolding the
 // subtree, the map scrolling inside its own box) and the Board (a column per
@@ -41,11 +41,10 @@ const page = url;
 
   const hash = () => p.evaluate(() => decodeURIComponent(location.hash));
   const visible = () => p.evaluate(() => [...document.querySelectorAll('.thr-view')].filter(s => !s.hidden).map(s => s.dataset.view));
-  const active = () => p.evaluate(() => { const a = document.activeElement; return a ? (a.getAttribute('class') || a.tagName) + '|' + (a.dataset.id || '') : ''; });
-  const tipOpen = () => p.evaluate(() => document.getElementById('thr-tip').matches(':popover-open'));
-  const cardOpen = () => p.evaluate(() => document.getElementById('thr-card').matches(':popover-open'));
-  const code = id => p.locator(`.thr-view:not([hidden]) .thr-code[data-id="${id}"]`).first();
-  const scode = id => p.locator(`.thr-view:not([hidden]) .thr-scode[data-id="${id}"]`).first();
+  const active = () => p.evaluate(() => { const a = document.activeElement; return a ? (a.classList.contains('code') ? 'code' : (a.getAttribute('class') || a.tagName)) + '|' + (a.dataset.code || a.dataset.id || '') : ''; });
+  const tipOpen = () => p.evaluate(() => document.getElementById('code-tip')?.matches(':popover-open') ?? false);
+  const code = id => p.locator(`.thr-view:not([hidden]) a.code[data-code="${id}"]`).first();
+  const scode = id => p.locator(`.thr-view:not([hidden]) svg a.code[data-code="${id}"]`).first();
   // the page scrolled so that an SVG element is in the middle of the window, and the map's box scrolled to it: Firefox's own scrolling for an action does not reach one in a long page
   const reveal = loc => loc.evaluate(e => {
     const box = e.closest('.thr-mapbox');
@@ -74,17 +73,20 @@ const page = url;
     };
     const lum = c => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
     const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
-    const sels = ['.thr-chip', '.thr-pin', '.thr-ttl', '.thr-nx', '.thr-code', '.thr-code .l', '.thr-code .n', '.thr-tabs a', '.thr-tabs kbd', '.thr-selbar', '.thr-selbar b', '.thr-inside',
-      '.thr-why', '.thr-where', '.thr-label', '.thr-col h3', '.thr-bigttl', '.thr-crumbs .c', '.thr-crumbs a', '.thr-mini a', '.thr-jump button', '#thr-tip', '#thr-card', '#thr-card dt', '#thr-card dd', '#thr-card b'];
+    const sels = ['.thr-chip', '.thr-pin', '.thr-ttl', '.thr-nx', 'a.code:not(svg *)', '.code .l', '.code .n', '.thr-tabs a', '.thr-tabs kbd', '.thr-selbar', '.thr-selbar b', '.thr-inside',
+      '.thr-why', '.thr-where', '.thr-label', '.thr-col h3', '.thr-bigttl', '.thr-crumbs .c', '.thr-crumbs a', '.thr-mini a', '.thr-jump button', '#code-tip', '#code-tip b'];
     // an SVG text is on the fill of the nearest rect beside it or an ancestor's, over the page ground under the SVG
     const svgGround = el => {
+      // a map code's letter is on its own half, its number on the box
+      const half = el.closest('a.code')?.querySelector(el.classList.contains('lt') ? '.lbg' : '.bg');
+      if (half) return over(rgba(getComputedStyle(half).fill), ground(el.ownerSVGElement));
       for (let e = el.parentElement; e && e.tagName !== 'svg'; e = e.parentElement) {
         const r = [...e.children].find(c => c.tagName === 'rect');
         if (r) return over(rgba(getComputedStyle(r).fill), ground(el.ownerSVGElement));
       }
       return ground(el.ownerSVGElement);
     };
-    sels.push('.thr-map .hd', '.thr-map .ttl', '.thr-scode text', '.thr-spin text', '.thr-fold text', '.thr-bcol h3', '.thr-count', '.thr-more');
+    sels.push('.thr-map .hd', '.thr-map .ttl', 'a.code .lt', 'a.code .nt', '.thr-spin text', '.thr-fold text', '.thr-bcol h3', '.thr-count', '.thr-more');
     const worst = {};
     let checked = 0;
     for (const sel of sels) for (const el of document.querySelectorAll(sel)) {
@@ -145,9 +147,9 @@ const page = url;
     t(`the selection survives a reload ${where}`, await hash() === '#outline/P4' && (await p.locator('#thr-pane [data-pane="P4"] h2').textContent()) === 'ask before going on', await hash());
     await p.keyboard.press('1');
     await settle();
-    const rows = await p.evaluate(() => ({sel: [...document.querySelectorAll('.is-sel .thr-code')].map(e => e.dataset.id),
-      pin: [...document.querySelectorAll('.thr-tree .thr-pin')].map(e => e.closest('.thr-node').querySelector('.thr-code').dataset.id),
-      path: [...document.querySelectorAll('.is-onpath .thr-code')].map(e => e.dataset.id)}));
+    const rows = await p.evaluate(() => ({sel: [...document.querySelectorAll('.is-sel a.code')].map(e => e.dataset.code),
+      pin: [...document.querySelectorAll('.thr-tree .thr-pin')].map(e => e.closest('.thr-node').querySelector('a.code').dataset.code),
+      path: [...document.querySelectorAll('.is-onpath a.code')].map(e => e.dataset.code)}));
     t(`the selection and the pin are drawn apart ${where}`, rows.sel.join() === 'P4' && rows.pin.join() === 'P2' && rows.path.join() === 'G1', JSON.stringify(rows));
     await p.keyboard.press('h');
     await settle();
@@ -156,45 +158,37 @@ const page = url;
     // the hint, on hover and on keyboard focus; Escape dismisses it
     await code('P4').hover();
     await settle();
-    const hint = await p.locator('#thr-tip').innerText();
+    const hint = await p.locator('#code-tip').innerText();
     t(`a code gives a hint on hover: title, state, next step, age ${where}`, await tipOpen() && /P4 · ask before going on/.test(hint) && /waiting/.test(hint) && /next: go on/.test(hint) && /touched/.test(hint), hint);
     await p.mouse.move(0, 0);
     await settle();
     t(`the hint goes with the pointer ${where}`, !(await tipOpen()));
     await code('P4').focus();
     await settle();
-    t(`a code gives the hint on keyboard focus ${where}`, await tipOpen() && await p.evaluate(() => document.activeElement.getAttribute('aria-describedby')) === 'thr-tip');
+    t(`a code gives the hint on keyboard focus ${where}`, await tipOpen() && await p.evaluate(() => document.activeElement.getAttribute('aria-describedby')) === 'code-tip');
     await p.keyboard.press('Escape');
     await settle();
     t(`Escape dismisses the hint ${where}`, !(await tipOpen()));
 
-    // the card: focus to its close button and back to the code; no sideways scroll with it open
-    await code('P4').click();
-    await settle();
-    const card = await p.locator('#thr-card').innerText();
-    t(`the card offers Outline, Map, Focus and Board, not Answers ${where}`, (await p.locator('#thr-card .thr-jump button').allTextContents()).join() === 'Outline,Map,Focus,Board');
-    t(`a click opens the card: path, next step, times, what is inside ${where}`, await cardOpen() && /PATH/i.test(card) && /Threads page/.test(card) && /go on/.test(card) && /OPENED/i.test(card) && /LAST TOUCHED/i.test(card), card);
-    t(`focus is on the card's close button ${where}`, await p.evaluate(() => document.activeElement.matches('#thr-card .x')), await active());
-    t(`no sideways scroll with the card open ${where}`, await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
-    if (w === 1280) await contrastBoth('with the card open');
-    await p.keyboard.press('Escape');
-    await settle();
-    t(`Escape closes the card and focus returns to the code ${where}`, !(await cardOpen()) && await active() === 'thr-code|P4', await active());
-    await code('P4').click();
-    await settle();
-    await p.locator('#thr-card .x').click();
-    await settle();
-    t(`the close button returns focus to the code ${where}`, !(await cardOpen()) && await active() === 'thr-code|P4', await active());
+    // a click selects the thread in place and the pane opens on it, its heading focused; no card is drawn
     await code('G1').click();
     await settle();
-    t(`a goal's card lists what is inside ${where}`, /INSIDE/i.test(await p.locator('#thr-card').innerText()));
-    await p.keyboard.press('Escape');
+    t(`a click on a code selects its thread, the pane opens on it, focus on its heading ${where}`, await hash() === '#outline/G1' && await p.evaluate(() => document.activeElement.id === 'thr-pane-h' && !!document.querySelector('#thr-pane [data-pane="G1"]')), await hash() + ' ' + await active());
+    t(`no card exists any more ${where}`, await p.locator('#thr-card').count() === 0);
+    t(`no sideways scroll after it ${where}`, await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+    if (w === 1280) await contrastBoth('with the pane on a goal');
+    await code('P4').click();
+    await settle();
+    t(`a code selects another thread in the view you are in ${where}`, await hash() === '#outline/P4' && (await p.locator('#thr-pane [data-pane="P4"] h2').textContent()) === 'ask before going on', await hash());
+    const rowStops = await p.evaluate(() => [...document.querySelectorAll('.thr-view:not([hidden]) .thr-node')].filter(n => n.querySelector('a.code[data-code="P4"]')).map(n => [...n.querySelectorAll('a[href]')].filter(a => a.tabIndex >= 0 && (a.matches('a.code') || a.dataset.go)).length));
+    t(`the row of a thread has one tab stop for its item, its code ${where}`, rowStops.join() === '1', rowStops.join());
+    await p.keyboard.press('h');
     await settle();
 
     // Focus: the path, the card, what is inside; a child opens in turn
     await p.keyboard.press('3');
     await settle();
-    const focus = await p.evaluate(() => ({crumbs: [...document.querySelectorAll('.thr-crumbs .thr-code')].map(e => e.dataset.id), big: document.querySelector('.thr-bigttl')?.textContent}));
+    const focus = await p.evaluate(() => ({crumbs: [...document.querySelectorAll('.thr-crumbs a.code')].map(e => e.dataset.code), big: document.querySelector('.thr-bigttl')?.textContent}));
     t(`Focus shows the path from the root and the thread ${where}`, focus.crumbs.join() === 'G1,P2' && focus.big === 'draw the outline', JSON.stringify(focus));
     const capped = await p.locator('.thr-col:nth-child(1) .thr-mini').count();
     const more = (await p.locator('.thr-col:nth-child(1) a[data-go="outline"]').allTextContents()).join();
@@ -217,9 +211,9 @@ const page = url;
     // the map groups a goal's children by kind (a stopgap); the pieces' group is open at P4, the others closed
     const shownAtFirst = roots + 3 + kinds('piece');
     const drawn = await p.evaluate(() => ({
-      sel: [...document.querySelectorAll('.thr-map .is-sel .thr-scode')].map(e => e.dataset.id),
-      pin: [...document.querySelectorAll('.thr-map .thr-spin')].map(e => e.closest('.thr-gnode').querySelector('.thr-scode').dataset.id),
-      path: [...document.querySelectorAll('.thr-map .is-onpath .thr-scode')].map(e => e.dataset.id),
+      sel: [...document.querySelectorAll('.thr-map .is-sel a.code')].map(e => e.dataset.code),
+      pin: [...document.querySelectorAll('.thr-map .thr-spin')].map(e => e.closest('.thr-gnode').querySelector('a.code').dataset.code),
+      path: [...document.querySelectorAll('.thr-map .is-onpath a.code')].map(e => e.dataset.code),
       lit: document.querySelectorAll('.thr-edge.is-path').length,
       edges: document.querySelectorAll('.thr-edge').length,
       nodes: document.querySelectorAll('.thr-gnode').length,
@@ -232,14 +226,15 @@ const page = url;
     t(`the map draws the selection and the pin apart, the path heavier ${where}`, drawn.sel.join() === 'P4' && drawn.pin.join() === 'P2' && drawn.path.join() === 'G1' && drawn.lit === 1, JSON.stringify(drawn));
 
     // tab order follows the drawing: top to bottom, then left to right
-    const placed = await p.evaluate(() => [...document.querySelectorAll('.thr-map .thr-scode')].map(e => { const r = e.getBoundingClientRect(); return [e.dataset.id, r.top, r.left]; }));
+    const placed = await p.evaluate(() => [...document.querySelectorAll('.thr-map a.code')].map(e => { const r = e.getBoundingClientRect(); return [e.dataset.code, r.top, r.left]; }));
     const eye = [...placed].sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(c => c[0]);
     t(`the map's tab order follows the drawing ${where}`, placed.map(c => c[0]).join() === eye.join(), placed.map(c => c[0]).join() + ' / ' + eye.join());
-    const stops = await p.evaluate(() => [...document.querySelectorAll('.thr-map .thr-scode, .thr-map a, .thr-map .thr-fold')].map(e => (e.getAttribute('class') || e.tagName) + '|' + e.dataset.id));
-    await p.locator('.thr-map .thr-scode').first().focus();
+    // the title links of a node are out of the tab order (the code does what they do): code, fold, node by node
+    const stops = await p.evaluate(() => [...document.querySelectorAll('.thr-map a.code, .thr-map .thr-fold')].map(e => (e.classList.contains('code') ? 'code' : (e.getAttribute('class') || e.tagName)) + '|' + (e.dataset.code || e.dataset.id)));
+    await p.locator('.thr-map a.code').first().focus();
     const walked = [await active()];
-    for (let i = 0; i < 6; i++) { await p.keyboard.press('Tab'); walked.push(await active()); }
-    t(`Tab walks code, title, fold node by node ${where}`, walked.join() === stops.slice(0, 7).join(), walked.join() + ' / ' + stops.slice(0, 7).join());
+    for (let i = 0; i < 5; i++) { await p.keyboard.press('Tab'); walked.push(await active()); }
+    t(`Tab walks code, fold node by node ${where}`, walked.join() === stops.slice(0, 6).join(), walked.join() + ' / ' + stops.slice(0, 6).join());
 
     // fold and unfold, by pointer and by keyboard; focus stays on the button
     const count = () => p.locator('.thr-map .thr-gnode').count();
@@ -293,23 +288,18 @@ const page = url;
     t(`a done goal with live threads inside says "${said}" in the outline, map, Focus and board ${where}`, g1.inside > 0 && g1.state === 'done' && sayings[0] === said && sayings[1] === 'done ' + said && sayings[2] === said && sayings[3] === said, JSON.stringify(sayings));
     t(`the map heading's box is its text, so its ring fits ${where}`, await (async () => { await p.goto(page + '#map/P4'); await p.reload(); await settle(); return p.evaluate(() => document.querySelector('.thr-view[data-view="map"] h2').getBoundingClientRect().width < 200); })());
 
-    // the hint and the card on a node's code, placed beside it; a title opens Focus
+    // the hint on a node's code, placed beside it; a click selects the node and the pane opens on it
     await hoverAt(scode('P4'));
     await settle();
-    const near = sel => p.evaluate(s => { const a = document.querySelector('.thr-view:not([hidden]) .thr-scode[data-id="P4"]').getBoundingClientRect(), r = document.querySelector(s).getBoundingClientRect();
-      return {below: Math.abs(r.top - a.bottom), above: Math.abs(a.top - r.bottom), inside: r.left >= 0 && r.right <= innerWidth,
-        dx: Math.abs((r.left + r.right) / 2 - document.documentElement.clientWidth / 2), dy: Math.abs((r.top + r.bottom) / 2 - innerHeight / 2)}; }, sel);
-    let at = await near('#thr-tip');
-    t(`a node's code gives its hint beside it ${where}`, await tipOpen() && /P4 · ask before going on/.test(await p.locator('#thr-tip').innerText()) && Math.min(at.below, at.above) < 40 && at.inside, JSON.stringify(at));
+    const near = sel => p.evaluate(s => { const a = document.querySelector('.thr-view:not([hidden]) svg a.code[data-code="P4"]').getBoundingClientRect(), r = document.querySelector(s).getBoundingClientRect();
+      return {below: Math.abs(r.top - a.bottom), above: Math.abs(a.top - r.bottom), inside: r.left >= 0 && r.right <= innerWidth}; }, sel);
+    const at = await near('#code-tip');
+    t(`a node's code gives its hint beside it ${where}`, await tipOpen() && /P4 · ask before going on/.test(await p.locator('#code-tip').innerText()) && Math.min(at.below, at.above) < 40 && at.inside, JSON.stringify(at));
     await p.mouse.move(0, 0);
-    await clickAt(scode('P4'));
+    await clickAt(scode('P3'));
     await settle();
-    at = await near('#thr-card');
-    t(`a click on it opens the card ${w < 600 ? 'as a panel in the middle of the window' : 'beside it'}, focus on the close button ${where}`, await cardOpen() && at.inside && (w < 600 ? at.dx < 4 && at.dy < 4 : Math.min(at.below, at.above) < 60) && await p.evaluate(() => document.activeElement.matches('#thr-card .x')), JSON.stringify(at));
-    t(`no sideways scroll with the map's card open ${where}`, await noScroll());
-    await p.keyboard.press('Escape');
-    await settle();
-    t(`Escape closes it and focus returns to the node's code ${where}`, !(await cardOpen()) && await active() === 'thr-scode|P4', await active());
+    t(`a click on a node's code selects it in the map and opens the pane on it ${where}`, await hash() === '#map/P3' && await p.evaluate(() => document.activeElement.id === 'thr-pane-h'), await hash() + ' ' + await active());
+    t(`no sideways scroll after it ${where}`, await noScroll());
     const box = await p.evaluate(() => { const m = document.querySelector('.thr-mapbox'); return [m.scrollWidth, m.clientWidth]; });
     t(`the map scrolls inside its own box when it is wider than it, the page never ${where}`, (w < 1000 ? box[0] > box[1] : true) && await noScroll(), box.join('/'));
     await clickAt(p.locator('.thr-map a[data-id="P4"]'));
@@ -334,7 +324,7 @@ const page = url;
     t(`the board has a column per state, in order ${where}`, cols.map(c => c.state).join() === 'unopened,live,waiting,parked,done,dropped', JSON.stringify(cols));
     t(`each column counts its threads, shows four at most and says "+k more" ${where}`, cols.every(c => c.count === String(c.total) && c.cards === Math.min(c.total, 4) && c.more === (c.total > 4 ? `+${c.total - 4} more` : '')), JSON.stringify(cols));
     t(`the unopened column is long enough to be cut ${where}`, unopened.length === 4 + extra && cols[0].more === `+${extra} more`, JSON.stringify(cols[0]));
-    t(`the selected thread's card is marked ${where}`, await p.locator('.thr-bcol .thr-mini.is-sel .thr-code').first().getAttribute('data-id') === unopened[0].id);
+    t(`the selected thread's card is marked ${where}`, await p.locator('.thr-bcol .thr-mini.is-sel a.code').first().getAttribute('data-code') === unopened[0].id);
     await p.locator('.thr-more[data-more="unopened"]').click();
     await settle();
     cols = await columns();
@@ -371,14 +361,14 @@ const page = url;
 
   // the page notes its use as outcome rows
   const events = noted();
-  t('the views and the cards opened are noted', events['view-opened'] >= 8 && events['card-opened'] >= 4 && seen.every(s => s === 204), JSON.stringify(events) + ' ' + seen.join());
+  t('the views opened are noted, no card is', events['view-opened'] >= 8 && !('card-opened' in events) && seen.every(s => s === 204), JSON.stringify(events) + ' ' + seen.join());
   const viewsNoted = new Set(posted.filter(q => q.get('event') === 'view-opened').map(q => q.get('detail')));
   t('a view-opened note is posted for each view shown, the map and the board too', ['outline', 'map', 'focus', 'board', 'answers'].every(v => viewsNoted.has(v)), [...viewsNoted].join());
   t('a ledger item is never written by the page', updated() === opened, opened + ' ' + updated());
 
   // a settled parent (G1, done, holding every item) is folded unless the selection's path runs through it
   const open = () => p.evaluate(() => document.querySelector('details[data-id="G1"]').open);
-  const shown = id => p.locator(`.thr-view:not([hidden]) .thr-code[data-id="${id}"]`).first().isVisible();
+  const shown = id => p.locator(`.thr-view:not([hidden]) a.code[data-code="${id}"]`).first().isVisible();
   await p.setViewportSize({width: 1280, height: 900});
   await p.goto(page + '#outline/G2');
   await settle();
@@ -398,12 +388,12 @@ const page = url;
   await settle();
   await p.evaluate(() => { window.__same = 1; });
   await code('P4').focus();
-  const before = await p.locator('.thr-code').count();
+  const before = await p.locator('a.code').count();
   ledger('noticed', address, 'a late stray line');
-  await p.waitForFunction(n => document.querySelectorAll('.thr-code').length > n, before, {timeout: 12000}).catch(() => {});
+  await p.waitForFunction(n => document.querySelectorAll('a.code').length > n, before, {timeout: 12000}).catch(() => {});
   await settle();
-  t('a change elsewhere is drawn in place', await p.locator('.thr-code').count() === before + 1 && await p.evaluate(() => window.__same) === 1);
-  t('the focus stays on the same code through the redraw', await active() === 'thr-code|P4', await active());
+  t('a change elsewhere is drawn in place', await p.locator('a.code').count() === before + 1 && await p.evaluate(() => window.__same) === 1);
+  t('the focus stays on the same code through the redraw', await active() === 'code|P4', await active());
   t('the hash and the selection are kept through the redraw', await hash() === '#outline/P2');
 
   t('no script error', errors.length === 0, errors.join('; '));

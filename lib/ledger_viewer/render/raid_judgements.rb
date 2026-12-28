@@ -24,7 +24,7 @@ module LedgerViewer
                         %(<span class="text">#{text}</span>)].join(" ")
                 rests = rests_on(decision["id"])
                 meta = rests.empty? ? "" : meta(rests)
-                "<li>#{@scope.chip(decision["id"])} #{head}#{meta}</li>"
+                "<li>#{@scope.code(decision["id"])} #{head}#{meta}</li>"
             end
 
             def meta(rests)

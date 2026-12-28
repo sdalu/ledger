@@ -8,7 +8,9 @@ require_relative "pane_forms"
 require_relative "pane_kinds"
 require_relative "pane_stands"
 require_relative "pane_text"
+require_relative "state_words"
 require_relative "text"
+require_relative "why"
 
 module LedgerViewer
     module Render
@@ -31,13 +33,14 @@ module LedgerViewer
             # Mockups that draw its pictures.
             def initialize(views, scope, reading, tree, ids)
                 @views = views
-                @scope = scope
                 @reading = reading
                 @tree = tree
+                @scope = scope.page(titles_of(tree),
+                                    states: StateWords.of(tree))
                 @lid = ids.fetch(:lid)
                 @token = ids.fetch(:token)
                 @mockups = ids.fetch(:mockups)
-                @text = PaneText.new(->(code) { !@tree[code].nil? })
+                @text = PaneText.new(@scope)
             end
 
             # The fragment for item `id`, or nil when the ledger has none.
@@ -55,6 +58,10 @@ module LedgerViewer
 
             private
 
+            # What each item of the tree is called and stands in, for the
+            # codes the pane draws.
+            def titles_of(tree) = tree.nodes.to_h { [it.id, it.title] }
+
             def ids(node)
                 { lid: @lid, token: @token, node:, row: @row,
                   entries: @entries, text: @text, done: done?(node),
@@ -62,16 +69,21 @@ module LedgerViewer
             end
 
             def locals
-                kind = @node.kind
-                { id: @node.id, kind:, state: @node.state,
-                  kind_name: KIND_NAMES.fetch(kind), title: @node.title,
+                { id: @node.id, kind: @node.kind, state: @node.state, why:,
+                  kind_name: KIND_NAMES.fetch(@node.kind), title: @node.title,
                   owes:, age: PaneAge.line(@reading, @node, @row), marks:,
                   lead:, sections:, after:,
-                  stands: PaneStands.new(@views, @scope, @tree, @text,
-                                         @reading).html(@node, @row),
-                  folds:, empties: @empties, comment: @forms.comment,
+                  stands:, folds:, empties: @empties, comment: @forms.comment,
                   tree: @forms.tree }
             end
+
+            def stands
+                PaneStands.new(@views, @scope, @tree, @text, @reading)
+                          .html(@node, @row)
+            end
+
+            # The named link to the links page of the item, if it has one.
+            def why = Why.link(@lid, @node.id)
 
             # Who owes what, in words; the fired trigger's included.
             def owes

@@ -182,7 +182,7 @@ const WIDTHS = [[390, 844], [1280, 800], [1920, 1080], [2560, 1440]];
   const marks = await p.evaluate(() => ({
     places: [...document.querySelectorAll('#thr-band .band-pos a')].map(a => a.textContent.trim()),
     sent: document.querySelector('#thr-band [data-flag="sent"]')?.textContent.trim(),
-    mark: [...document.querySelectorAll('.thr-sentmark')].map(m => m.closest('.thr-node')?.querySelector('.thr-code .n')?.textContent)}));
+    mark: [...document.querySelectorAll('.thr-sentmark')].map(m => m.closest('.thr-node')?.querySelector('.code .n')?.textContent)}));
   t('the band names the session and the selection', marks.places.length >= 2 && marks.places.every(x => /[GPOZU]\s*\d/.test(x) || /P\d+/.test(x)), JSON.stringify(marks.places));
   t('the band counts what is sent and not filed, and warns that no session follows', /1 not filed/.test(marks.sent || '') && /no session follows/.test(marks.sent || ''), String(marks.sent));
   t('the item the entry names carries a sent-not-filed mark', marks.mark.includes('4'), JSON.stringify(marks.mark));

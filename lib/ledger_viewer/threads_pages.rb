@@ -12,8 +12,8 @@ module LedgerViewer
     # of the page, GET /l/ID/threads, which sends the browser to the
     # page (its fragment, the view, is kept by the browser); and the one
     # thing the page records of its use:
-    # POST /l/ID/threads/seen, which notes that a view or a card was
-    # opened, or a return point shown on a card, as an outcome row of kind
+    # POST /l/ID/threads/seen, which notes that a view was opened, or a
+    # return point shown in the pane, as an outcome row of kind
     # `threads` (Ledger::ThreadsEvents), mechanism `page`, or
     # `return-points` for a return point; and POST /l/ID/seen, which
     # marks the ledger seen, a `page.ledger-seen` row whose session is the
@@ -27,7 +27,6 @@ module LedgerViewer
         ITEM = /\A[GPOUZ][1-9]\d*\z/
         # What the page may report: [mechanism, event].
         EVENTS = { "view-opened" => %w[page view-opened],
-                   "card-opened" => %w[page card-opened],
                    "return-point-shown" => %w[return-points shown] }.freeze
         MAX_BODY = 1024
 

@@ -1242,14 +1242,33 @@ acted on, *dropped* when another replaced it. Its next step is the one the ledge
 point the one it holds (`--return`); a parked piece's trigger is a badge in
 words, armed or fired. Keys 1 to 6 (and the tabs) switch
 view, one selection is shared by all and kept in the URL's fragment
-(`#focus/P3`, so it survives a reload), a title selects its thread in the view you are in (the
-pane follows; the *Open in* buttons of its card change view), and *h* goes back to the pin, *you are here*: the item the
+(`#focus/P3`, so it survives a reload), a title or a code selects its thread in the view you are in (the
+pane follows and takes the focus on its heading; the *Open in* buttons of the
+pane's folds change view), and *h* goes back to the pin, *you are here*: the item the
 session (not the viewer) wrote last, from the journal's events, drawn
-apart from the selection. Hovering or focusing a code gives a hint (title,
-state, next step, age; Escape dismisses it), clicking it a card (path,
-state, next step, return point, times, what is inside) with focus on its close button
-and back on the code when it closes; both are popovers placed by CSS
-anchor positioning. *Map* (key 2) draws the tree left to right in an
+apart from the selection. *An item's code* is one thing on every page
+(`Render::ItemCode` in the server's pages, `window.ItemCode` in
+`public/item_code.js` in the browser's, the only producers of its markup;
+`test/item_codes_test.rb` keeps the old classes out): the letter on a pale
+half, the number on the chip's own, in the item's state colour (each kept
+4.5:1 in both schemes). An interactive code is a real link,
+`<a class="code" href="#VIEW/ID" data-code="ID">`, another ledger's
+`/l/LID#VIEW/ID`, named "ID, title"; a click or Enter selects the item in
+place and opens its pane (on the index, the mounted one), the focus on the
+pane's heading; hovering or focusing it gives one tip (title, state, and on
+the ledger page next step and age; Escape dismisses it), a popover placed by
+CSS anchor positioning; on a phone it has a 24 px target. A record's code
+(X, F, C, N, D) reveals its record instead: the Record tab, or the pane
+when the record is there, scrolled to, opened and focused
+(`#record/X3`). Where a code sits inside a link of its own (a row, the
+band's places, the index's queue) it is an inert span and the row is the one
+target and tab stop; where a title link stands beside a code it is out of the
+tab order, doing what the code does. The codes in the words of a pane and of
+the Record's decisions are links when the item is known; a closed ledger's
+page, which has no pane, draws them inert; the legend's samples and the
+Map's root chip (a scroll control) are not codes. The Map keeps the same
+semantics in an SVG `<a>`. Each pane has a named *Why* link to the
+links page of a piece. *Map* (key 2) draws the tree left to right in an
 SVG, a box per thread sized to its text (its code, its state in words and
 colour, its title wrapped to two lines): a column per depth, a leaf on
 the next row, a parent midway between its first and last child (the
@@ -1260,9 +1279,9 @@ the path to it heavier edges, the pin is drawn on its box. A minus or plus
 button beside a thread with children folds its subtree on the map (the
 outline's rule for what is folded to begin with, the path to the
 selection always open); Tab follows the drawing, top to bottom then left
-to right, each box a code, a title and its fold button; a title opens
-Focus, a code the hint and the card, anchored to a box laid over it,
-and the map scrolls inside its own box, never the page. A thread with a
+to right, each box a code, a title and its fold button; a code selects its
+thread, its tip anchored to a box laid over it, and the map scrolls inside
+its own box, never the page. A thread with a
 parent stands under it at its real depth, in the outline's nesting and
 the map's columns. As a stopgap for the items that have none, the map
 folds a goal's children that no edge placed under group nodes by kind
@@ -1275,10 +1294,10 @@ live or waiting threads inside it keeps its state word and says
 outline row and Focus card. Focus also says `come back to:` the return
 point of the selected thread. *Board* (key 4)
 draws a column per state (unopened, live, waiting, parked, done,
-dropped), each card its code, title and next step, a title opening Focus;
+dropped), each card its code, title and next step, a title selecting it;
 a column shows four cards and a *+k more* button for the rest (*show
-fewer* folds it again; a selection beyond the four opens its column). The
-card is a panel in the middle of the window below 600 px, not an anchor beside its code. The card's *Open in* buttons name Outline, Map, Focus and Board, and Answers
+fewer* folds it again; a selection beyond the four opens its column).
+Focus's *Open in* buttons name Outline, Map, Focus and Board, and Answers
 for a thread with asks; Focus lists a thread's asks apart from what is
 inside it. *Answers* (key 5) lists every ask with its state, settled
 ones first (those whose thread is done and those another ask replaced),
@@ -1298,10 +1317,9 @@ update swaps alone, the views drawn again from it with focus kept on the
 same code. The header's slot (`[data-stamp-slot]`) says when the ledger
 was last written, and `stale since` when it stands stale, as the ledger
 page's head does (`Render::Written`). The page writes no ledger item: it posts the note of a
-view or a card opened to `/l/ID/threads/seen`, which files an outcome row
-`page.view-opened` (detail: the view) or `page.card-opened` (ref: the
-thread; detail: its kind), and `return-points.shown` (same ref and
-detail) when the card shows a return point; the viewer files `page.mark-made`
+view opened to `/l/ID/threads/seen`, which files an outcome row
+`page.view-opened` (detail: the view), and `return-points.shown` (ref: the
+thread; detail: its kind) when the pane shows a return point; the viewer files `page.mark-made`
 (ref: the ask; detail `read`) once a "Mark read" send is committed, and `page.ledger-seen` when the user marks a ledger seen (a POST to `/l/ID/seen` with the page's token, the viewer's actor in the row's `session`; `Ledger::LedgerSeen` reads the last one back, the export's `seen_at`), through
 `Ledger::ThreadsEvents`, the same
 origin and token checks as a send, and `threads-report` counts them.

@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "item_code"
 require_relative "text"
 
 module LedgerViewer
@@ -71,7 +72,7 @@ module LedgerViewer
 
             # The id tag, with the status's tag before it.
             def tags(spec)
-                id = spec.tag.empty? ? "" : @scope.chip(spec.tag)
+                id = spec.tag.empty? ? "" : own(spec.tag)
                 return card_tags(spec, id) if spec.card && status?(spec)
                 return stated(spec, id) unless spec.state.empty?
                 return id if spec.tag.empty? || spec.tag_tip.empty?
@@ -83,7 +84,15 @@ module LedgerViewer
 
             def tipped(spec)
                 attrs, box = @scope.tip(spec.tag_tip)
-                @scope.chip(spec.tag, attrs) + box
+                own(spec.tag, attrs) + box
+            end
+
+            # A row's own tag: its item's code, inert (the row is the item),
+            # else a chip of the words.
+            def own(tag, attrs = "")
+                return @scope.chip(tag, attrs) unless ItemCode.id?(tag)
+
+                @scope.code(tag, inert: true, attrs:)
             end
 
             def status?(spec) = !spec.state.empty? && !spec.tag_tip.empty?

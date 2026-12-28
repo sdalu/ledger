@@ -50,7 +50,7 @@ module Ledger
                    detail-inline viewer-down taken-meanwhile], [], "code"
             ),
             "page" => Mechanism.new(
-                %w[view-opened card-opened mark-made ledger-seen],
+                %w[view-opened mark-made ledger-seen],
                 %w[mark-made], nil
             ),
             "polls" => Mechanism.new(%w[typed], [], "poll"),

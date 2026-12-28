@@ -38,7 +38,7 @@ const CHAIN = ['G2', 'P13', 'P14', 'P15', 'P16', 'P17', 'P18'];
     const mb = document.querySelector('.thr-view:not([hidden]) .thr-mapbox');
     const m = mb.getBoundingClientRect();
     const box = id => {
-      const g = document.querySelector(`.thr-map .thr-scode[data-id="${id}"]`)?.closest('.thr-gnode');
+      const g = document.querySelector(`.thr-map a.code[data-code="${id}"]`)?.closest('.thr-gnode');
       const r = g?.querySelector('.box');
       if (!r) return null;
       const s = r.getBoundingClientRect();
@@ -51,7 +51,7 @@ const CHAIN = ['G2', 'P13', 'P14', 'P15', 'P16', 'P17', 'P18'];
   // the fold buttons and box codes whose centre is in the Map's box: how many, and which of them have something else at their centre
   const covered = () => p.evaluate(() => {
     const mb = document.querySelector('.thr-view:not([hidden]) .thr-mapbox'), m = mb.getBoundingClientRect();
-    const hit = [...mb.querySelectorAll('.thr-fold, .thr-scode')].map(e => {
+    const hit = [...mb.querySelectorAll('.thr-fold, a.code')].map(e => {
       const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
       return {id: e.dataset.id, x, y, top: document.elementFromPoint(x, y), e};
     }).filter(h => h.x >= m.left && h.x <= m.right && h.y >= m.top && h.y <= m.bottom);
@@ -97,7 +97,7 @@ const CHAIN = ['G2', 'P13', 'P14', 'P15', 'P16', 'P17', 'P18'];
     await settle();
     const back = await read();
     t(`a click on the chip brings the goal's box into view ${where}`, inside(back.boxes[0], back.area), JSON.stringify(back.boxes[0]));
-    t(`and focus is on the goal's code ${where}`, await p.evaluate(() => document.activeElement?.dataset?.id === 'G2'));
+    t(`and focus is on the goal's code ${where}`, await p.evaluate(() => document.activeElement?.dataset?.code === 'G2'));
     const after = await covered();
     t(`still nothing under the chip after the click ${where}`, after.seen > 0 && after.bad.length === 0, `${after.seen} seen, under something else: ${after.bad.join(' ')}`);
     // from the keyboard: the same, with Enter

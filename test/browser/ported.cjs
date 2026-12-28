@@ -68,7 +68,7 @@ const [url, which, address] = process.argv.slice(2);
     t('the risk is a meter and a number' + w, await pane('P1').locator('.raid .meter').count() === 1 && /work 7\/10/.test(await pane('P1').locator('.raid').textContent()));
     t('what waits on it is a tie' + w, /needed by/.test(await pane('P1').locator('.ties').textContent()));
     await select('P2');
-    t('what it waits for is a tie that selects that piece' + w, await pane('P2').locator('.ties a[data-pick="P1"]').count() === 1);
+    t('what it waits for is a tie that selects that piece' + w, await pane('P2').locator('.ties a.code[data-code="P1"]').count() === 1);
     t('no sideways scroll in the pane' + w, await noScroll() && await p.locator('#thr-pane').evaluate(e => e.scrollWidth <= e.clientWidth));
     if (process.env.PORTED_SHOT) await p.screenshot({path: `${process.env.PORTED_SHOT}/ported-${width}-${which}.png`});
 

@@ -5,8 +5,8 @@ require_relative "support/ledger_fixture"
 require_relative "support/card_page"
 
 # A piece's ties, one line under its head: P2 after P1, P3 obsoleted by
-# P4. Each part is labelled in words, holds id chips that link to their
-# cards and carry a tooltip, and is left out when empty.
+# P4. Each part is labelled in words, holds the codes of its items, which
+# link to them and wear their state, and is left out when empty.
 class TiesTest < ViewerTest
     include LedgerFixture
     include CardPage
@@ -37,10 +37,13 @@ class TiesTest < ViewerTest
         refute_includes needed, "waits for"
     end
 
-    def test_a_chip_carries_the_title_of_its_piece_on_hover
+    def test_a_code_names_its_piece_and_wears_its_state
         line = ties("piece-P2")
-        assert_match(%r{href="#outline/P1"[^>]*aria-describedby}, line)
-        assert_includes line, ">write the lexer · planned</span>"
+        assert_includes line, '<a class="code is-unopened" ' \
+                              'href="#outline/P1" data-code="P1" ' \
+                              'aria-label="P1, write the lexer" ' \
+                              'data-state="unopened" ' \
+                              'data-title="write the lexer">'
     end
 
     def test_a_piece_and_its_successor_name_each_other
@@ -52,9 +55,9 @@ class TiesTest < ViewerTest
         assert_match part("obsoleted by", "P4"), ties("piece-P3")
     end
 
-    def test_an_unsettled_wait_says_its_status_and_the_piece_is_not_ready
+    def test_an_unsettled_wait_is_in_no_settled_colour_and_not_ready
         refute_includes ties("piece-P2"), "ready"
-        assert_includes ties("piece-P2"), " · planned</span>"
+        refute_includes ties("piece-P2"), "is-done"
     end
 
     def test_a_ready_piece_leads_with_ready_and_its_settled_wait_is_muted
@@ -65,8 +68,7 @@ class TiesTest < ViewerTest
                "--after", "P5")
         line = ties("piece-P6")
         assert_includes line, '<span class="tie-ready">ready —</span>'
-        assert_match(%r{class="id-link is-done" href="#outline/P5"}, line)
-        assert_includes line, "· settled</span>"
+        assert_match(%r{class="code is-done" href="#outline/P5"}, line)
     end
 
     def test_a_piece_without_ties_has_no_line

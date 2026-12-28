@@ -1,6 +1,6 @@
 <article class="thr-pb" data-pane="<%= id %>" data-kind="<%= kind %>" data-state="<%= state %>">
 <header class="thr-ph">
-<p class="thr-pline"><span class="thr-pcode"><%= id %></span> <span class="thr-chip is-<%= state %>"><%= state %></span> <span class="thr-pkind"><%= kind_name %></span></p>
+<p class="thr-pline"><%== code(id, inert: true) %> <span class="thr-chip is-<%= state %>"><%= state %></span> <span class="thr-pkind"><%= kind_name %></span> <%== why %></p>
 <h2 id="thr-pane-h" tabindex="-1"><%= title %></h2>
 <% unless owes.empty? %><p class="thr-owes"><%== owes %></p><% end %>
 <% unless age.empty? %><p class="thr-age"><%= age %></p><% end %>

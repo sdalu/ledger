@@ -201,7 +201,7 @@ class LinksPageTest < Minitest::Test
 
         assert html.start_with?(CRUMBS)
         assert_includes html, %(<h1 id="links-title">Why ) +
-                              %(<a class="id-link" href="/card/P1">)
+                              %(<a class="code" href="/card/P1")
     end
 end
 

@@ -42,6 +42,7 @@ module LedgerViewer
             def goal(branch, goal)
                 subs = branch.under_goal(goal.id)
                 @view.part("goal", goal:, subs: nested(branch, subs),
+                                   state: branch.node.states[goal.id],
                                    link: @view.link(branch.node.lid, goal.id),
                                    counts: counts(goal.counts),
                                    chips: chips(goal, subs))

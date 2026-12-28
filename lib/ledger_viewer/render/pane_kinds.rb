@@ -62,7 +62,7 @@ module LedgerViewer
             def change
                 return [] unless @node.kind == :piece
 
-                scope = @scope.page({})
+                scope = @scope.page
                 html = CommitDiff.new(scope, @reading.place).html(@row) +
                        Gates.new(scope).html(@row)
                 html.empty? ? [] : [Section.new("change", "The change", html)]

@@ -10,9 +10,9 @@ module LedgerViewer
         class ThreadsShell < Data.define(:stamp, :token, :rail, :waker_on)
             STYLES = %w[threads.css threads_pane.css threads_moved.css
                         shell.css].freeze
-            SCRIPTS = %w[threads_layout.js threads.js threads_band.js
-                         threads_pane.js threads_staged.js threads_waits.js
-                         threads_groups.js shell.js].freeze
+            SCRIPTS = %w[item_code.js threads_layout.js threads.js
+                         threads_band.js threads_pane.js threads_staged.js
+                         threads_waits.js threads_groups.js shell.js].freeze
         end
     end
 end

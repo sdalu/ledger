@@ -23,8 +23,9 @@ module LedgerViewer
             # pieces), then the record, the decisions, facts, constraints,
             # criteria and closed questions. `noticed` is [[Z<n>, line]],
             # the codes of the noticed lines the record lists.
-            def record(entry, data, token, noticed = [])
-                kit = kit(entry, Reading.new(data), token)
+            # `states` is {id => state} of the tree's items, for the codes.
+            def record(entry, data, token, noticed = [], states = {})
+                kit = kit(entry, Reading.new(data), token, states)
                 controls(kit, entry, token) + Record.new(kit, noticed).html
             end
 

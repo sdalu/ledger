@@ -20,7 +20,7 @@
 
   const block = g => {
     const s = g.summary, id = idOf(g), words = g.words.join(', ');
-    const links = g.refs.map(r => `<a href="#${window.Threads.view()}/${r}" data-pick="${r}">${P.esc(r)}</a>`).join(' ');
+    const links = g.refs.map(r => { const n = window.Threads.byId(r); return n ? window.Threads.code(n) : ItemCode.html(r, {inert: true}); }).join(' ');
     const acts = asking === id
       ? `<span>Send ${s.words} words to ${s.count} pieces? One entry per piece, or none.</span> <button type="button" class="thr-btn is-small is-primary" data-group-go="${P.esc(id)}">Confirm</button> <button type="button" class="thr-btn is-small" data-group-cancel>Cancel</button>`
       : `<button type="button" class="thr-btn is-small is-primary" data-group-send="${P.esc(id)}"${sending ? ' disabled' : ''}>Send all ${s.words} words</button>`;

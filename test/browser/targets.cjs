@@ -2,7 +2,7 @@
 // (WCAG 2.2, 2.5.8): run by test/browser_run.rb as `node targets.cjs BASE
 // LEDGER BROWSER` on the fixture's ledger and the index, at 1280 and 390 px
 // wide. For the sort and filter choices of .waiting-view the element that
-// takes the click is the label around the radio; for an a.id-link and for
+// takes the click is the label around the radio; for an a.code and for
 // the "in a new tab" link under a picture it is the link, whose hit area may
 // reach past its drawn box, so each is probed with elementFromPoint at the
 // four corners of a 24 px square centred on it. $TARGETS_SHOT names a
@@ -64,7 +64,8 @@ const MIN = 24;
     await p.goto(base + page);
     await p.waitForTimeout(500);
     await p.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true; }));
-    for (const [name, sel] of [['id link', 'a.id-link'], ['link under a picture', ':is(.mockup, .mock-tile) figcaption a']]) {
+    // an item code is a 24 px target on a phone only (public/viewer.css); its own check is test/browser/item_codes.cjs
+    for (const [name, sel] of [...(width < 600 ? [['item code', 'a.code']] : []), ['link under a picture', ':is(.mockup, .mock-tile) figcaption a']]) {
       const n = await p.locator(sel + ':visible').count();
       if (n === 0) { console.log('skip ' + which + ': no ' + name + ' in the pane of the first item at ' + width); continue; }
       for (let i = 0; i < Math.min(n, 6); i++) {

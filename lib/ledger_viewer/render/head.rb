@@ -118,7 +118,7 @@ module LedgerViewer
             def word(piece)
                 words = @scope.words_span(piece, visible: true)
                 text = "Your word: #{long(piece["title"])}"
-                inner = "#{@scope.chip(piece["id"])}" \
+                inner = "#{@scope.code(piece["id"], inert: true)}" \
                         "<span class=\"next-text\">#{text}</span>#{words}"
                 fixed("a", "#p-#{piece["id"]}", inner)
             end

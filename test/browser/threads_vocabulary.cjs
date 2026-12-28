@@ -35,8 +35,8 @@ const KINDS = ['G', 'O', 'P', 'U', 'Z'];
     const box = document.querySelector(`.thr-view[data-view="${v}"]`);
     const words = [...box.querySelectorAll('.thr-chip')].map(e => e.textContent.trim());
     const hd = [...box.querySelectorAll('.thr-gnode:not(.is-group) .hd')].map(e => e.textContent.trim().split(/\s+/)[0]);
-    const kinds = [...box.querySelectorAll('.thr-code .l')].map(e => e.textContent.trim());
-    const skinds = [...box.querySelectorAll('.thr-scode text')].map(e => e.textContent.trim()[0]);
+    const kinds = [...box.querySelectorAll('.code .l')].map(e => e.textContent.trim());
+    const skinds = [...box.querySelectorAll('a.code .lt')].map(e => e.textContent.trim()[0]);
     return {words: [...words, ...hd], kinds: [...kinds, ...skinds]};
   }, view);
 
@@ -94,7 +94,7 @@ const KINDS = ['G', 'O', 'P', 'U', 'Z'];
     await show('answers');
     seen = await drawn('answers');
     // the groups' headings name the thread an ask sits under; the cards are the asks
-    const cards = uniq(await p.locator('.thr-view[data-view="answers"] .thr-acard .thr-code .l').allTextContents());
+    const cards = uniq(await p.locator('.thr-view[data-view="answers"] .thr-acard .code .l').allTextContents());
     t(`the answers hold asks alone, in the words of a thread ${where}`, odd(seen.words).length === 0 && cards.join() === 'U' && uniq(seen.words).join() === ['done', 'dropped', 'live', 'waiting'].join(), `${uniq(seen.words)} / ${cards}`);
     const turn = await p.locator('.thr-acard:has([data-id="U4"])').textContent();
     t(`an ask not answered is live, the session's turn ${where}`, /live/.test(turn) && /session's turn/.test(turn));
@@ -107,7 +107,7 @@ const KINDS = ['G', 'O', 'P', 'U', 'Z'];
     await p.evaluate(() => document.querySelectorAll('.thr-view[data-view="record"] details').forEach(d => { d.open = true; }));
     const rec = await p.evaluate(() => {
       const box = document.querySelector('.thr-view[data-view="record"]');
-      const rows = [...box.querySelectorAll('details.done-fold li')].map(li => ({words: [...li.querySelectorAll('.tag.status')].map(e => e.textContent.trim()), code: li.querySelector('.tag.is-split')?.textContent.trim() || '', text: li.textContent.replace(/\s+/g, ' ')}));
+      const rows = [...box.querySelectorAll('details.done-fold li')].map(li => ({words: [...li.querySelectorAll('.tag.status')].map(e => e.textContent.trim()), code: li.querySelector('.code')?.textContent.trim() || '', text: li.textContent.replace(/\s+/g, ' ')}));
       return rows.filter(r => r.words.length);
     });
     const recWords = rec.flatMap(r => r.words);
@@ -134,7 +134,7 @@ const KINDS = ['G', 'O', 'P', 'U', 'Z'];
 
   // a noticed line's pane: the four things the user can do with it
   // a noticed line's code is its row number in the journal, whatever else the journal holds
-  const noticed = await p.evaluate(() => [...document.querySelectorAll('.thr-view[data-view="outline"] .thr-code')].map(c => c.dataset.id).find(id => id[0] === 'Z'));
+  const noticed = await p.evaluate(() => [...document.querySelectorAll('.thr-view[data-view="outline"] a.code')].map(c => c.dataset.code).find(id => id[0] === 'Z'));
   await p.goto(page + '#outline/' + noticed);
   await settle();
   await p.waitForSelector('#thr-pane [data-section="noticed"]', {timeout: 20000});

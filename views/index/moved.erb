@@ -2,6 +2,6 @@
 <li class="mv" data-seen-row="<%= node.lid %>">
 <p class="mv-head"><a class="nm-link" href="/l/<%= node.lid %>"><%= node.name %></a> <span class="muted"><%= count %> since <%= since %></span> <button class="btn is-small" type="button" data-seen="<%= node.lid %>">Mark seen</button></p>
 <ul class="mv-list">
-<% entries.each do |entry| %><li><span class="st <%= entry[:css] %>"><%= entry[:label] %></span> <a class="pk" <%== entry[:link] %>><%== item_code(entry[:code]) %> <%= entry[:title] %></a> <span class="muted"><%= entry[:change] %> · <%= entry[:at] %></span></li>
+<% entries.each do |entry| %><li><span class="st <%= entry[:css] %>"><%= entry[:label] %></span> <a class="pk" <%== entry[:link] %>><%== code(entry[:code], state: node.states[entry[:code]], inert: true) %> <%= entry[:title] %></a> <span class="muted"><%= entry[:change] %> · <%= entry[:at] %></span></li>
 <% end %></ul>
 </li>

@@ -66,7 +66,7 @@ const [url, which] = process.argv.slice(2);
     // what a piece builds: a line of its evidence, a fold of the Record tab
     await select('P3');
     const evidence = p.locator('[data-pane-body] section[data-section="evidence"]');
-    t('a piece says what it builds in its evidence' + w, /Builds\s+O1 open/.test((await evidence.textContent()).replace(/\s+/g, ' ')) && await evidence.locator('a[data-pick="O1"]').count() === 1);
+    t('a piece says what it builds in its evidence' + w, /Builds\s+O1 open/.test((await evidence.textContent()).replace(/\s+/g, ' ')) && await evidence.locator('a.code[data-code="O1"]').count() === 1);
     await p.goto(url + '#record');
     await p.locator('.thr-view[data-view="record"] details[id$="builds"]').waitFor();
     const builds = p.locator('.thr-view[data-view="record"] details[id$="builds"]');

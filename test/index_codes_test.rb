@@ -3,10 +3,11 @@
 require "test_helper"
 require_relative "support/index_fixture"
 
-# Every item code the index draws is the ledger page's chip (the letter on
-# its pale half, the number on the chip's own), in its non-interactive
-# form inside a link: the queue, Resume, the tree's pins and goals, the
-# band's "you were here" and what moved since.
+# Every item code the index draws is ItemCode's (the letter on its pale
+# half, the number on the chip's own, coloured by the item's state), in
+# its inert form inside a link, which is the one target: the queue,
+# Resume, the tree's pins and goals, the band's "you were here" and what
+# moved since.
 class IndexCodesTest < ViewerTest
     include IndexFixture
 
@@ -17,43 +18,43 @@ class IndexCodesTest < ViewerTest
     end
 
     def chip(letter, number)
-        %(<span class="thr-id"><span class="l">#{letter}</span>) +
-            %(<span class="n">#{number}</span></span>)
+        Regexp.new(%(<span class="code[^"]*"><span class="l">#{letter}) +
+                   %(</span><span class="n">#{number}</span></span>))
     end
 
-    def test_the_helper_draws_the_two_halves
-        assert_equal chip("P", 12), LedgerViewer::Render::Helpers.item_code("P12")
-    end
-
-    def test_a_queue_entry_carries_the_chip
+    def test_a_queue_entry_carries_the_code
         group = @html[%r{<li class="q-group".*?</li>\n</ul>}m]
 
-        assert_match(/<a class="q-link pk"[^>]*>#{Regexp.escape(chip("O", 1))}/,
-                     group)
+        assert_match(/<a class="q-link pk"[^>]*>#{chip("O", 1)}/, group)
     end
 
-    def test_resume_carries_the_chip
+    def test_a_waiting_item_wears_the_waiting_colour
+        group = @html[%r{<li class="q-group".*?</li>\n</ul>}m]
+
+        assert_includes group, %(<span class="code is-waiting">)
+    end
+
+    def test_resume_carries_the_code
         resume = @html[%r{<ul class="resume".*?</ul>}m]
 
         link = '<a class="res-item pk"[^>]*>'
-        assert_match(/#{link}#{Regexp.escape(chip("P", 1))}/, resume)
+        assert_match(/#{link}#{chip("P", 1)}/, resume)
     end
 
-    def test_the_band_names_where_you_were_with_the_chip
+    def test_the_band_names_where_you_were_with_the_code
         band = @html[%r{<header class="band.*?</header>}m]
 
-        assert_match(/You were here: <a class="pk"[^>]*>.*?thr-id/m, band)
+        assert_match(/You were here: <a class="pk"[^>]*>.*?<span class="code/m,
+                     band)
     end
 
-    def test_the_goal_rows_carry_the_chip
-        assert_includes row(@html, @thesis), chip("G", 1)
+    def test_the_goal_rows_carry_the_code
+        assert_match chip("G", 1), row(@html, @thesis)
     end
 
-    def test_no_row_draws_a_bare_code
-        refute_includes @html, 'class="code"'
-    end
+    def test_no_code_of_a_row_is_a_link_of_its_own
+        rows = @html.split('<aside id="thr-pane"').first
 
-    def test_a_chip_in_a_link_is_never_a_button
-        refute_includes @html, 'class="thr-code"'
+        refute_match(/<a class="code/, rows)
     end
 end

@@ -20,11 +20,11 @@ class ThreadsNoteTest < ViewerTest
         assert_equal before, events
     end
 
-    def test_a_card_opened_names_the_thread
+    def test_a_card_opened_is_no_event_of_the_page
         note([%w[event card-opened], %w[ref P4], %w[detail piece]])
 
-        assert_equal 204, last_response.status
-        assert_equal [["page.card-opened", "P4", "piece"]], outcomes
+        assert_equal 422, last_response.status
+        assert_empty outcomes
     end
 
     def test_a_return_point_shown_is_the_return_points_mechanisms_event
@@ -40,16 +40,10 @@ class ThreadsNoteTest < ViewerTest
         assert_equal [["return-points.shown", nil, "ref G2; goal"]], outcomes
     end
 
-    def test_a_card_of_a_goal_is_kept_in_the_detail
-        note([%w[event card-opened], %w[ref G1], %w[detail goal]])
+    def test_a_return_point_shown_on_an_ask_is_kept_in_the_detail
+        note([%w[event return-point-shown], %w[ref U3], %w[detail ask]])
 
-        assert_equal [["page.card-opened", nil, "ref G1; goal"]], outcomes
-    end
-
-    def test_a_card_of_an_ask_is_kept_in_the_detail
-        note([%w[event card-opened], %w[ref U3], %w[detail ask]])
-
-        assert_equal [["page.card-opened", nil, "ref U3; ask"]], outcomes
+        assert_equal [["return-points.shown", nil, "ref U3; ask"]], outcomes
     end
 
     def test_the_answers_view_opened_is_noted
@@ -61,7 +55,7 @@ class ThreadsNoteTest < ViewerTest
     def test_nothing_the_page_says_writes_a_ledger_item
         before = @journal.db[:event_rows].count
         note([OPENED, %w[detail outline]])
-        note([%w[event card-opened], %w[ref P1], %w[detail piece]])
+        note([%w[event return-point-shown], %w[ref P1], %w[detail piece]])
 
         assert_equal before, @journal.db[:event_rows].count
     end
@@ -80,8 +74,8 @@ class ThreadsNoteTest < ViewerTest
         assert_empty outcomes
     end
 
-    def test_a_card_of_no_thread_is_refused
-        note([%w[event card-opened], %w[ref X1]])
+    def test_a_return_point_of_no_thread_is_refused
+        note([%w[event return-point-shown], %w[ref X1]])
 
         assert_equal 422, last_response.status
         assert_empty outcomes

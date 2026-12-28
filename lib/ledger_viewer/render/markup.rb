@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "item_code"
 require_relative "text"
 
 module LedgerViewer
@@ -30,10 +31,14 @@ module LedgerViewer
                 [URL, ->(m, _) { anchor(m[0]) }]
             ].freeze
 
-            # tips: [the page's Tips, {id => title}] or nil.
+            # tips: [the page's Tips, {id => title}, codes] or nil; codes:
+            # what answers an id with its code, nil for an item the page
+            # does not hold, or nil itself when the text's ids stay as
+            # written.
             def self.inline(text, tips = nil)
                 kept = []
                 out = shield(Text.escape(text), kept, tips)
+                out = coded(out, kept, tips&.[](2)) if tips&.[](2)
                 out = out.gsub(STRONG, '<strong>\1</strong>')
                 out = out.gsub(EM) { emphasis(Regexp.last_match) }
                 out.gsub(HOLE) { kept[Regexp.last_match(1).to_i] }
@@ -44,6 +49,15 @@ module LedgerViewer
                     out.gsub(rx) do
                         keep(kept, build.call(Regexp.last_match, tips))
                     end
+                end
+            end
+
+            # The ids of known items as their codes, set aside like the
+            # links: a code carries markup that emphasis must not read.
+            def self.coded(text, kept, codes)
+                text.gsub(ItemCode::IN_TEXT) do
+                    html = codes.call(Regexp.last_match(1))
+                    html ? keep(kept, html) : Regexp.last_match(0)
                 end
             end
 
@@ -59,8 +73,12 @@ module LedgerViewer
             end
 
             # A link; when its text is only an item id and the page holds
-            # that item, the item's title follows as a tip.
+            # that item, the item's code, else the item's title follows as a
+            # tip.
             def self.link(label, href, tips = nil)
+                code = code_link(label, href, tips)
+                return code if code
+
                 rel = href.start_with?("#") ? "" : ' rel="noopener noreferrer"'
                 open = %(<a href="#{href}"#{rel})
                 title = titled(label, href, tips)
@@ -70,12 +88,19 @@ module LedgerViewer
                 "#{open}#{attrs}>#{label}</a>#{box}"
             end
 
+            # The code of the item a link names by its id, when the page
+            # has panes to open it in.
+            def self.code_link(label, href, tips)
+                found = ID_HREF.match(href)
+                tips&.[](2)&.call(label) if found && found[1] == label
+            end
+
             def self.titled(label, href, tips)
                 found = ID_HREF.match(href)
                 return unless tips && found && BARE_ID.match?(label)
                 return unless found[1] == label
 
-                title = tips.last[label]
+                title = tips[1][label]
                 title unless title.nil? || title.empty?
             end
         end

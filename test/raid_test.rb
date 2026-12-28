@@ -154,7 +154,8 @@ class RaidForwardTest < ViewerTest
 
     def test_a_piece_says_the_question_it_prepares
         ask_by("--by", "P2")
-        assert_includes raid(card("piece-P2")), 'prepares <a href="#outline/O2"'
+        assert_match %r{prepares <a class="code[^"]*" href="#outline/O2"},
+                     raid(card("piece-P2"))
         refute_includes raid(card("piece-P1")), "prepares"
     end
 
@@ -185,8 +186,8 @@ class RaidForwardTest < ViewerTest
         ledger("ask", "which tool?", "--title", "Lexer tool",
                "--problem", "two tools", "--risk", "2/10 — rework",
                "--by", "P4", "--no-picture", "a choice of words")
-        assert_includes raid(card("q-O2")),
-                        "answered by <a href=\"#outline/P4\""
+        assert_match %r{answered by <a class="code[^"]*" href="#outline/P4"},
+                     raid(card("q-O2"))
         line = raid(card("q-O2"))
         assert_includes line, ", stalled #{age("2 h")}"
         assert_equal 1, line.scan("answered by").size
@@ -217,7 +218,7 @@ class RaidFoldTest < ViewerTest
     def test_the_fold_lists_the_decisions_by_me_with_what_they_rest_on
         fold = raid_fold
         assert_includes fold, "<h3>Decisions by me (1)</h3>"
-        assert_match(/by me.*?build with gcc only.*?rests on: F1/m, fold)
+        assert_match(/by me.*?build with gcc only.*?rests on: .*?"F1"/m, fold)
         assert_operator fold.index("Decisions by me"), :<,
                         fold.index("Open questions")
     end
@@ -228,8 +229,7 @@ class RaidFoldTest < ViewerTest
         assert_includes fold, "<h3>Issues (2)</h3>"
         assert_includes fold, "stalled #{age("2 h")}: draw the tables"
         assert_includes fold, "the docs are stale"
-        assert_match(%r{P2</a><span[^>]*>[^<]*</span> waits for <a href=},
-                     fold)
+        assert_match(%r{data-code="P2".*?</a> waits for <a class="code}m, fold)
     end
 
     def test_an_open_question_is_listed_as_one_not_as_an_issue
@@ -246,8 +246,9 @@ class RaidFoldTest < ViewerTest
                "--problem", "two tools", "--risk", "2/10 — rework",
                "--by", "P2", "--no-picture", "a choice of words")
         fold = raid_fold
-        assert_match(%r{P1</a>.*? until the release}, fold)
-        assert_match(%r{O2</a>.*? answered by <a href="#piece-P2"}, fold)
+        assert_match(/data-code="P1".*? until the release/, fold)
+        by = %(answered by <a class="code[^"]*" href="#outline/P2")
+        assert_match(/data-code="O2".*? #{by}/, fold)
         assert_includes raid(card("q-O2")), "answered by"
     end
 end

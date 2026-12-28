@@ -35,6 +35,9 @@ module LedgerViewer
 
             private
 
+            # A closed ledger's page has no pane: its codes are no links.
+            def inert? = true
+
             # [the top half of the body, the rest of it].
             def body(entry, reading, token)
                 kit = kit(entry, reading, token)

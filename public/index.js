@@ -4,7 +4,7 @@
 // what the page remembers (the folds and the queue's "more" opened), the
 // ledger page's pane mounted in the queue's place (public/threads_pane.js
 // draws it; this file gives it the window.Threads that script reads, one
-// item of one ledger at a time), the queue's previous and next, the open
+// item of one ledger at a time, answering the codes of items), the queue's previous and next, the open
 // item in the URL, and the seen mark of a ledger. Nothing is written but the
 // seen marks and what the pane's forms send to a ledger's inbox.
 (() => {
@@ -44,6 +44,9 @@
     nodes: () => [], path: () => [], view: () => 'outline', sel: () => S.id,
     byId: id => id === S.id ? {id, title: S.title, ret: null} : null,
     go: (view, id) => openItem(S.lid, id, null),
+    // a code of an item in the pane (public/item_code.js) opens that item in the pane, of its ledger; a record's code is on its ledger's page
+    open: (id, lid) => { openItem(lid || S.lid, id, null); return true; },
+    reveal: id => { location.assign(`/l/${S.lid}#record/${id}`); }
   };
   const queue = () => $$('.q-item');
   const linkOf = li => $('a.q-link', li);

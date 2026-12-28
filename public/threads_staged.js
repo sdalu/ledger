@@ -95,10 +95,15 @@
   };
 
   /* the band: "N staged" beside Waiting, and the list in its panel */
+  // the tray's item as a code: a link to it while it is on the page
+  const refCode = i => {
+    const n = T().byId(i.fields.ref);
+    return n ? T().code(n) : ItemCode.html(i.fields.ref, {inert: true});
+  };
   const rowOf = i => {
     const text = gone(i) ? 'no longer on the page' : lineOf(i);
     const why = i.refused ? `<p class="thr-fmsg">${P.esc(i.refused)}</p>` : '';
-    return `<li${gone(i) ? ' class="is-gone"' : ''}><span class="thr-what"><span class="thr-bcode">${P.esc(i.fields.ref)}</span> <span class="thr-mtag">${P.esc(i.kind)}</span> ${P.esc(P.short(text, 90))}${why}</span><button type="button" class="thr-btn is-small" data-unstage="${i.id}" aria-label="Remove the ${P.esc(i.kind)} on ${P.esc(i.fields.ref)} from the tray">Remove</button></li>`;
+    return `<li${gone(i) ? ' class="is-gone"' : ''}><span class="thr-what">${refCode(i)} <span class="thr-mtag">${P.esc(i.kind)}</span> ${P.esc(P.short(text, 90))}${why}</span><button type="button" class="thr-btn is-small" data-unstage="${i.id}" aria-label="Remove the ${P.esc(i.kind)} on ${P.esc(i.fields.ref)} from the tray">Remove</button></li>`;
   };
   const acts = () => {
     if (asking === 'send') return `<span>Send ${tray.length} staged item${tray.length > 1 ? 's' : ''}? Each is filed as its own entry in the ledger's inbox, or none is.</span> <button type="button" class="thr-btn is-small is-primary" data-staged-go>Confirm</button> <button type="button" class="thr-btn is-small" data-staged-cancel>Cancel</button>`;

@@ -8,7 +8,6 @@ module LedgerViewer
         # project_name(), answer_summary() and the
         # time's spelling. Plain functions, no page in them.
         module Helpers
-            ID_CHIP = /\A([A-Z])([0-9]+)\z/
             LEDGER_NAME = /\ALEDGER-(.+)\.md\z/
             LINE_BREAKS = /\r\n|[\n\r\v\f\x1c-\x1e\u0085  ]/
 
@@ -45,31 +44,9 @@ module LedgerViewer
 
             module_function
 
-            # A tag chip; an item id is drawn in two halves, the letter on
-            # a pale ground and the number on the chip's own.
-            def chip(text, attrs = "")
-                found = ID_CHIP.match(text)
-                return plain_chip(text, attrs) unless found
-
-                halves = "<span class=\"l\">#{found[1]}</span>" \
-                         "<span class=\"n\">#{found[2]}</span>"
-                %(<span class="tag is-split"#{attrs}>#{halves}</span>)
-            end
-
-            # An item's code as the ledger page draws it (public/threads.css
-            # .thr-id), in its non-interactive form: the letter on its pale
-            # half, the number on the chip's own. Text that is no item code
-            # comes back escaped, in a chip of one half.
-            def item_code(id)
-                found = ID_CHIP.match(id.to_s)
-                halves = found ? halves_of(found) : Text.escape(id)
-                %(<span class="thr-id">#{halves}</span>)
-            end
-
-            def halves_of(found)
-                %(<span class="l">#{found[1]}</span>) +
-                    %(<span class="n">#{found[2]}</span>)
-            end
+            # A tag chip: a word on a pale ground (an item's code is
+            # ItemCode's, never a chip).
+            def chip(text, attrs = "") = plain_chip(text, attrs)
 
             def plain_chip(text, attrs)
                 %(<span class="tag"#{attrs}>#{Text.escape(text)}</span>)

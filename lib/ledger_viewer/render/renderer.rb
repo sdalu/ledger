@@ -12,9 +12,11 @@ require_relative "page"
 require_relative "rail_nodes"
 require_relative "reading"
 require_relative "stamp"
+require_relative "state_words"
 require_relative "threads_page"
 require_relative "threads_pane"
 require_relative "threads_shell"
+require_relative "threads_tree"
 require_relative "views"
 require_relative "why"
 
@@ -57,9 +59,11 @@ module LedgerViewer
             # The Record tab of the ledger `entry`, a fragment: its own
             # controls and its record.
             def record(entry, token)
-                noticed = @ledgers.threads_facts(entry).noticed
-                Age.mark(@ledger.record(entry, @ledgers.read(entry), token,
-                                        noticed))
+                facts = @ledgers.threads_facts(entry)
+                data = @ledgers.read(entry)
+                tree = ThreadsTree.new(Reading.new(data), facts)
+                Age.mark(@ledger.record(entry, data, token, facts.noticed,
+                                        StateWords.of(tree)))
             end
 
             # The pane of item `id` of the ledger `entry`, a fragment, or
@@ -110,7 +114,9 @@ module LedgerViewer
                        else { links: true, stamp: Stamp.of(@ledgers.all) }
                        end
                 @page.html(title: "Why #{id} — #{name}", body:,
-                           styles: [links_css], **look)
+                           styles: [public_file("links.css")],
+                           scripts: [public_file("item_code.js")],
+                           **look)
             end
 
             # The page that says a send was refused, or was not taken
@@ -156,10 +162,10 @@ module LedgerViewer
                 @threads_page ||= ThreadsPage.new(@views, @scope, @page, @dir)
             end
 
-            # public/links.css, beside the viewer's stylesheet.
-            def links_css
-                @links_css ||= File.read(File.join(@dir, "links.css"),
-                                         encoding: "UTF-8")
+            # public/NAME, read once, beside the viewer's stylesheet.
+            def public_file(name)
+                (@public ||= {})[name] ||=
+                    File.read(File.join(@dir, name), encoding: "UTF-8")
             end
         end
     end

@@ -21,7 +21,7 @@ module LedgerViewer
         class Index
             STYLES = %w[threads.css threads_pane.css threads_moved.css index.css
                         shell.css].freeze
-            SCRIPTS = %w[index.js threads_pane.js shell.js].freeze
+            SCRIPTS = %w[item_code.js index.js threads_pane.js shell.js].freeze
             NOT_MARKED = %(<span class="muted">Mark a ledger seen to count ) \
                          "what moved.</span>"
             NOBODY = %(<span class="muted">No session has written yet.) \
@@ -115,10 +115,11 @@ module LedgerViewer
                 return NOBODY unless found
 
                 node = found.node
-                link = view.link(node.lid, found.pin[:id])
+                id = found.pin[:id]
+                link = view.link(node.lid, id)
                 %(◎ You were here: <a class="pk" #{link}>) +
                     "#{Text.escape(node.name)} › " \
-                    "#{Helpers.item_code(found.pin[:id])} " \
+                    "#{@scope.code(id, state: node.states[id], inert: true)} " \
                     "#{Text.escape(found.pin[:title])}</a>"
             end
 

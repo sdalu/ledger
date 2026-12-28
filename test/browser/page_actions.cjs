@@ -124,7 +124,7 @@ const [url, which, address] = process.argv.slice(2);
       await f.locator('button[type="submit"]:not([data-start]):not([data-comment-only])').click();
       await settle();
       await p.unroute('**/say');
-      const msg = await f.locator('.thr-fmsg').innerText();
+      const msg = await f.locator('.thr-fmsg').textContent();
       t(`a refused re-parent says why in place ${where}`, /Not sent \(409\).*nothing was sent/.test(msg), msg);
       t(`and the form is live again, its choice kept, nothing filed ${where}`, !(await f.locator('button[type="submit"]:not([data-start]):not([data-comment-only])').isDisabled()) && (await p.inputValue(`#f-${I.moved}-re-parent-parent`)) === I.good && fresh() === before);
       await f.locator('button[type="submit"]:not([data-start]):not([data-comment-only])').click();

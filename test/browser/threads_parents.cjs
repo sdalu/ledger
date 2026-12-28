@@ -36,11 +36,11 @@ const shots = process.env.SHOTS || path.join(__dirname, '../../tmp');
   const open = async (view, id) => { await p.goto(`${page}#${view}/${id}`); await p.reload(); await settle(); };
   const noScroll = () => p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
   // the left edge of a map box by the code in it
-  const mapX = id => p.evaluate(i => { const r = document.querySelector(`.thr-map .thr-scode[data-id="${i}"] rect`); return r ? Number(r.getAttribute('x')) : null; }, id);
+  const mapX = id => p.evaluate(i => { const r = document.querySelector(`.thr-map a.code[data-code="${i}"] rect`); return r ? Number(r.getAttribute('x')) : null; }, id);
   const groups = () => p.evaluate(() => [...document.querySelectorAll('.thr-map .is-group')].map(g => g.querySelector('.hd').textContent + '@' + g.querySelector('[data-fold]')?.dataset.fold));
   const pathEdges = () => p.evaluate(() => document.querySelectorAll('.thr-map .thr-edge.is-path').length);
   // how many lists an outline row sits inside
-  const depth = id => p.evaluate(i => { let n = 0; for (let e = document.querySelector(`.thr-tree .thr-code[data-id="${i}"]`); e; e = e.parentElement) if (e.tagName === 'UL') n++; return n; }, id);
+  const depth = id => p.evaluate(i => { let n = 0; for (let e = document.querySelector(`.thr-tree a.code[data-code="${i}"]`); e; e = e.parentElement) if (e.tagName === 'UL') n++; return n; }, id);
 
   for (const [w, h] of [[1280, 900], [390, 844]]) {
     const where = 'at ' + w + ' px';
@@ -68,29 +68,25 @@ const shots = process.env.SHOTS || path.join(__dirname, '../../tmp');
 
     // Focus: the path and the thread's next step and return point
     await open('focus', 'P14');
-    const focus = await p.evaluate(() => ({crumbs: [...document.querySelectorAll('.thr-crumbs .thr-code')].map(e => e.dataset.id), big: document.querySelector('.thr-big')?.innerText || '', inside: [...document.querySelectorAll('.thr-focus .thr-mini .thr-code')].map(e => e.dataset.id)}));
+    const focus = await p.evaluate(() => ({crumbs: [...document.querySelectorAll('.thr-crumbs a.code')].map(e => e.dataset.code), big: document.querySelector('.thr-big')?.innerText || '', inside: [...document.querySelectorAll('.thr-focus .thr-mini a.code')].map(e => e.dataset.code)}));
     t(`Focus shows the path through the parents ${where}`, focus.crumbs.join() === 'G2,P13,P14', focus.crumbs.join());
     t(`Focus shows the next step and the return point ${where}`, /next: run the browsers/.test(focus.big) && /come back to: P13, once the rules are in/.test(focus.big), focus.big);
     t(`Focus lists what is inside the thread ${where}`, focus.inside.includes('P15'), focus.inside.join());
     t(`no sideways scroll in Focus ${where}`, await noScroll());
 
-    // the card: next step and return point, and the note that one was shown
-    await open('outline', 'P13');
+    // the pane, opened by a code: next step and return point, and the note that one was shown
+    await open('outline', 'P15');
     const before = posted.length;
-    await p.locator('.thr-view:not([hidden]) .thr-code[data-id="P13"]').first().click();
+    await p.locator('.thr-view:not([hidden]) a.code[data-code="P13"]').first().click();
     await settle();
-    const card = await p.locator('#thr-card').innerText();
-    t(`the card shows the next step and the return point ${where}`, /write the rules/.test(card) && /RETURN POINT/i.test(card) && /back at the tidy goal/.test(card), card);
+    const card = await p.locator('#thr-pane').innerText();
+    t(`the pane shows the next step and the return point ${where}`, /write the rules/.test(card) && /Return point/i.test(card) && /back at the tidy goal/.test(card), card);
     const notes = posted.slice(before).map(q => q.get('event') + ':' + q.get('ref'));
-    t(`the page notes the return point shown ${where}`, notes.includes('return-point-shown:P13') && notes.includes('card-opened:P13'), notes.join());
-    await p.keyboard.press('Escape');
-    await settle();
+    t(`the page notes the return point shown, and no card ${where}`, notes.includes('return-point-shown:P13') && !notes.some(n => n.startsWith('card-opened')), notes.join());
     const mark = posted.length;
-    await p.locator('.thr-view:not([hidden]) .thr-code[data-id="P15"]').first().click();
+    await p.locator('.thr-view:not([hidden]) a.code[data-code="P15"]').first().click();
     await settle();
-    t(`a card with no return point notes none, and says so ${where}`, !posted.slice(mark).some(q => q.get('event') === 'return-point-shown') && /none recorded/.test(await p.locator('#thr-card').innerText()));
-    await p.keyboard.press('Escape');
-    await settle();
+    t(`a pane with no return point notes none, and says so ${where}`, !posted.slice(mark).some(q => q.get('event') === 'return-point-shown') && /Return point\s*none filed/i.test(await p.locator('#thr-pane').innerText()));
   }
 
   // a parent given elsewhere is drawn after a reload; opening a child is an event

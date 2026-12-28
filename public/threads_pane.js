@@ -12,7 +12,9 @@
 // data-say, one entry in the ledger's inbox, which a session files; the
 // page shows it as sent until then, with a Withdraw that takes it back
 // while no session has (the entry's words return to their form). A refusal
-// is said in place and the form stays as it was typed.
+// is said in place and the form stays as it was typed. It answers the codes of
+// items (public/item_code.js): one selects its item and puts the focus on the
+// pane's heading; a record's reveals the record, in the pane or the Record tab.
 (() => {
   const root = document.getElementById('threads');
   if (!root) return;
@@ -138,6 +140,42 @@
     showTree(); showConfirm(); putBack();
     sheetSize();
     showFold();
+    if (first && t.byId(id)?.ret) t.note?.({event: 'return-point-shown', ref: id, detail: t.byId(id).kind});
+    settle();
+    applyReveal();
+  };
+
+  /* an item's code opened the pane: its heading takes the focus once the item's fragment is in place, the sheet of a phone raised from its minimum */
+  const settle = () => {
+    const id = S.want;
+    const head = id && body.querySelector(`[data-pane="${CSS.escape(id)}"] #thr-pane-h`);
+    if (!head) return;
+    S.want = null;
+    if (S.sheet === 'min') setSheet('half');
+    head.focus({preventScroll: true});
+  };
+  const focusHeading = id => { S.want = id; settle(); };
+
+  /* a record's code: the record opens (its folds too), scrolled to and focused, in the pane when it is there, else in the Record tab */
+  const recordOf = id => {
+    const sel = `[data-record="${CSS.escape(id)}"], #crit-${CSS.escape(id)}`;
+    return body.querySelector(sel) || (recordBox.dataset.ready ? recordBox.querySelector(sel) : null);
+  };
+  const applyReveal = () => {
+    const id = ItemCode.pending;
+    if (!id) return;
+    const el = recordOf(id);
+    if (!el) return;
+    ItemCode.pending = null;
+    for (let d = el.closest('details'); d; d = d.parentElement?.closest('details')) d.open = true;
+    if (!el.hasAttribute('tabindex')) el.tabIndex = -1;
+    el.scrollIntoView({block: 'center'});
+    el.focus({preventScroll: true});
+  };
+  const reveal = id => {
+    ItemCode.pending = id;
+    if (recordOf(id)) { applyReveal(); return; }
+    if (T().view() !== 'record') T().go('record'); else drawRecord(true);
   };
 
   /* the Record tab */
@@ -156,17 +194,16 @@
     if (html === null) { recordBox.textContent = 'The record could not be read. It is tried again on the next change.'; S.recRev = null; return; }
     const snap = snapshot(recordBox);
     recordBox.innerHTML = html;
-    // a code of an item of the tree selects it, as it does on every other surface
-    recordBox.querySelectorAll('.tag.is-split').forEach(c => {
-      const id = c.textContent.trim();
-      if (T().byId(id)) { c.dataset.pick = id; c.setAttribute('role', 'link'); c.tabIndex = 0; }
-    });
     recordBox.dataset.ready = '1';
     restore(recordBox, snap, true);
+    applyReveal();
   };
 
   /* messages: a code of an item in them is a link that selects it */
-  const linked = text => esc(text).replace(/\b([GPOUZ][1-9]\d*)\b/g, (m, id) => T().byId(id) ? `<a href="#${T().view()}/${id}" data-pick="${id}">${id}</a>` : m);
+  const linked = text => esc(text).replace(/\b([GPOUZ][1-9]\d*)\b/g, (m, id) => {
+    const n = T().byId(id);
+    return n ? ItemCode.html(id, {state: n.state, title: n.title, view: T().view() === 'record' ? 'outline' : T().view()}) : m;
+  });
   let toastTimer = 0;
   const toast = text => {
     let el = document.getElementById('thr-toast');
@@ -349,9 +386,9 @@
     const rv = t.closest('[data-revoke]');
     if (rv && root.contains(rv)) { e.preventDefault(); e.stopImmediatePropagation(); revoke(); return; }
     const pk = t.closest('[data-pickup]');
-    if (pk && (root.contains(pk) || document.getElementById('thr-card').contains(pk))) { e.preventDefault(); e.stopImmediatePropagation(); pickup(pk.dataset.pickup); return; }
+    if (pk && root.contains(pk)) { e.preventDefault(); e.stopImmediatePropagation(); pickup(pk.dataset.pickup); return; }
     const at = t.closest('[data-att]');
-    if (at && (root.contains(at) || document.getElementById('thr-card').contains(at))) {
+    if (at && root.contains(at)) {
       // a marker of another ledger (the rail's) opens that ledger's page on the item
       if (at.dataset.attLid && at.dataset.attLid !== root.dataset.lid) { if (!root.dataset.lid) return; e.preventDefault(); location.assign(`/l/${at.dataset.attLid}#outline/${at.dataset.att}`); return; }
       e.preventDefault(); e.stopPropagation();
@@ -362,7 +399,18 @@
     const sh = t.closest('[data-sheet-set]');
     if (sh) { setSheet(sh.dataset.sheetSet); return; }
     const pick = t.closest('[data-pick]');
-    if (pick && root.contains(pick)) { e.preventDefault(); window.ThreadsBand?.close(); const v = pick.dataset.in || T().view(); T().go(v === 'record' ? 'outline' : v, pick.dataset.pick); return; }
+    if (pick && root.contains(pick)) {
+      e.preventDefault(); window.ThreadsBand?.close();
+      if (pick.dataset.in) T().go(pick.dataset.in, pick.dataset.pick); else T().open(pick.dataset.pick);
+      return;
+    }
+    // a row that links to an item (the rail's, Resume's): the item opens in place, on the page that holds it; the index's own rows (a.pk) are public/index.js's
+    const row = t.closest('a[data-lid][data-item]');
+    if (row && !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button) && !(row.classList.contains('pk') && !root.dataset.lid)
+        && (!root.dataset.lid || row.dataset.lid === root.dataset.lid)) {
+      e.preventDefault(); T().open(row.dataset.item, row.dataset.lid);
+      return;
+    }
     const tr = t.closest('[data-tree]');
     if (tr && pane.contains(tr)) { if (tr.getAttribute('aria-disabled') === 'true') return; S.treeAct = S.treeAct === tr.dataset.tree ? null : tr.dataset.tree; S.confirm = null; showTree(); return; }
     const cg = t.closest('[data-confirm-go]');
@@ -375,13 +423,16 @@
     if (f && pane.contains(f)) triggerKinds(f);
   });
   document.addEventListener('keydown', e => {
-    const link = e.key === 'Enter' && e.target.closest?.('[data-pick][role="link"]');
-    if (link && root.contains(link)) { e.preventDefault(); link.click(); return; }
     if (e.key === 'Escape' && S.confirm) { const f = [...document.querySelectorAll('form[data-confirm]')].find(x => formKey(x) === S.confirm); if (f) { endConfirm(f); f.querySelector('button[type="submit"]')?.focus(); } }
   });
   new ResizeObserver(sheetSize).observe(pane);
   wide.addEventListener('change', sheetSize);
   setSheet(S.sheet);
-  window.ThreadsPane = {draw: drawPane, record: drawRecord, state: S, esc, short, toast, say, missing, fieldsOf, refusalText};
+  window.ThreadsPane = {draw: drawPane, record: drawRecord, state: S, esc, short, toast, say, missing, fieldsOf, refusalText, focusHeading, reveal};
+  // a code of an item answers here, on the ledger page and on the index alike: the page's own Threads.open selects it, in place
+  ItemCode.use((id, lid) => {
+    if (ItemCode.isRecord(id)) { if (!T().reveal) return false; T().reveal(id); return true; }
+    return T().open(id, lid) !== false;
+  });
   if (window.Threads) { drawPane(false); drawRecord(false); }
 })();

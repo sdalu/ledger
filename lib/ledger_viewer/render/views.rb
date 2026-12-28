@@ -6,6 +6,7 @@ require "erubi"
 require_relative "attachments"
 require_relative "helpers"
 require_relative "icons"
+require_relative "item_code"
 require_relative "markup"
 require_relative "reading"
 require_relative "terms"
@@ -57,15 +58,23 @@ module LedgerViewer
         # markup from a ledger's text.
         class Scope
             # tips and titles: a ledger page's tooltips, and the titles of
-            # its items, which an id link carries as a tip.
-            def initialize(views, tips: nil, titles: {})
+            # its items, which an id link carries as a tip; states: the
+            # state of each item, which colours its code; inert: whether the
+            # page has no pane, so that a code is no link.
+            def initialize(views, tips: nil, titles: {}, states: {},
+                           inert: false)
                 @views = views
                 @tips = tips
                 @titles = titles
+                @states = states
+                @inert = inert
             end
 
-            # A scope of its own for one page: its own tips, its titles.
-            def page(titles) = Scope.new(@views, tips: Tips.new, titles:)
+            # A scope of its own for one page: its own tips, its titles and
+            # the states of its items (those of this scope when not given).
+            def page(titles = @titles, states: @states, inert: @inert)
+                Scope.new(@views, tips: Tips.new, titles:, states:, inert:)
+            end
 
             def tip(text, hidden: false) = @tips.tip(text, hidden:)
 
@@ -76,7 +85,21 @@ module LedgerViewer
 
             def chip(text, attrs = "") = Helpers.chip(text, attrs)
 
-            def item_code(id) = Helpers.item_code(id)
+            # The code of item ID as ItemCode draws it, its title and state
+            # the page's; `inert` for one inside a link of its own.
+            def code(id, inert: @inert, state: @states[id], title: @titles[id],
+                     **more)
+                ItemCode.html(id, state:, title:, inert:, **more)
+            end
+
+            # The code of ID when the page knows the item, else nil.
+            def known_code(id)
+                code(id) if @states.key?(id) || @titles.key?(id)
+            end
+
+            # What turns an id of a text into a code: none on a page that
+            # has no pane, whose text keeps its links to its own rows.
+            def linker = @inert ? nil : method(:known_code)
 
             def icon(name) = Icons.icon(name)
 
@@ -93,7 +116,7 @@ module LedgerViewer
             end
 
             def inline(text)
-                Markup.inline(text, @tips && [@tips, @titles])
+                Markup.inline(text, @tips && [@tips, @titles, linker])
             end
 
             def legend_ids = Helpers::LEGEND_IDS

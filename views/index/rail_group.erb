@@ -1,4 +1,4 @@
 <%# Built by Render::Rail. %>
 <li class="rq-group"><a class="rq-name" href="/l/<%= node.lid %>"><%= node.name %></a> <span class="st is-waiting">&#x25C6; <%= node.figures.waiting %></span>
-<ul><% entries.each_with_index do |entry, at| %><li><a class="rq-link" <%== links[at] %> title="<%= entry.tag %>"><%== item_code(entry.id) %> <span class="rq-title"><%= entry.title %></span></a><%== markers[at] %></li>
+<ul><% entries.each_with_index do |entry, at| %><li><a class="rq-link" <%== links[at] %> title="<%= entry.tag %>"><%== code(entry.id, state: node.states[entry.id], inert: true) %> <span class="rq-title"><%= entry.title %></span></a><%== markers[at] %></li>
 <% end %></ul></li>

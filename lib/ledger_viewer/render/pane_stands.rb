@@ -56,7 +56,9 @@ module LedgerViewer
                 "#{@text.link(node.id)} #{title}"
             end
 
-            def point(id) = id && @tree[id] && link(@tree[id])
+            # A return point: an item as a link, else the words the ledger
+            # holds, their codes links.
+            def point(id) = id && (@tree[id] ? link(@tree[id]) : @text.html(id))
 
             # The return points of the return points, each a link.
             def path(node)
@@ -83,7 +85,7 @@ module LedgerViewer
 
             # The RAID line and the ties: a line each, as the cards drew them.
             def raid(node)
-                PaneRaid.new(@scope.page({}), @reading).facts(node.kind, @row)
+                PaneRaid.new(@scope.page, @reading).facts(node.kind, @row)
             end
 
             # What the hooks saw of the delegate of a piece out: at work

@@ -101,7 +101,8 @@ class ThreadsPaneTest < ViewerTest
     def test_a_reference_in_the_words_is_a_link_that_selects_it
         html = pane("P14")
 
-        assert_includes html, %(<a href="#outline/P13" data-pick="P13">P13</a>)
+        link = %r{<a class="code[^"]*" href="#outline/P13" data-code="P13"}
+        assert_match(link, html)
     end
 
     def test_an_item_a_tree_action_refuses_says_why

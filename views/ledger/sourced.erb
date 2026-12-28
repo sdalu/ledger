@@ -1,2 +1,2 @@
-<%# <%== carries the chip, the body and the source, drawn by inline() or Pointer. %>
-<li class="is-sourced"><%== chip(id) %> <%== body %><div class="meta"><%== src %></div></li>
+<%# <%== carries the code, the body and the source, drawn by inline() or Pointer. %>
+<li class="is-sourced" id="rec-<%= id %>" data-record="<%= id %>" tabindex="-1"><%== code(id, inert: true) %> <%== body %><div class="meta"><%== src %></div></li>

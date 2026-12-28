@@ -21,7 +21,7 @@ module LedgerViewer
                 id = piece["id"]
                 [%(<li class="#{state} is-piece"><a href="#piece-#{id}">),
                  %(<span class="what">#{Text.escape(title)}</span>),
-                 @scope.chip(id),
+                 @scope.code(id, inert: true),
                  %(<span class="status">#{Text.escape(line)}</span>),
                  "</a></li>"].join
             end

@@ -27,6 +27,12 @@ class RecordBuildsTest < ViewerTest
         last_response.body
     end
 
+    # What a row says of the question it builds, O1, in OLD's state.
+    def builds_code(state)
+        Regexp.new(%(builds <a class="code[^"]*" href="#outline/O1"[^>]*>) \
+                   "<span[^>]*>O</span><span[^>]*>1</span></a> #{state}")
+    end
+
     def builds(html) = html[%r{<details[^>]*id="[^"]*builds".*?</details>}m]
 
     def test_the_record_tab_lists_the_piece_with_the_question_it_builds
@@ -34,7 +40,7 @@ class RecordBuildsTest < ViewerTest
 
         assert_includes fold, "Builds (1)"
         assert_includes fold, "write the lexer"
-        assert_includes fold, "builds O1 open"
+        assert_match(builds_code("open"), fold)
         refute_includes fold, "write the parser"
     end
 
@@ -43,7 +49,7 @@ class RecordBuildsTest < ViewerTest
 
         record = builds(body_of("/l/#{@lid}/record"))
 
-        assert_includes record, "builds O1 answered"
+        assert_match(builds_code("answered"), record)
     end
 
     def test_the_pane_says_it_in_a_line_of_the_pieces_evidence
@@ -51,7 +57,8 @@ class RecordBuildsTest < ViewerTest
         evidence = html[%r{<section[^>]*data-section="evidence".*?</section>}m]
 
         assert_includes evidence, "Builds"
-        assert_match(%r{Builds <a[^>]*>O1</a> open}, evidence)
+        assert_match(%r{Builds <a[^>]*data-code="O1"[^>]*>.*?</a> open},
+                     evidence)
     end
 
     def test_a_piece_that_builds_nothing_has_no_such_line

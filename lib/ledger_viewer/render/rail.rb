@@ -36,8 +36,7 @@ module LedgerViewer
                 summary.resume.map do |found|
                     pin = found.pin
                     link = @view.link(found.node.lid, pin[:id])
-                    @view.part("resume", name: found.name, id: pin[:id],
-                                         title: pin[:title], link:,
+                    @view.part("resume", name: found.name, pin:, link:,
                                          at: IndexSay.when(pin[:at], @view.now),
                                          marker: marker(found))
                 end.join

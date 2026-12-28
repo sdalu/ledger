@@ -6,11 +6,13 @@
 // of them and kept in the URL's fragment, #VIEW/ID. The viewer's own script
 // swaps that data element when the ledger changes elsewhere; the views are
 // drawn again from it, focus put back on the element that had it (by
-// data-id). It tells threads_pane.js (the band, the pane, the sends) through
-// window.Threads and the event thr:drawn on the page's root. The page
-// writes a note of which view or card was opened, to POST data-record, and
-// one thing to the session: "Mark read" on an answer, a read entry posted
-// to data-say as any form of the viewer is (the session files it).
+// data-id, or the code's data-code). It tells threads_pane.js (the band,
+// the pane, the sends) through window.Threads and the event thr:drawn on the
+// page's root. An item's code (public/item_code.js) selects its item in place
+// and opens the pane on it; a record's code reveals the record. The page
+// writes a note of which view was opened, to POST data-record, and one thing
+// to the session: "Mark read" on an answer, a read entry posted to data-say
+// as any form of the viewer is (the session files it).
 (() => {
   const root = document.getElementById('threads');
   if (!root) return;
@@ -18,13 +20,11 @@
   const VIEWS = ['outline', 'map', 'focus', 'board', 'answers', 'record'];
   const KEYS = {1: 'outline', 2: 'map', 3: 'focus', 4: 'board', 5: 'answers', 6: 'record'};
   const STATES = ['unopened', 'live', 'waiting', 'parked', 'done', 'dropped'];
-  const CODE = '.thr-code, .thr-scode';
   const LABEL = {outline: 'Outline', map: 'Map', focus: 'Focus', board: 'Board', answers: 'Answers', record: 'Record'};
   // every thread opens in these; the Answers view too when it holds asks
   const SHOWN_IN = ['outline', 'map', 'focus', 'board'];
   const SETTLED = ['done', 'dropped'];
   const CAP = 4;
-  const tip = document.getElementById('thr-tip'), card = document.getElementById('thr-card');
 
   let model = {nodes: [], here: null, first: null, asks: [], rev: null, band: {}};
   let byId = {}, askById = {};
@@ -75,7 +75,7 @@
   const pickedUp = n => (model.band.pickups || []).includes(n.id);
   const trig = n => trigShown(n) ? `<span class="thr-trig is-${n.trigger.state}">trigger ${n.trigger.state}: ${esc(n.trigger.spec)}</span>${pickup(n)}` : '';
 
-  // the flags the ledger raises on a thread (its thread rules): a badge in words beside the state, the full words in the card and in the list above the views
+  // the flags the ledger raises on a thread (its thread rules): a badge in words beside the state, the full words in the pane and in the list above the views
   const FLAG_WORD = {"unopened-untouched": "untouched, drop?", "side-goals": "many side goals", "thread-untouched": "idle, live inside", "duplicate-goal": "duplicate goal", "kept-no-evidence": "kept, no evidence"};
   const flagsOf = n => n.flags || [];
   const flagWord = f => FLAG_WORD[f.rule] || f.rule;
@@ -107,9 +107,9 @@
   /* what the views are made of */
   const chip = n => `<span class="thr-chip is-${n.state}">${n.state}</span>`;
   const pin = n => n.id === model.here ? '<span class="thr-pin">◉ you are here</span>' : '';
-  const code = n => `<span class="thr-code" data-id="${n.id}" tabindex="0" role="button" aria-haspopup="dialog" aria-label="${esc(n.id + ', ' + n.title)}"><span class="l">${n.id[0]}</span><span class="n">${n.id.slice(1)}</span></span>`;
-  const plainId = n => `<span class="thr-id">${n.id}</span>`;
-  const link = (n, inner) => `<a href="#${view}/${n.id}" data-go="${view}" data-id="${n.id}">${inner}</a>`;
+  // the item's code, a link that selects it in the view shown; inert where it sits in a link of its own. A title link beside a code does what the code does, so it is no tab stop
+  const code = (n, inert = false) => ItemCode.html(n.id, {state: n.state, title: n.title, view: view === 'record' ? 'outline' : view, inert});
+  const link = (n, inner, stop = true) => `<a href="#${view}/${n.id}" data-go="${view}" data-id="${n.id}"${stop ? ' tabindex="-1"' : ''}>${inner}</a>`;
   // what the user owes, in the item's own words (a waiting thread's reason), on the row, the card and the box
   const owing = n => n.state === 'waiting' && n.reason ? `<span class="thr-owes">${esc(n.reason)}</span>` : '';
   const nextText = n => n.next ? `${n.state === 'done' ? 'done' : 'next'}: ${n.next}` : (n.reason || 'no next step recorded');
@@ -169,7 +169,7 @@
       </div></div>`;
   };
 
-  /* C. map: boxes in an SVG, placed by ThreadsLayout; a code is its popovers' anchor, a title opens Focus, a fold button closes or opens what is under a thread */
+  /* C. map: boxes in an SVG, placed by ThreadsLayout; a code selects its thread, a fold button closes or opens what is under a thread */
   // STOPGAP for the items the ledger gives no parent: they hang directly under a goal (the first, for a noticed line or an ask that sits under no item), which no screen holds, so the map folds a goal's unparented children under one group node by kind. An item with a parent of its own stands under it, at its real depth; the outline and the board do not group.
   const GROUP = {piece: 'pieces', question: 'questions', noticed: 'noticed', ask: 'asks'};
   let mapById = {};
@@ -197,7 +197,7 @@
     return ids;
   };
   const mapIsOpen = (n, onPath) => mapOpen.has(n.id) ? mapOpen.get(n.id) : n.group ? onPath.has(n.id) : defaultOpen(n, onPath);
-  const scode = (n, x, y, w) => `<g class="thr-scode" data-id="${n.id}" tabindex="0" role="button" aria-haspopup="dialog" aria-label="${esc(n.id + ', ' + n.title)}"><rect class="bg" x="${x}" y="${y}" width="${w}" height="18" rx="4"/><text x="${x + w / 2}" y="${y + 13}" text-anchor="middle">${n.id}</text></g>`;
+  const scode = (n, x, y, w) => ItemCode.svg(n.id, {state: n.state, title: n.title, view: 'map'}, x, y, w);
   const foldButton = (n, b, x, y) => b.hasKids ? `<g class="thr-fold" data-fold="${n.id}" data-id="${n.id}" tabindex="0" role="button" aria-expanded="${!b.hidden}" aria-label="${b.hidden ? 'Unfold' : 'Fold'} ${esc(n.group ? n.word : n.title)}"><rect x="${x + b.w + 4}" y="${y + b.h / 2 - 10}" width="20" height="20" rx="10"/><text x="${x + b.w + 14}" y="${y + b.h / 2 + 4.5}" text-anchor="middle">${b.hidden ? '+' : '−'}</text></g>` : '';
   const mapNode = (b, onPath) => {
     const n = mapById[b.id], x = b.x, y = b.y;
@@ -208,7 +208,7 @@
     const spin = n.id === model.here ? `<g class="thr-spin"><rect x="${x + b.w - 98}" y="${y - 9}" width="92" height="17" rx="8.5"/><text x="${x + b.w - 52}" y="${y + 3.5}" text-anchor="middle">◉ you are here</text></g>` : '';
     const u = unreadIn(n);
     const ub = u ? `<g class="thr-ubadge"><circle cx="${x + b.w - 14}" cy="${y + b.h - 13}" r="9"/><text x="${x + b.w - 14}" y="${y + b.h - 9}" text-anchor="middle"><title>${u} unread</title>${u}</text></g>` : '';
-    return `<g class="${cls}"${n.id === sel ? ' aria-current="true"' : ''}><rect class="box" x="${x}" y="${y}" width="${b.w}" height="${b.h}" rx="7"/>${scode(n, x + 8, y + 6, b.codeW)}<text class="hd" x="${x + 16 + b.codeW}" y="${y + 19}">${esc(word)}</text><a href="#map/${n.id}" data-go="map" data-id="${n.id}">${lines}</a>${ub}${spin}${attSvg(n, x + 8, y + b.h - 4)}${foldButton(n, b, x, y)}</g>`;
+    return `<g class="${cls}"${n.id === sel ? ' aria-current="true"' : ''}><rect class="box" x="${x}" y="${y}" width="${b.w}" height="${b.h}" rx="7"/>${scode(n, x + 8, y + 6, b.codeW)}<text class="hd" x="${x + 16 + b.codeW}" y="${y + 19}">${esc(word)}</text><a href="#map/${n.id}" data-go="map" data-id="${n.id}" tabindex="-1">${lines}</a>${ub}${spin}${attSvg(n, x + 8, y + b.h - 4)}${foldButton(n, b, x, y)}</g>`;
   };
   const renderMap = () => {
     const onPath = mapPath(), pathEdge = new Set(path(sel).map(n => n.id));
@@ -254,7 +254,7 @@
     const cur = a.id === sel, long = (a.answer || '').length > 220, open = expanded.has(a.id);
     return `<article class="thr-acard${cur ? ' is-sel' : ''}${a.unread ? ' is-unread' : ''}"${cur ? ' aria-current="true"' : ''}>
       <div class="thr-mhead">${code(a)} ${askChip(a)} <span class="thr-nx">asked ${fmt(a.asked)}</span></div>
-      <p class="thr-atitle"><a href="#answers/${a.id}" data-go="answers" data-id="${a.id}">${esc(a.title)}</a></p>
+      <p class="thr-atitle"><a href="#answers/${a.id}" data-go="answers" data-id="${a.id}" tabindex="-1">${esc(a.title)}</a></p>
       <p class="thr-yours"><q>${esc(a.quote)}</q></p>
       ${a.answer ? `<p class="${open ? 'thr-full' : 'thr-clamp'}">${esc(a.answer)}</p>${long ? `<button type="button" class="thr-expand" data-expand="${a.id}" data-id="${a.id}" aria-expanded="${open}">${open ? 'Show less' : 'Show all'}</button>` : ''}` : `<p class="thr-nx">${esc(a.state === 'asked' ? "the session's turn: it owes you an answer" : byId[a.id].reason)}</p>`}
       ${a.unread && !cur ? markButton(a) : (a.unread ? '<p class="thr-nx">Read it in the pane, where Mark read is.</p>' : '')}
@@ -268,15 +268,15 @@
     return `<div class="thr-answers"><p class="thr-asum"><b>You asked ${asks.length} thing${asks.length > 1 ? 's' : ''}.</b> ${unread.length} answer${unread.length === 1 ? '' : 's'} unread. ${todo.length > 1 ? `<button type="button" class="thr-btn is-small" data-markall="1">Mark all ${todo.length} read</button>` : ''}</p>
       ${markError ? `<p class="thr-error" role="alert">${esc(markError)}</p>` : ''}
       <p class="thr-order">Grouped by the thread each ask sits under, the threads with unread answers first. Opening an answer never marks it read; only a button does.</p>
-      ${threads.map(t => { const of = byId[t]; return `<section class="thr-agroup"><h3>${of ? `Under <a href="#answers/${of.id}" data-go="answers" data-id="${of.id}">${code(of)} ${esc(of.title)}</a> ${att(of)}` : 'Under no thread'}</h3>${asks.filter(a => a.thread === t).map(answerCard).join('')}</section>`; }).join('')}</div>`;
+      ${threads.map(t => { const of = byId[t]; return `<section class="thr-agroup"><h3>${of ? `Under <a href="#answers/${of.id}" data-go="answers" data-id="${of.id}">${code(of, true)} ${esc(of.title)}</a> ${att(of)}` : 'Under no thread'}</h3>${asks.filter(a => a.thread === t).map(answerCard).join('')}</section>`; }).join('')}</div>`;
   };
 
   const RENDER = {outline: renderOutline, map: renderMap, focus: renderFocus, board: renderBoard, answers: renderAnswers};
 
   /* focus: put it back on the same element (by data-id and kind) after a redraw, or on the view's heading */
-  const kindOf = el => ['thr-code', 'thr-ttl', 'thr-scode', 'thr-fold', 'thr-more', 'thr-pick', 'thr-mark', 'thr-att'].find(c => el.classList.contains(c)) || '';
+  const kindOf = el => ['code', 'thr-ttl', 'thr-fold', 'thr-more', 'thr-pick', 'thr-mark', 'thr-att'].find(c => el.classList.contains(c)) || '';
   const keyOf = el => {
-    const id = el.dataset?.id || el.closest?.('[data-id]')?.dataset.id;
+    const id = el.dataset?.id || el.dataset?.code || el.closest?.('[data-id]')?.dataset.id;
     return id ? [el.tagName, id, el.dataset.go || '', kindOf(el)].join('|') : null;
   };
   const findByKey = (box, key) => key && [...box.querySelectorAll('*')].find(e => keyOf(e) === key);
@@ -290,7 +290,7 @@
     else if (inRoot && cur[0]) cur[0].querySelector('h2').focus({preventScroll: true});
   };
 
-  /* what the page notes of its use: the view shown, the card opened */
+  /* what the page notes of its use: the view shown */
   const note = fields => {
     const token = root.dataset.token, url = root.dataset.record;
     if (!token || !url) return;
@@ -330,6 +330,7 @@
     const [v, id] = text.split('/');
     if (VIEWS.includes(v)) view = v;
     if (id && byId[id]) sel = id;
+    else if (id && ItemCode.isRecord(id)) ItemCode.pending = id;
     if (!byId[sel]) sel = start()?.id ?? null;
   };
   const go = (v, id) => {
@@ -354,6 +355,7 @@
     if (v === 'map') { mapScroll(body.querySelector('.thr-mapbox'), kept); mapSel = sel; }
   };
   function draw() {
+    ItemCode.hide();
     parseHash();
     if (!sel) return;
     if (sel !== lastSel) {
@@ -382,7 +384,7 @@
   const mapScroll = (box, kept) => {
     if (!box) return;
     const gut = box.parentElement.querySelector('.thr-rootgut'), chip = gut?.querySelector('.thr-rootchip');
-    const at = box.querySelector('.is-sel .box'), top = chip && box.querySelector(`.thr-scode[data-id="${chip.dataset.root}"]`)?.closest('.thr-gnode').querySelector('.box');
+    const at = box.querySelector('.is-sel .box'), top = chip && box.querySelector(`a.code[data-code="${chip.dataset.root}"]`)?.closest('.thr-gnode').querySelector('.box');
     if (!at || !top) { if (kept) [box.scrollLeft, box.scrollTop] = kept; return; }
     const a = box.getBoundingClientRect(), x = e => e.getBoundingClientRect().left - a.left + box.scrollLeft;
     const rootL = x(top), selR = x(at) + at.getBoundingClientRect().width;
@@ -394,79 +396,23 @@
     chip.style.marginBlockStart = `${Number(chip.dataset.y) - box.scrollTop}px`;
     chip.addEventListener('click', () => {
       box.scrollLeft = rootL - MAP_PAD;
-      box.querySelector(`.thr-scode[data-id="${chip.dataset.root}"]`)?.focus({preventScroll: true});
+      box.querySelector(`a.code[data-code="${chip.dataset.root}"]`)?.focus({preventScroll: true});
     });
   };
   const render = () => keepFocus(draw);
 
-  /* popovers: a hint on hover or focus of a code, a card on click; both in the top layer, anchored to the code */
-  let anchored = null, opener = null, openerKey = null, tipFor = null, cardFor = null;
-  // an SVG element is no CSS box, so a popover anchors to a box laid over it in the map's own box
-  const anchorBox = el => {
-    if (!(el instanceof SVGElement)) return el;
-    const box = el.closest('.thr-mapbox'), at = el.getBBox();
-    let proxy = box.querySelector('.thr-anchor');
-    if (!proxy) { proxy = document.createElement('span'); proxy.className = 'thr-anchor'; proxy.setAttribute('aria-hidden', 'true'); box.append(proxy); }
-    proxy.style.cssText = `left:${at.x}px;top:${at.y}px;width:${at.width}px;height:${at.height}px`;
-    return proxy;
+  /* the tip of a code says more here than anywhere: where the thread stands and what comes next */
+  const hintHTML = n => `<b>${n.id} · ${esc(n.title)}</b>${n.state}${n.reason ? ' — ' + esc(n.reason) : ''}<br>${esc(n.next ? 'next: ' + n.next : 'no next step recorded')}<br>${n.touched ? 'touched ' + age(n.touched) : 'no time recorded'}<br><i>click selects it and opens its pane · keys 1 to 6 switch view · Esc dismisses</i>`;
+  ItemCode.tipOf = el => { const n = byId[el.dataset.code]; return n ? hintHTML(n) : null; };
+
+  /* a code selects its item in place and opens the pane on it; a record's code reveals the record */
+  const open = (id, lid) => {
+    if (!byId[id] || (lid && lid !== root.dataset.lid)) return false;
+    go(view === 'record' ? 'outline' : view, id);
+    window.ThreadsPane?.focusHeading(id);
+    return true;
   };
-  const anchorTo = (pop, el) => {
-    if (anchored) anchored.style.anchorName = '';
-    anchored = anchorBox(el);
-    anchored.style.anchorName = '--thr-pop';
-  };
-  const hintHTML = n => `<b>${n.id} · ${esc(n.title)}</b>${n.state}${n.reason ? ' — ' + esc(n.reason) : ''}<br>${esc(n.next ? 'next: ' + n.next : 'no next step recorded')}<br>${n.touched ? 'touched ' + age(n.touched) : 'no time recorded'}<br><i>click for more · keys 1 to 6 switch view · Esc dismisses</i>`;
-  const cardHTML = n => {
-    const ch = kids(n.id), p = path(n.id);
-    return `<header>${chip(n)} ${pin(n)} ${plainId(n)} <b>${esc(n.title)}</b><button type="button" class="x" popovertarget="thr-card" popovertargetaction="hide" aria-label="Close">×</button></header>
-      <dl>
-        <dt>Path</dt><dd>${p.map(x => x.id === n.id ? esc(x.title) : link(x, esc(x.title))).join(' › ')}</dd>
-        <dt>State</dt><dd>${n.state}${n.reason ? ' — ' + esc(n.reason) : ''}</dd>
-        ${n.trigger ? `<dt>Trigger</dt><dd>${n.trigger.state}: ${esc(n.trigger.spec)}${n.trigger.at ? ', ' + when(n.trigger.at) : ''} ${pickup(n)}</dd>` : ''}
-        ${flagsOf(n).length ? `<dt>Flagged</dt><dd>${flagsOf(n).map(f => esc(f.text)).join('<br>')}</dd>` : ''}
-        <dt>Next</dt><dd>${esc(n.next || 'none recorded')}</dd>
-        <dt>Return point</dt><dd>${esc(n.ret || 'none recorded')}</dd>
-        <dt>Opened</dt><dd>${when(n.opened)}</dd>
-        <dt>Last touched</dt><dd>${when(n.touched)}</dd>
-        ${ch.length ? `<dt>Inside</dt><dd>${ch.map(c => `${plainId(c)} ${link(c, esc(c.title))} ${chip(c)}`).join('<br>')}</dd>` : ''}
-      </dl>
-      <div class="thr-also">Open in ${jump(n)}</div>`;
-  };
-  const showTip = el => {
-    const n = byId[el.dataset.id];
-    if (!n || card.matches(':popover-open')) return;
-    tipFor = el;
-    tip.innerHTML = hintHTML(n);
-    anchorTo(tip, el);
-    el.setAttribute('aria-describedby', 'thr-tip');
-    try { tip.showPopover(); } catch (e) {}
-  };
-  const hideTip = () => {
-    if (tipFor) { tipFor.removeAttribute('aria-describedby'); tipFor = null; }
-    try { tip.hidePopover(); } catch (e) {}
-  };
-  const openCard = el => {
-    const n = byId[el.dataset.id];
-    if (!n) return;
-    hideTip();
-    card.innerHTML = cardHTML(n);
-    anchorTo(card, el);
-    try { card.hidePopover(); } catch (e) {}
-    try { card.showPopover(); } catch (e) {}
-    opener = el; openerKey = keyOf(el); cardFor = n.id;
-    card.querySelector('.x')?.focus();
-    note({event: 'card-opened', ref: n.id, detail: n.kind});
-    if (n.ret) note({event: 'return-point-shown', ref: n.id, detail: n.kind});
-  };
-  const closeCardQuietly = () => { opener = null; openerKey = null; try { card.hidePopover(); } catch (e) {} };
-  card.addEventListener('toggle', e => {
-    if (e.newState !== 'closed') return;
-    cardFor = null;
-    if (!openerKey) return;
-    const el = opener?.isConnected ? opener : [...root.querySelectorAll('.thr-view:not([hidden])')].map(c => findByKey(c, openerKey)).find(Boolean);
-    opener = null; openerKey = null;
-    el?.focus({preventScroll: true});
-  });
+  const reveal = id => { ItemCode.pending = id; window.ThreadsPane?.reveal(id); };
 
   const toggleFold = el => {
     const n = mapById[el.dataset.fold];
@@ -475,13 +421,11 @@
     render();
   };
 
-  /* one delegated handler: titles, jump buttons and links navigate, codes open their card */
+  /* one delegated handler: titles, jump buttons and links navigate (a code is public/item_code.js's, answered by threads_pane.js) */
   document.addEventListener('click', e => {
     if (!e.target.closest) return;
     const g = e.target.closest('[data-go]');
-    if (g && (root.contains(g) || card.contains(g))) { e.preventDefault(); hideTip(); closeCardQuietly(); go(g.dataset.go === '@' ? view : g.dataset.go, g.dataset.id); return; }
-    const c = e.target.closest(CODE);
-    if (c && root.contains(c)) { e.preventDefault(); openCard(c); return; }
+    if (g && root.contains(g)) { e.preventDefault(); go(g.dataset.go === '@' ? view : g.dataset.go, g.dataset.id); return; }
     const f = e.target.closest('[data-fold]');
     if (f && root.contains(f)) { e.preventDefault(); toggleFold(f); return; }
     const ma = e.target.closest('[data-markall]');
@@ -493,23 +437,16 @@
     const m = e.target.closest('[data-more]');
     if (m && root.contains(m)) { e.preventDefault(); const st = m.dataset.more; if (boardOpen.has(st)) boardOpen.delete(st); else boardOpen.add(st); render(); return; }
     const t = e.target.closest('.thr-tabs a');
-    if (t) { e.preventDefault(); if (t.getAttribute('aria-disabled') === 'true') return; hideTip(); closeCardQuietly(); go(t.dataset.view); }
+    if (t) { e.preventDefault(); if (t.getAttribute('aria-disabled') === 'true') return; go(t.dataset.view); }
   });
-  root.addEventListener('mouseover', e => { const c = e.target.closest(CODE); if (c) showTip(c); });
-  root.addEventListener('mouseout', e => { if (e.target.closest(CODE)) hideTip(); });
-  root.addEventListener('focusin', e => { const c = e.target.closest(CODE); if (c) showTip(c); });
-  root.addEventListener('focusout', e => { if (e.target.closest(CODE)) hideTip(); });
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && tipFor) hideTip();
-    const c = e.target.closest?.(CODE);
-    if (c && root.contains(c) && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openCard(c); return; }
     const a = e.target.closest?.('g.thr-att');
     if (a && root.contains(a) && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); a.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true})); return; }
     const f = e.target.closest?.('[data-fold]');
     if (f && root.contains(f) && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggleFold(f); return; }
     if (e.target.closest?.('input, textarea, select, [contenteditable]') || e.altKey || e.ctrlKey || e.metaKey) return;
-    if (KEYS[e.key]) { hideTip(); closeCardQuietly(); go(KEYS[e.key]); return; }
-    if (e.key === 'h' && start()) { hideTip(); closeCardQuietly(); go(view, model.here || start().id); }
+    if (KEYS[e.key]) { go(KEYS[e.key]); return; }
+    if (e.key === 'h' && start()) go(view, model.here || start().id);
   });
   root.addEventListener('toggle', e => {
     const d = e.target;
@@ -519,25 +456,17 @@
   }, true);
 
   /* the data swapped by the viewer's script: the views are drawn again from it */
-  const refreshCard = () => {
-    if (!cardFor || !card.matches(':popover-open')) return;
-    const n = byId[cardFor];
-    if (!n) { closeCardQuietly(); return; }
-    const hadFocus = card.contains(document.activeElement);
-    card.innerHTML = cardHTML(n);
-    if (hadFocus) card.querySelector('.x')?.focus();
-  };
   let queued = false;
   new MutationObserver(() => {
     if (queued) return;
     queued = true;
-    queueMicrotask(() => { queued = false; if (load()) { render(); refreshCard(); } });
+    queueMicrotask(() => { queued = false; if (load()) render(); });
   }).observe(root, {childList: true});
 
   // what threads_pane.js reads and asks of this script
   window.Threads = {
     root, model: () => model, byId: id => byId[id], sel: () => sel, view: () => view,
-    path, go, render, nodes: () => model.nodes, markSmall, askSent, att, flagged, flagWord, flagsOf, shownViews
+    path, go, open, reveal, note, render, nodes: () => model.nodes, markSmall, askSent, att, flagged, flagWord, flagsOf, shownViews, code
   };
   addEventListener('hashchange', render);
   twoViews.addEventListener('change', render);

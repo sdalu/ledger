@@ -4,7 +4,6 @@
 @layer reset, tokens, base, layout, components;
 
 @layer layout {
-  .thr-bcode { font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 600; color: var(--accent); }
   .thr-flag, .thr-wait {
     min-block-size: 2rem;
     padding: 0.125rem var(--space-s);
@@ -92,7 +91,7 @@
   .thr-ph { display: grid; gap: var(--space-xs); }
   .thr-ph > * { margin: 0; }
   .thr-pline { display: flex; flex-wrap: wrap; gap: var(--space-xs); align-items: center; }
-  .thr-pcode { font-family: var(--font-mono); font-weight: 700; }
+  .thr-why { font-size: var(--text-xs); }
   .thr-pkind { font-size: var(--text-xs); color: var(--muted); }
   .thr-ph h2 { font-size: var(--text-l); overflow-wrap: anywhere; }
   .thr-owes { color: var(--ask); font-weight: 600; }

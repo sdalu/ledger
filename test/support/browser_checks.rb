@@ -4,6 +4,7 @@ require_relative "attachments_fixture"
 require_relative "closed_fixture"
 require_relative "grant_fixture"
 require_relative "index_world"
+require_relative "item_codes_fixture"
 require_relative "layout_fixture"
 require_relative "moved_fixture"
 require_relative "page_fixture"
@@ -44,6 +45,7 @@ module BrowserRun
                ["index", IndexWorld, "index.cjs"],
                ["page", PageFixture, "page.cjs"],
                ["actions", PageFixture, "page_actions.cjs"],
+               ["codes", ItemCodesFixture, "item_codes.cjs"],
                ["layout", LayoutFixture, "layout.cjs"],
                ["attachments", AttachmentsFixture, "attachments.cjs"],
                ["moved", MovedFixture, "moved.cjs"],

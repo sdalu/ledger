@@ -36,7 +36,7 @@ const shots = process.env.SHOTS || path.join(__dirname, '../../tmp');
   const noScroll = () => p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
   // the badges of the view shown, by the item they sit on
   const badges = () => p.evaluate(() => [...document.querySelectorAll('.thr-view:not([hidden]) .thr-trig')].map(e => e.textContent.trim()));
-  const onItem = id => p.evaluate(i => { const c = document.querySelector(`.thr-view:not([hidden]) .thr-code[data-id="${i}"]`); const row = c && (c.closest('summary, .thr-node, .thr-mini') || c.parentElement); return row ? [...row.querySelectorAll('.thr-trig')].map(e => e.textContent.trim()) : null; }, id);
+  const onItem = id => p.evaluate(i => { const c = document.querySelector(`.thr-view:not([hidden]) a.code[data-code="${i}"]`); const row = c && (c.closest('summary, .thr-node, .thr-mini') || c.parentElement); return row ? [...row.querySelectorAll('.thr-trig')].map(e => e.textContent.trim()) : null; }, id);
   const contrast = () => p.evaluate(() => {
     const ctx = document.createElement('canvas').getContext('2d', {willReadFrequently: true});
     const rgba = css => { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = '#000'; ctx.fillStyle = css; ctx.fillRect(0, 0, 1, 1); const d = ctx.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
@@ -48,7 +48,7 @@ const shots = process.env.SHOTS || path.join(__dirname, '../../tmp');
     };
     const lum = c => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
     const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
-    const rows = [...document.querySelectorAll('.thr-trig, #thr-card dd')].filter(el => el.getClientRects().length && el.textContent.trim());
+    const rows = [...document.querySelectorAll('.thr-trig, #thr-pane dd')].filter(el => el.getClientRects().length && el.textContent.trim());
     const worst = Math.min(...rows.map(el => { const under = ground(el); return ratio(over(rgba(getComputedStyle(el).color), under), under); }));
     return {checked: rows.length, worst};
   });
@@ -82,19 +82,17 @@ const shots = process.env.SHOTS || path.join(__dirname, '../../tmp');
     t(`the Board's card for it says it ${where}`, (await onItem('P13'))?.join() === 'trigger fired: state P1 verified', String(await onItem('P13')));
     t(`no sideways scroll in the Board ${where}`, await noScroll());
     await open('map', 'P13');
-    const box = await p.evaluate(() => { const g = [...document.querySelectorAll('.thr-map .thr-gnode')].find(e => e.querySelector('.thr-scode[data-id="P13"]')); if (!g) return null; const r = g.querySelector('.box').getBBox(); const words = [...g.querySelectorAll('text')].filter(x => /trigger fired/.test(x.textContent)); return {words: words.length, fits: words.every(x => { const b = x.getBBox(); return b.x >= r.x && b.x + b.width <= r.x + r.width + 1; })}; });
+    const box = await p.evaluate(() => { const g = [...document.querySelectorAll('.thr-map .thr-gnode')].find(e => e.querySelector('a.code[data-code="P13"]')); if (!g) return null; const r = g.querySelector('.box').getBBox(); const words = [...g.querySelectorAll('text')].filter(x => /trigger fired/.test(x.textContent)); return {words: words.length, fits: words.every(x => { const b = x.getBBox(); return b.x >= r.x && b.x + b.width <= r.x + r.width + 1; })}; });
     t(`the Map's box for it carries the word, inside the box ${where}`, !!box && box.words === 1 && box.fits, JSON.stringify(box));
     t(`no sideways scroll beside the Map's own box ${where}`, await noScroll());
 
-    // the card
-    await open('outline', 'P13');
-    await p.locator('.thr-view:not([hidden]) .thr-code[data-id="P13"]').first().click();
+    // the pane, opened by the item's code
+    await open('outline', 'P1');
+    await p.locator('.thr-view:not([hidden]) a.code[data-code="P13"]').first().click();
     await settle();
-    const card = await p.locator('#thr-card').innerText();
-    t(`the card gives the trigger a row: its state, its text and when ${where}`, /TRIGGER\s+fired: state P1 verified, \d{4}-/i.test(card), card);
-    await contrastBoth(`${where}, card open`);
-    await p.keyboard.press('Escape');
-    await settle();
+    const card = await p.locator('#thr-pane').innerText();
+    t(`the pane gives the trigger a row: its state and its text ${where}`, /Trigger\s*fired: state P1 verified/i.test(card), card);
+    await contrastBoth(`${where}, pane open`);
 
     // armed live: before and after
     await open('focus', 'P3');

@@ -121,15 +121,15 @@ const page = url;
     // the asks in the tree, with their badges
     await p.goto(page + '#outline/P2');
     await settle();
-    const outline = await p.evaluate(() => [...document.querySelectorAll('.thr-view[data-view="outline"] .thr-node')].filter(n => n.querySelector('.thr-badge')).map(n => n.querySelector('.thr-code')?.dataset.id + ':' + n.querySelector('.thr-badge').textContent));
+    const outline = await p.evaluate(() => [...document.querySelectorAll('.thr-view[data-view="outline"] .thr-node')].filter(n => n.querySelector('.thr-badge')).map(n => n.querySelector('a.code')?.dataset.code + ':' + n.querySelector('.thr-badge').textContent));
     t(`the outline marks a thread holding unread answers, and the ask ${where}`, outline.includes('P2:1 unread') && outline.includes('U1:1 unread') && !outline.some(o => o.startsWith('U2:')), outline.join());
-    t(`an ask hangs under its item in the outline ${where}`, await p.locator('.thr-view[data-view="outline"] details[data-id="P2"] .thr-code[data-id="U1"]').count() === 1);
+    t(`an ask hangs under its item in the outline ${where}`, await p.locator('.thr-view[data-view="outline"] details[data-id="P2"] a.code[data-code="U1"]').count() === 1);
     await p.goto(page + '#map/P2');
     await settle();
     t(`the map draws the unread count on a thread's box ${where}`, await p.locator('.thr-map .thr-ubadge').count() >= 3);
     await p.goto(page + '#board/U1');
     await settle();
-    const column = state => p.evaluate(s => [...document.querySelectorAll('.thr-bcol')].filter(c => new RegExp('^' + s).test(c.getAttribute('aria-label'))).flatMap(c => [...c.querySelectorAll('.thr-code')].map(e => e.dataset.id)), state);
+    const column = state => p.evaluate(s => [...document.querySelectorAll('.thr-bcol')].filter(c => new RegExp('^' + s).test(c.getAttribute('aria-label'))).flatMap(c => [...c.querySelectorAll('a.code')].map(e => e.dataset.code)), state);
     for (const state of ['waiting', 'live']) {
       const more = p.locator(`.thr-more[data-more="${state}"]`);
       if (await more.count() && /more/.test(await more.textContent())) { await more.click(); await settle(); }
@@ -142,7 +142,7 @@ const page = url;
     await settle();
     const card = await p.locator('.thr-view[data-view="focus"] .thr-ask').allTextContents();
     t(`Focus lists the asks of the thread apart from what is inside it ${where}`, card.length === 1 && /How do the tabs work\?/.test(card[0]) && /Read the answer/.test(card[0]), card.join('|'));
-    await p.locator('.thr-view[data-view="focus"] .thr-ask a').click();
+    await p.locator('.thr-view[data-view="focus"] .thr-ask a[data-go]').click();
     await settle();
     await p.waitForSelector('#thr-pane [data-pane="U1"]', {timeout: 8000}).catch(() => {});
     t(`its link opens that answer, in the pane ${where}`, (await hash()) === '#answers/U1' && /Tabs switch views\./.test(await text('#thr-pane')), await hash());

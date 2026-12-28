@@ -39,11 +39,11 @@ class WhyRouteTest < ViewerTest
 
         assert_includes body, %(#{all} / <a href="/l/#{@lid}">)
         assert_includes body,
-                        %(Why <a class="id-link" href="/l/#{@lid}#outline/P1">)
+                        %(Why <a class="code" href="/l/#{@lid}#outline/P1")
         https why("X1")
 
         assert_includes last_response.body,
-                        %(Why <a class="id-link" href="/l/#{@lid}#record">)
+                        %(Why <a class="code" href="/l/#{@lid}#record/X1")
     end
 
     def test_the_page_carries_the_links_stylesheet_after_the_viewers

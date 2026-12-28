@@ -61,7 +61,8 @@ module LedgerViewer
                 id = piece["id"]
                 [%(<li class="is-ask is-word"><a href="#p-#{id}">),
                  %(<span class="text">#{title(piece["title"])}</span>),
-                 @scope.words_span(piece), @scope.chip(id), "</a></li>"].join
+                 @scope.words_span(piece), @scope.code(id, inert: true),
+                 "</a></li>"].join
             end
 
             def questions
@@ -122,7 +123,8 @@ module LedgerViewer
                 id = question["id"]
                 text = title(question["title"])
                 [%(<li class="#{state} is-question"><a href="#q-#{id}">),
-                 %(<span class="text">#{text}</span>), @scope.chip(id),
+                 %(<span class="text">#{text}</span>),
+                 @scope.code(id, inert: true),
                  "</a></li>"].join
             end
         end
