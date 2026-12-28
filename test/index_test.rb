@@ -90,10 +90,15 @@ class IndexTest < ViewerTest
         refute_equal before, last_response.body
     end
 
-    def test_the_stylesheet_is_the_one_in_public
-        https "/viewer.css"
+    def test_the_stylesheet_is_the_one_in_public_and_open_to_anyone
+        sign_in
+        https "/"
+        url = last_response.body[%r{href="(/assets/viewer\.\h{16}\.css)"}, 1]
+        clear_cookies
+        https url
 
-        assert_equal File.binread(@config.stylesheet), last_response.body
+        assert_equal File.binread(File.join(@config.public_dir, "viewer.css")),
+                     last_response.body.b
     end
 
     def test_unknown_paths_have_a_page

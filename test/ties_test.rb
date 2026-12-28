@@ -43,7 +43,7 @@ class TiesTest < ViewerTest
                               'href="#outline/P1" data-code="P1" ' \
                               'aria-label="P1, write the lexer" ' \
                               'data-state="unopened" ' \
-                              'data-title="write the lexer">'
+                              'data-title="write the lexer"'
     end
 
     def test_a_piece_and_its_successor_name_each_other

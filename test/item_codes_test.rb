@@ -64,13 +64,6 @@ class ItemCodesTest < ViewerTest
         assert_includes CODES.html("P1"), %(href="#outline/P1")
     end
 
-    def test_an_inert_code_is_a_span_with_no_target
-        html = CODES.html("O3", state: "waiting", inert: true)
-
-        assert_equal %(<span class="code is-waiting"><span class="l">O</span>) +
-                     %(<span class="n">3</span></span>), html
-    end
-
     def test_a_state_that_is_none_of_the_six_colours_nothing
         refute_includes CODES.html("P1", state: "bogus"), "is-bogus"
         refute_includes CODES.html("P1", state: "bogus"), "data-state"
@@ -89,10 +82,10 @@ class ItemCodesTest < ViewerTest
 
     def test_a_scope_with_no_pane_draws_inert_codes
         views = LedgerViewer::Render::Views.new(File.join(__dir__, "../views"))
-        states = { "P1" => "done" }
-        scope = LedgerViewer::Render::Scope.new(views, inert: true, states:)
+        facts = { "P1" => { state: "done" } }
+        scope = LedgerViewer::Render::Scope.new(views, inert: true, facts:)
 
-        assert_includes scope.code("P1"), %(<span class="code is-done">)
+        assert_includes scope.code("P1"), %(<span class="code is-done" )
         assert_includes scope.inline("see P1"), "see P1"
     end
 
@@ -139,7 +132,7 @@ class ItemCodesTest < ViewerTest
     def test_the_records_own_codes_are_inert
         https "/l/#{@lid}/record"
 
-        assert_match(/<span class="code[^"]*"><span class="l">/,
+        assert_match(/<span class="code[^"]*"[^>]*><span class="l">/,
                      last_response.body)
     end
 end

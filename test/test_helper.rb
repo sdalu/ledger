@@ -100,6 +100,19 @@ class ViewerTest < Minitest::Test
               "CONTENT_TYPE" => "application/json")
     end
 
+    TAG = %r{<(?:link\ rel="stylesheet"\ href|script\ src)="(/assets/[^"]+)">
+             (?:</script>)?}x
+
+    # The page `body` with the text of each stylesheet and script it links
+    # in place of the tag, in the page's order: what a test of what the
+    # browser is given reads.
+    def assembled(body)
+        body.gsub(TAG) do
+            https Regexp.last_match(1)
+            last_response.body.dup.force_encoding(Encoding::UTF_8)
+        end
+    end
+
     # An invitation spent on a password, then signed in with it.
     def sign_in(name = "alice")
         token = LedgerViewer::Accounts.invite(@db, name)

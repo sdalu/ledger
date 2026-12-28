@@ -103,7 +103,9 @@ const [url, which, address] = process.argv.slice(2);
       await p.waitForFunction(() => /renamed/.test(document.querySelector('.thr-stage')?.textContent || ''), null, {timeout: 15000});
       t('a change made elsewhere is drawn in place' + w, true);
       t('the draft is still there' + w, await draft.inputValue() === 'half a thought');
-      t('and the focus is still in it' + w, await draft.evaluate(e => e === document.activeElement));
+      // the pane is redrawn after the tree, its draft a new node focused in the same task: wait for that, not the old node
+      const kept = () => { const a = document.activeElement; return a?.matches('form[data-form="comment"] textarea') && a.value === 'half a thought'; };
+      t('and the focus is still in it' + w, await p.waitForFunction(kept, null, {timeout: 2000}).then(() => true, () => false));
     }
     await p.close();
   };

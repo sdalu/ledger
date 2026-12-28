@@ -18,7 +18,7 @@ class IndexCodesTest < ViewerTest
     end
 
     def chip(letter, number)
-        Regexp.new(%(<span class="code[^"]*"><span class="l">#{letter}) +
+        Regexp.new(%(<span class="code[^"]*"[^>]*><span class="l">#{letter}) +
                    %(</span><span class="n">#{number}</span></span>))
     end
 
@@ -31,7 +31,7 @@ class IndexCodesTest < ViewerTest
     def test_a_waiting_item_wears_the_waiting_colour
         group = @html[%r{<li class="q-group".*?</li>\n</ul>}m]
 
-        assert_includes group, %(<span class="code is-waiting">)
+        assert_includes group, %(<span class="code is-waiting" data-code="O1")
     end
 
     def test_resume_carries_the_code

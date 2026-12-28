@@ -88,7 +88,7 @@ class ThreadsPageTest < ViewerTest
     end
 
     def test_the_geometry_of_the_map_and_the_board_precedes_the_script
-        body = page
+        body = assembled(page)
 
         assert_operator body.index("globalThis.ThreadsLayout"), :<,
                         body.index("const root = document.getElementById")

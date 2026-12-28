@@ -90,7 +90,7 @@ class PaneStageTest < ViewerTest
     def test_the_page_loads_the_scripts_and_the_style_of_the_moves
         sign_in
         https "/l/#{@lid}"
-        body = last_response.body
+        body = assembled(last_response.body)
 
         assert_includes body, "window.ThreadsPane"
         assert_includes body, "const key = 'tray:'"

@@ -73,7 +73,9 @@ class PaneAnswerStartTest < ViewerTest
         sign_in
         https "/l/#{@lid}"
 
-        assert_includes last_response.body, "const startAfter = async id"
-        assert_includes last_response.body, "word: 'start'"
+        body = assembled(last_response.body)
+
+        assert_includes body, "const startAfter = async id"
+        assert_includes body, "word: 'start'"
     end
 end

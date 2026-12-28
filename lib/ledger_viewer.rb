@@ -33,7 +33,9 @@ end
 
 LedgerViewer.check_mode!
 
+require "ledger_viewer/asset_files"
 require "ledger_viewer/closed_pages"
+require "ledger_viewer/compress"
 require "ledger_viewer/config"
 require "ledger_viewer/events"
 require "ledger_viewer/form"

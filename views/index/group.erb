@@ -3,7 +3,7 @@
 <details id="q-<%= node.lid %>" open>
 <summary class="q-head"><span class="twist" aria-hidden="true"></span><a class="q-name" href="/l/<%= node.lid %>"><%= node.name %></a><span class="st is-waiting">◆ <%= node.figures.waiting %><span class="old"><%= oldest %></span></span><% if dormant %><span class="st is-dormant">dormant <%= dormant %></span><% end %></summary>
 <ul class="q-list">
-<% entries.each_with_index do |entry, at| %><li class="q-item"<%= " hidden" if at >= shown %> data-pos="<%= pos + at %>"><a class="q-link pk" <%== links[at] %>><%== code(entry.id, state: node.states[entry.id], inert: true) %><span class="q-title"><%= entry.title %></span></a><span class="q-age"><%= ages[at] %><%== markers[at] %></span><span class="q-tag"><%= entry.tag %></span></li>
+<% entries.each_with_index do |entry, at| %><li class="q-item"<%= " hidden" if at >= shown %> data-pos="<%= pos + at %>"><a class="q-link pk" <%== links[at] %>><%== node_code(node, entry.id) %><span class="q-title"><%= entry.title %></span></a><span class="q-age"><%= ages[at] %><%== markers[at] %></span><span class="q-tag"><%= entry.tag %></span></li>
 <% end %></ul>
 <% if entries.length > shown %><button class="more" type="button" data-more aria-expanded="false" data-extra="<%= entries.length - shown %>">+<%= entries.length - shown %> more</button><% end %>
 </details></li>

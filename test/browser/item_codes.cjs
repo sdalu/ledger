@@ -10,7 +10,11 @@
 // focused; every state's code is at 4.5:1 in both schemes; at 390 px a code
 // has a 24 px target. No page error. At 1280 px it saves the Outline and
 // the index as $SHOTS/$SHOT-outline.png and $SHOTS/$SHOT-index.png (tmp/
-// and p46-after by default). Prints one ok/FAIL line per check; exit 1 on
+// and p46-after by default). The one tip, in each of those places and on
+// the links page: hovering the code (clickable or inert) and focusing it, or
+// the link that holds it, gives the same content (state, next step, age;
+// risk and plan for a piece), and the same item says the same everywhere;
+// the pointer leaving or Escape closes it. Prints one ok/FAIL line per check; exit 1 on
 // any FAIL.
 const pw = require(process.env.PLAYWRIGHT_CORE);
 const path = require('path');
@@ -43,6 +47,43 @@ const shot = process.env.SHOT || 'p46-after';
     const [x, y] = await loc.evaluate(e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
     await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.up();
   };
+  // the one tip: the fields it shows now, or null while it is closed
+  const tipNow = () => p.evaluate(() => {
+    const b = document.getElementById('code-tip');
+    if (!b?.matches(':popover-open')) return null;
+    const g = k => b.querySelector('.tip-' + k)?.textContent ?? null;
+    return {head: b.querySelector('b')?.textContent, state: g('state'), next: g('next'), touched: g('touched'), risk: g('risk'), plan: g('plan')};
+  });
+  const hoverAt = async loc => {
+    await loc.evaluate(e => { const box = e.closest('.thr-mapbox'); if (box) box.scrollLeft += e.getBoundingClientRect().left - box.getBoundingClientRect().left - 20; window.scrollTo(0, scrollY + e.getBoundingClientRect().top - innerHeight / 2); });
+    const [x, y] = await loc.evaluate(e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+    await p.mouse.move(x, y);
+  };
+  const tipWell = f => !!f && /^[A-Z]\d+/.test(f.head) && !!f.state && /^(next: .+|no next step recorded)$/.test(f.next) && /^(touched .+|no time recorded)$/.test(f.touched);
+  const known = {};
+  // hover CODE, then focus ON (the code, or the link or button that holds an inert one; none where no link holds it): the same tip,
+  // closed by the pointer leaving and by Escape; the same item says the same in every place
+  const tipHere = async (name, code, on, where, drawer = false) => {
+    if (await code.evaluate(e => e instanceof SVGElement)) await hoverAt(code); else await code.hover();
+    await settle();
+    const h = await tipNow();
+    await p.mouse.move(0, 0);
+    await settle();
+    const left = await tipNow();
+    let f = h, esc = null;
+    if (on) {
+      await on.evaluate(e => e.focus({preventScroll: true}));
+      await settle();
+      f = await tipNow();
+      // a phone's drawer closes on Escape and on blur, which is not the tip's
+      if (!drawer) { await p.keyboard.press('Escape'); await settle(); esc = await tipNow(); await on.evaluate(e => e.blur()); }
+    }
+    const key = x => JSON.stringify({...x, touched: null});
+    t(`${name}: hover${on ? ' and focus' : ''} give the one tip, closed on leaving${on ? ' and on Escape' : ''} ${where}`, tipWell(h) && tipWell(f) && key(h) === key(f) && left === null && esc === null, JSON.stringify({h, f, left, esc}));
+    const id = h?.head?.split(' ')[0];
+    if (id && !(id in known)) known[id] = key(h);
+    else if (id) t(`${name}: ${id} says the same as everywhere else ${where}`, known[id] === key(h), known[id] + ' vs ' + key(h));
+  };
   const shape = id => p.evaluate(i => { const a = document.querySelector(`.thr-view:not([hidden]) a.code[data-code="${i}"]`); return a && {tag: a.tagName.toLowerCase(), href: a.getAttribute('href') || a.getAttribute('xlink:href'), label: a.getAttribute('aria-label'), halves: [...a.querySelectorAll('.l, .n, .lt, .nt')].map(h => h.textContent).join('|')}; }, id);
 
   for (const [w, h] of [[1280, 900], [390, 844]]) {
@@ -56,6 +97,7 @@ const shot = process.env.SHOT || 'p46-after';
       const loc = p.locator(`.thr-view:not([hidden]) a.code[data-code="${id}"]`).first();
       const s = await shape(id);
       t(`the ${view} draws ${id} as a real link with its two halves, named for its title ${where}`, !!s && (s.tag === 'a') && s.href === `#${view}/${id}` && s.halves.replace('|', '').startsWith(id[0]) && new RegExp('^' + id + ', ').test(s.label), JSON.stringify(s));
+      await tipHere(`the ${view}`, loc, loc, where);
       if (view === 'map') await clickAt(loc); else await loc.click();
       await waitPane(id);
       await settle();
@@ -100,7 +142,9 @@ const shot = process.env.SHOT || 'p46-after';
 
     // the pane: a code in it selects that item
     await open('outline', 'P14');
-    await p.locator('#thr-pane a.code[data-code="P13"]').first().click();
+    const paneCode = p.locator('#thr-pane a.code[data-code="P13"]').first();
+    await tipHere('the pane', paneCode, paneCode, where);
+    await paneCode.click();
     await waitPane('P13');
     t(`a code in the pane selects its item and focuses the heading ${where}`, await hash() === '#outline/P13' && await paneOn('P13'), await hash());
     const why = await p.locator('#thr-pane a.thr-why').first().getAttribute('aria-label');
@@ -113,6 +157,7 @@ const shot = process.env.SHOT || 'p46-after';
     if (await band.count()) {
       const inner = await band.evaluate(a => [a.querySelectorAll('span.code').length, a.querySelectorAll('a.code').length, a.dataset.pick]);
       t(`the band's place holds an inert code in its own link ${where}`, inner[0] === 1 && inner[1] === 0, inner.join());
+      await tipHere('the band', band.locator('span.code').first(), band, where);
       await band.click();
       await waitPane(inner[2]);
       t(`a click on the band's place selects its item and opens its pane ${where}`, await paneOn(inner[2]), (await hash()) + ' ' + inner[2]);
@@ -127,6 +172,7 @@ const shot = process.env.SHOT || 'p46-after';
     if (await rail.count()) {
       const target = await rail.getAttribute('data-item');
       t(`a rail row holds an inert code, no link inside its link ${where}`, await rail.evaluate(a => a.querySelectorAll('span.code').length === 1 && a.querySelectorAll('a').length === 0));
+      await tipHere('the rail', rail.locator('span.code').first(), rail, where, true);
       await rail.click();
       await waitPane(target);
       t(`a click on a rail row opens its item in place on this page, the pane's heading focused ${where}`, await paneOn(target) && (await p.evaluate(() => location.pathname)).endsWith('/l/' + lid), await hash());
@@ -156,6 +202,7 @@ const shot = process.env.SHOT || 'p46-after';
     const itemRef = p.locator('.thr-view[data-view="record"] a.code:visible:not([data-code^="X"]):not([data-code^="F"]):not([data-code^="C"]):not([data-code^="D"]):not([data-code^="N"])').first();
     if (await itemRef.count()) {
       const id = await itemRef.getAttribute('data-code');
+      await tipHere('the Record', itemRef, itemRef, where);
       await itemRef.click();
       await waitPane(id);
       t(`a code of an item in the Record selects it and opens its pane ${where}`, await paneOn(id), id + ' ' + await hash());
@@ -165,6 +212,8 @@ const shot = process.env.SHOT || 'p46-after';
     await p.goto(`${base}/l/${lid}/why/P14`);
     const wl = await p.evaluate(() => ({links: [...document.querySelectorAll('a.code')].map(a => a.getAttribute('href')), inert: document.querySelectorAll('span.code').length}));
     t(`the links page draws its codes as links, the heading's to the ledger page ${where}`, wl.links.length >= 1 && wl.links.every(h => h.startsWith('/l/' + lid)) && wl.links.some(h => h === `/l/${lid}#outline/P14`), JSON.stringify(wl));
+    await tipHere('the links page heading', p.locator('h1 a.code').first(), p.locator('h1 a.code').first(), where);
+    if (await p.locator('span.code[data-state]').count()) await tipHere('the links page, an inert code', p.locator('span.code[data-state]').first(), null, where);
     await p.locator(`h1 a.code`).first().click();
     await p.waitForURL(new RegExp(`/l/${lid}#outline/P14`));
     await p.waitForSelector('#thr-pane [data-pane="P14"]', {timeout: 8000}).catch(() => {});
@@ -180,6 +229,7 @@ const shot = process.env.SHOT || 'p46-after';
       const item = await qrow.getAttribute('data-item');
       const tabs = await p.evaluate(() => [...document.querySelectorAll('.q-item')].map(li => [...li.querySelectorAll('a[href]')].filter(a => a.tabIndex >= 0 && !a.dataset.att).length));
       t(`each queue row has one tab stop ${where}`, tabs.every(n => n === 1), tabs.join());
+      await tipHere('the queue', qrow.locator('span.code').first(), qrow, where);
       await qrow.click();
       await waitPane(item);
       t(`a click on a queue row opens its item in the mounted pane, the heading focused ${where}`, await paneOn(item), item);
@@ -198,6 +248,7 @@ const shot = process.env.SHOT || 'p46-after';
     const res = p.locator('.res-item:visible').first();
     if (await res.count()) {
       const item = await res.getAttribute('data-item');
+      await tipHere('Resume', res.locator('span.code').first(), res, where);
       await res.click();
       await waitPane(item);
       t(`a click on a Resume row opens its item in the pane, the heading focused ${where}`, await paneOn(item), item);
@@ -216,6 +267,7 @@ const shot = process.env.SHOT || 'p46-after';
     const since = p.locator('#since a.pk:visible').first();
     if (await since.count()) {
       const item = await since.getAttribute('data-item');
+      await tipHere('the moved-since list', since.locator('span.code').first(), since, where);
       await since.click();
       await waitPane(item);
       t(`a click on a moved-since row opens its item in the pane ${where}`, await paneOn(item), item);

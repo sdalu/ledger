@@ -64,10 +64,10 @@ module LedgerViewer
                 kit.say.html(SayForm::BLANK.with(label: NOTE))
             end
 
-            # `states`: {id => state} of the items the tree holds, which
-            # colour their codes.
-            def kit(entry, reading, token, states = {})
-                scope = @scope.page(titles(reading), states:, inert: inert?)
+            # `facts`: {id => what its code says} of the items the tree
+            # holds (CodeFacts).
+            def kit(entry, reading, token, facts = {})
+                scope = @scope.page(titles(reading), facts:, inert: inert?)
                 cases = Case.new(scope)
                 lid = entry.id
                 Kit.new(scope:, reading:, lid:, cases:,

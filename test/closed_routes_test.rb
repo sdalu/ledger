@@ -89,9 +89,12 @@ class ClosedRoutesTest < ViewerTest
     end
 
     def test_the_script_does_not_follow_a_closed_page
-        script = closed("/closed/#{gamma}")[%r{<script>(.*)</script>}m, 1]
+        url = closed("/closed/#{gamma}")[
+            %r{<script src="(/assets/viewer\.\h{16}\.js)">}, 1
+        ]
 
-        refute_nil script
-        SCRIPT.each { assert_includes script, it }
+        refute_nil url
+        https url
+        SCRIPT.each { assert_includes last_response.body, it }
     end
 end

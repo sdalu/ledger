@@ -31,6 +31,14 @@ module LedgerViewer
             raise ConfigError, "prefix: a path, /name, not #{given}"
         end
 
+        # `text` with the prefix in each root-relative URL it writes in an
+        # attribute (URL); a page's, and a script's or a stylesheet's.
+        def self.prefixed(text, prefix)
+            return text if prefix.empty?
+
+            text.gsub(URL) { "#{it[0..-2]}#{prefix}/" }
+        end
+
         # The Rack app serving `app` at `prefix` ("" or "/path"); the app
         # itself when there is none.
         def self.at(prefix, app)
@@ -51,7 +59,7 @@ module LedgerViewer
             text = +""
             body.each { text << it }
             body.close if body.respond_to?(:close)
-            text = text.gsub(URL) { "#{it[0..-2]}#{@prefix}/" }
+            text = self.class.prefixed(text, @prefix)
             headers["content-length"] = text.bytesize.to_s
             [status, headers, [text]]
         end

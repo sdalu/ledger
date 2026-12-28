@@ -5,21 +5,18 @@ require_relative "age"
 module LedgerViewer
     module Render
         # The page around a body, with the viewer script on and no
-        # MathJax: the stylesheet and the script of public/ inline (the
-        # page's policy allows inline style and script only), the
-        # script's icon slots filled.
+        # MathJax: the stylesheet and the script of public/ linked, by
+        # the URL Assets gives them (the page's policy allows scripts and
+        # styles from its own origin, and no inline script).
         class Page
-            SLOTS = { "__ICON_X__" => "x",
-                      "__ICON_MAXIMIZE__" => "maximize-2" }.freeze
             LOOK = { index: false, links: false, threads: false,
                      closed: false, styles: [].freeze,
                      scripts: [].freeze }.freeze
 
-            def initialize(views, scope, stylesheet, javascript)
+            def initialize(views, scope, assets)
                 @views = views
                 @scope = scope
-                @css = File.read(stylesheet, encoding: "UTF-8")
-                @js = script(javascript)
+                @assets = assets
             end
 
             # How a page looks beyond its body (LOOK): index,
@@ -28,8 +25,9 @@ module LedgerViewer
             # swaps; threads, the page is a ledger's threads page, whose
             # data the script follows; closed, the page is a closed
             # ledger's or the list of them, read-only, which the script
-            # never updates; styles, more stylesheets' text, after the
-            # viewer's; scripts, more scripts' text, after the viewer's.
+            # never updates; styles, the names of more stylesheets of
+            # public/, after the viewer's; scripts, the names of more
+            # scripts of public/, after the viewer's.
             def html(title:, body:, stamp:, **look)
                 unknown = look.keys - LOOK.keys
                 raise ArgumentError, "unknown: #{unknown}" if unknown.any?
@@ -51,15 +49,20 @@ module LedgerViewer
                 @views.render("shared/page", @scope,
                               locals.merge(title: Age.strip(title),
                                            body: Age.mark(body),
-                                           css: @css, js: @js),
+                                           **urls(locals)),
                               verbatim: true)
             end
 
-            def script(file)
-                source = File.read(file, encoding: "UTF-8")
-                SLOTS.reduce(source) do |text, (slot, name)|
-                    text.gsub(slot, Icons.icon(name))
-                end
+            # The favicon's URL and the stylesheets' and scripts' (the
+            # viewer's own first), in the order the page loads them.
+            def urls(locals)
+                { favicon: @assets.url("favicon.svg"),
+                  sheets: urls_of("viewer.css", locals[:styles]),
+                  scripts: urls_of("viewer.js", locals[:scripts]) }
+            end
+
+            def urls_of(first, more)
+                [first, *more].map { @assets.url(it) }
             end
         end
     end

@@ -9,4 +9,6 @@ $LOAD_PATH.unshift File.expand_path("../lib", __dir__)
 
 require "ledger_viewer"
 
-run LedgerViewer::Web.configured(LedgerViewer::Config.load).new
+run LedgerViewer::Compress.wrap(
+    LedgerViewer::Web.configured(LedgerViewer::Config.load).new
+)

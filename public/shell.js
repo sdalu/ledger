@@ -103,7 +103,7 @@
     const sel = t?.sel?.();
     if (!sel || !t.path || !t.nodes().length) return '';
     const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-    const row = n => `<a href="#${t.view()}/${n.id}" data-pick="${n.id}">${ItemCode.html(n.id, {state: n.state, title: n.title, inert: true})} ${esc(n.title)}</a>`;
+    const row = n => `<a href="#${t.view()}/${n.id}" data-pick="${n.id}">${ItemCode.html(n.id, {...ItemCode.facts(n), inert: true})} ${esc(n.title)}</a>`;
     return `<h3>Branch</h3><p class="thr-branch">${t.path(sel).map(row).join(' › ')}</p>`;
   };
   const drawBranch = () => {

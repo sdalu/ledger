@@ -50,13 +50,7 @@
 
   const pad = n => String(n).padStart(2, '0');
   const fmt = ms => { const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
-  const age = ms => {
-    const m = Math.max(0, Math.round((Date.now() - ms) / 60000));
-    if (m < 1) return 'just now';
-    if (m < 60) return `${m} min ago`;
-    if (m < 2880) return `${Math.round(m / 60)} h ago`;
-    return `${Math.round(m / 1440)} d ago`;
-  };
+  const age = ItemCode.age;
   const when = ms => ms ? `${fmt(ms)} (${age(ms)})` : 'not recorded';
 
   // answers filed and not read, in a thread and everything under it
@@ -108,7 +102,7 @@
   const chip = n => `<span class="thr-chip is-${n.state}">${n.state}</span>`;
   const pin = n => n.id === model.here ? '<span class="thr-pin">◉ you are here</span>' : '';
   // the item's code, a link that selects it in the view shown; inert where it sits in a link of its own. A title link beside a code does what the code does, so it is no tab stop
-  const code = (n, inert = false) => ItemCode.html(n.id, {state: n.state, title: n.title, view: view === 'record' ? 'outline' : view, inert});
+  const code = (n, inert = false) => ItemCode.html(n.id, {...ItemCode.facts(byId[n.id] || n), view: view === 'record' ? 'outline' : view, inert});
   const link = (n, inner, stop = true) => `<a href="#${view}/${n.id}" data-go="${view}" data-id="${n.id}"${stop ? ' tabindex="-1"' : ''}>${inner}</a>`;
   // what the user owes, in the item's own words (a waiting thread's reason), on the row, the card and the box
   const owing = n => n.state === 'waiting' && n.reason ? `<span class="thr-owes">${esc(n.reason)}</span>` : '';
@@ -197,7 +191,7 @@
     return ids;
   };
   const mapIsOpen = (n, onPath) => mapOpen.has(n.id) ? mapOpen.get(n.id) : n.group ? onPath.has(n.id) : defaultOpen(n, onPath);
-  const scode = (n, x, y, w) => ItemCode.svg(n.id, {state: n.state, title: n.title, view: 'map'}, x, y, w);
+  const scode = (n, x, y, w) => ItemCode.svg(n.id, {...ItemCode.facts(n), view: 'map'}, x, y, w);
   const foldButton = (n, b, x, y) => b.hasKids ? `<g class="thr-fold" data-fold="${n.id}" data-id="${n.id}" tabindex="0" role="button" aria-expanded="${!b.hidden}" aria-label="${b.hidden ? 'Unfold' : 'Fold'} ${esc(n.group ? n.word : n.title)}"><rect x="${x + b.w + 4}" y="${y + b.h / 2 - 10}" width="20" height="20" rx="10"/><text x="${x + b.w + 14}" y="${y + b.h / 2 + 4.5}" text-anchor="middle">${b.hidden ? '+' : '−'}</text></g>` : '';
   const mapNode = (b, onPath) => {
     const n = mapById[b.id], x = b.x, y = b.y;
@@ -400,10 +394,6 @@
     });
   };
   const render = () => keepFocus(draw);
-
-  /* the tip of a code says more here than anywhere: where the thread stands and what comes next */
-  const hintHTML = n => `<b>${n.id} · ${esc(n.title)}</b>${n.state}${n.reason ? ' — ' + esc(n.reason) : ''}<br>${esc(n.next ? 'next: ' + n.next : 'no next step recorded')}<br>${n.touched ? 'touched ' + age(n.touched) : 'no time recorded'}<br><i>click selects it and opens its pane · keys 1 to 6 switch view · Esc dismisses</i>`;
-  ItemCode.tipOf = el => { const n = byId[el.dataset.code]; return n ? hintHTML(n) : null; };
 
   /* a code selects its item in place and opens the pane on it; a record's code reveals the record */
   const open = (id, lid) => {

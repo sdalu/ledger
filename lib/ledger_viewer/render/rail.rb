@@ -37,6 +37,7 @@ module LedgerViewer
                     pin = found.pin
                     link = @view.link(found.node.lid, pin[:id])
                     @view.part("resume", name: found.name, pin:, link:,
+                                         node: found.node,
                                          at: IndexSay.when(pin[:at], @view.now),
                                          marker: marker(found))
                 end.join

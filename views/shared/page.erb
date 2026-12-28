@@ -4,9 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><%= title %></title>
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<style><%== css %></style>
-<% styles.each do |style| %><style><%== style %></style>
+<link rel="icon" href="<%= favicon %>" type="image/svg+xml">
+<% sheets.each do |sheet| %><link rel="stylesheet" href="<%= sheet %>">
 <% end %>
 </head>
 <body data-root="/" data-stamp="<%= stamp %>"<% if index %> data-page="index"<% end %><% if links %> data-page="links"<% end %><% if threads %> data-page="threads"<% end %><% if closed %> data-page="closed"<% end %>>
@@ -14,8 +13,7 @@
 <%== body %>
 <% if closed %><p class="live-note">Closed ledgers are read-only: nothing is sent from these pages, and they do not change.</p><% else %><p class="live-note">Rebuilt from the journal on every request; a change made elsewhere updates the changed parts in place, and a part you hold says so and waits for you. What you send goes to the ledger's inbox, never into the ledger: its session files it there.</p><% end %>
 </main>
-<% if live %><script><%== js %></script>
-<% scripts.each do |script| %><script><%== script %></script>
+<% if live %><% scripts.each do |script| %><script src="<%= script %>"></script>
 <% end %><% end %>
 </body>
 </html>

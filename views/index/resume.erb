@@ -1,2 +1,2 @@
 <%# Built by Render::Index. %>
-<li class="res"><span class="res-proj"><%= name %></span><a class="res-item pk" <%== link %>><%== code(pin[:id], state: pin[:state], inert: true) %> <%= pin[:title] %></a><span class="res-when"><%= at %><%== marker %></span></li>
+<li class="res"><span class="res-proj"><%= name %></span><a class="res-item pk" <%== link %>><%== node_code(node, pin[:id]) %> <%= pin[:title] %></a><span class="res-when"><%= at %><%== marker %></span></li>

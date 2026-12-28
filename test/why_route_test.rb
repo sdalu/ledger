@@ -38,8 +38,8 @@ class WhyRouteTest < ViewerTest
         all = %(<p class="crumbs"><a href="/">All ledgers</a>)
 
         assert_includes body, %(#{all} / <a href="/l/#{@lid}">)
-        assert_includes body,
-                        %(Why <a class="code" href="/l/#{@lid}#outline/P1")
+        assert_match(%r{Why <a class="code[^"]*" href="/l/#{@lid}#outline/P1"},
+                     body)
         https why("X1")
 
         assert_includes last_response.body,
@@ -49,7 +49,7 @@ class WhyRouteTest < ViewerTest
     def test_the_page_carries_the_links_stylesheet_after_the_viewers
         sign_in
         https why("P1")
-        body = last_response.body
+        body = assembled(last_response.body)
         viewer = body.index("--space-xs:")
         links = body.index(".links-columns {")
 

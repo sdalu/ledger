@@ -83,7 +83,9 @@ class BandGroupsTest < ViewerTest
         sign_in
         https "/l/#{@lid}"
 
-        assert_includes last_response.body, "data-group-send"
-        assert_includes last_response.body, "-all'"
+        body = assembled(last_response.body)
+
+        assert_includes body, "data-group-send"
+        assert_includes body, "-all'"
     end
 end

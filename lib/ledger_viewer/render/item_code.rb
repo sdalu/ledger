@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "item_code_attrs"
 require_relative "text"
 
 module LedgerViewer
@@ -12,7 +13,9 @@ module LedgerViewer
         # page's script selects in place; a record's code (X, F, C, N, D)
         # reveals its record; where the code sits inside a link already,
         # or the page has no pane, it is an inert span and the row, or
-        # nothing, is the target.
+        # nothing, is the target. Both carry the same data attributes
+        # (ItemCodeAttrs), from which public/item_code.js draws the one
+        # tip.
         module ItemCode
             ID = /\A([A-Z])([0-9]+)\z/
             # The codes of what the Record holds, not of a thread.
@@ -27,10 +30,17 @@ module LedgerViewer
             # that is not the page's, `view` the ledger-page view a link
             # opens in, `href` a destination of its own, `attrs` more
             # attributes, already written, for the element (a tip's
-            # anchor).
-            Look = Data.define(:state, :title, :lid, :view, :href, :attrs) do
+            # anchor); the rest is what the tip says: `reason` why it
+            # stands in its state, `next_step`, `touched` as an ISO 8601
+            # time, `risk` a piece's rating (0 to 10) and `plan` the first
+            # line of its plan.
+            Look = Data.define(:state, :title, :lid, :view, :href, :attrs,
+                               :reason, :next_step, :touched, :risk,
+                               :plan) do
                 def initialize(state: nil, title: nil, lid: nil,
-                               view: "outline", href: nil, attrs: "")
+                               view: "outline", href: nil, attrs: "",
+                               reason: nil, next_step: nil, touched: nil,
+                               risk: nil, plan: nil)
                     super
                 end
             end
@@ -46,16 +56,21 @@ module LedgerViewer
 
                 look = Look.new(**look)
                 halves = halves(found)
-                return span(look, halves) if inert
+                return span(look, ItemCodeAttrs.data(id, look), halves) if inert
 
-                %(<a class="#{klass(look.state)}" ) +
-                    %(href="#{target(id, look)}" ) +
-                    "#{data(id, look)}#{look.attrs}>#{halves}</a>"
+                link(id, look, halves)
             end
 
-            def span(look, halves)
-                %(<span class="#{klass(look.state)}"#{look.attrs}>) +
+            def span(look, data, halves)
+                %(<span class="#{klass(look.state)}" #{data}#{look.attrs}>) +
                     "#{halves}</span>"
+            end
+
+            def link(id, look, halves)
+                %(<a class="#{klass(look.state)}" ) +
+                    %(href="#{target(id, look)}" ) +
+                    "#{ItemCodeAttrs.data(id, look, named: true)}" \
+                    "#{look.attrs}>#{halves}</a>"
             end
 
             def id?(text) = ID.match?(text.to_s)
@@ -81,19 +96,6 @@ module LedgerViewer
 
                 at = record?(id) ? "record/#{id}" : "#{look.view}/#{id}"
                 look.lid ? "/l/#{look.lid}##{at}" : "##{at}"
-            end
-
-            def data(id, look)
-                title = look.title.to_s
-                said = title.empty? ? id : "#{id}, #{title}"
-                list = [%(data-code="#{id}"),
-                        %(aria-label="#{Text.escape(said)}")]
-                list << %(data-state="#{look.state}") if
-                    STATES.include?(look.state.to_s)
-                list << %(data-title="#{Text.escape(title)}") unless
-                    title.empty?
-                list << %(data-lid="#{look.lid}") if look.lid
-                list.join(" ")
             end
         end
     end

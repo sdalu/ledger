@@ -26,7 +26,7 @@
   const yours = store(PLACE);
 
   // the code of an item as the band draws it: inert, for every one sits in a link of its own; the staged tray's, beside a button, is a link
-  const code = (n, inert = true) => ItemCode.html(n.id, {state: n.state, title: n.title, view: T().view() === 'record' ? 'outline' : T().view(), inert});
+  const code = (n, inert = true) => ItemCode.html(n.id, {...ItemCode.facts(n), view: T().view() === 'record' ? 'outline' : T().view(), inert});
   // a place: its destination first (the code and the title), what kind of place after it in a mark the narrow band drops
   const place = (glyph, label, n, pre = '') => n ? `<span class="band-pos is-${label.split(' ')[0]}">${pre}<a href="#${T().view()}/${n.id}" data-pick="${n.id}" title="${label}: ${esc(n.title)}" aria-label="${label}: ${esc(n.title)}">${glyph} ${code(n)} ${esc(n.title)}</a><span class="band-mark">${label}</span></span>` : '';
   const pickedUp = n => (T().model().band.pickups || []).includes(n.id);

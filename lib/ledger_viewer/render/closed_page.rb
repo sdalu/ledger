@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "closed_banner"
+require_relative "code_facts"
 require_relative "goals"
 require_relative "head"
 require_relative "ledger_page"
@@ -24,13 +25,15 @@ module LedgerViewer
                 @closed = closed
             end
 
-            # The page of the closed ledger `entry`, its document `data`.
-            def html(entry, data, stamp, token)
+            # The page of the closed ledger `entry`, its document `data`;
+            # `scripts`: the script that draws the tip of its codes.
+            def html(entry, data, stamp, token, scripts: [])
                 reading = Reading.new(data)
-                body = body(entry, reading, token)
+                facts = CodeFacts.read(@ledgers, entry, data)
+                body = body(entry, reading, token, facts)
                 name = Helpers.project_name(entry.project, entry.path)
                 @page.html(title: "Ledger #{name}", body: body.join, stamp:,
-                           closed: true)
+                           closed: true, scripts:)
             end
 
             private
@@ -39,8 +42,8 @@ module LedgerViewer
             def inert? = true
 
             # [the top half of the body, the rest of it].
-            def body(entry, reading, token)
-                kit = kit(entry, reading, token)
+            def body(entry, reading, token, facts)
+                kit = kit(entry, reading, token, facts)
                 head = Head.new(kit, entry, "", on: nil)
                 [ClosedBanner.html(entry, @closed) + head.html +
                     layout(kit),

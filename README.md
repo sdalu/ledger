@@ -1186,7 +1186,7 @@ there is no route for it.
 **The ledger page.** `/l/ID` of a live ledger is one page: the ledger as
 a tree of threads in six views (`public/threads.js`,
 `public/threads_layout.js`, `public/threads_pane.js`, `public/threads.css`,
-`public/threads_pane.css`, all inline in the page): *Outline*, *Map*,
+`public/threads_pane.css`, linked by the page): *Outline*, *Map*,
 *Focus*, *Board*, *Answers* and *Record*, with the band above them and the
 pane of the selected item beside them (under them, as a sheet, on a phone).
 **The shell.** The index and the ledger page share one shell
@@ -1255,9 +1255,17 @@ half, the number on the chip's own, in the item's state colour (each kept
 `<a class="code" href="#VIEW/ID" data-code="ID">`, another ledger's
 `/l/LID#VIEW/ID`, named "ID, title"; a click or Enter selects the item in
 place and opens its pane (on the index, the mounted one), the focus on the
-pane's heading; hovering or focusing it gives one tip (title, state, and on
-the ledger page next step and age; Escape dismisses it), a popover placed by
-CSS anchor positioning; on a phone it has a 24 px target. A record's code
+pane's heading; on a phone it has a 24 px target. Every code, link or inert,
+carries the same data attributes (`data-code`, `-state`, `-title`, `-reason`,
+`-next`, `-touched` as an ISO time, and for a piece `-risk` and `-plan`, the
+first line of its plan cut at 80 characters), written by both producers from
+`Render::CodeFacts` (the server's pages) or the page's nodes (the script's),
+and `public/item_code.js` draws from them alone the one tip, a popover placed
+by CSS anchor positioning: code and title, state and reason, next step (or
+"no next step recorded"), last touched as an age, a piece's risk (N/10) and
+plan. It opens on hover over any code, and on focus of a clickable code or of
+the link or button that holds an inert one; mouse out, focus out and Escape
+close it. A record's code
 (X, F, C, N, D) reveals its record instead: the Record tab, or the pane
 when the record is there, scrolled to, opened and focused
 (`#record/X3`). Where a code sits inside a link of its own (a row, the
@@ -2015,9 +2023,19 @@ user. On the network, sign-in is the authentication: name a `lan`
 network only where every device on it is the user's.
 
 The routes. Open to anyone: `GET /health` (answers `ok`), `/sign-in`,
-`/invite` and the files of `public/` (`/viewer.css`, `/viewer.js`,
-`/index.css`, `/index.js`, `/threads.css`, `/threads_pane.css`, `/threads_moved.css`, `/threads.js`, `/threads_pane.js`, `/threads_staged.js`, `/threads_waits.js`, `/threads_groups.js`, `/threads_layout.js`, and `/favicon.svg`, the icon every page names so that no browser asks for a `/favicon.ico` that would be a 404), with
-sesam's JSON routes. Behind the
+`/invite` and `/assets/NAME`, the files of `public/` (the stylesheets,
+the scripts and `favicon.svg`, the icon every page names so that no
+browser asks for a `/favicon.ico` that would be a 404). A page links each
+by a name carrying a digest of the bytes it is sent with
+(`/assets/viewer.0123456789abcdef.css`; the prefix is in the bytes of a
+file as it is in a page's), and the file is sent `public, max-age=31536000,
+immutable`: a changed file is another name, so a browser fetches a file once.
+A page's policy allows scripts and styles from its own origin and no
+inline script (`script-src 'self'`; `style-src` keeps `'unsafe-inline'`
+for the style attributes the pages and the script set); the page itself
+stays `no-store`. A client that accepts gzip gets pages, files and JSON
+compressed (`Compress`, outside `Mount`), and the event stream never.
+Open too: sesam's JSON routes. Behind the
 sign-in: `/` (the index), `/l/ID` (a ledger's page; ID is ten hex
 digits), `/l/ID/why/P<n>` or `/l/ID/why/X<n>` (the links page of a piece
 or a decision: what led to it, what it led to; an id the ledger does not

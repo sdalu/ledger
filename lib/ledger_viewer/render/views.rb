@@ -58,22 +58,23 @@ module LedgerViewer
         # markup from a ledger's text.
         class Scope
             # tips and titles: a ledger page's tooltips, and the titles of
-            # its items, which an id link carries as a tip; states: the
-            # state of each item, which colours its code; inert: whether the
-            # page has no pane, so that a code is no link.
-            def initialize(views, tips: nil, titles: {}, states: {},
+            # its items, which an id link carries as a tip; facts: what
+            # each item's code says (CodeFacts), its state among it, which
+            # colours the code; inert: whether the page has no pane, so
+            # that a code is no link.
+            def initialize(views, tips: nil, titles: {}, facts: {},
                            inert: false)
                 @views = views
                 @tips = tips
                 @titles = titles
-                @states = states
+                @facts = facts
                 @inert = inert
             end
 
             # A scope of its own for one page: its own tips, its titles and
-            # the states of its items (those of this scope when not given).
-            def page(titles = @titles, states: @states, inert: @inert)
-                Scope.new(@views, tips: Tips.new, titles:, states:, inert:)
+            # the facts of its items (those of this scope when not given).
+            def page(titles = @titles, facts: @facts, inert: @inert)
+                Scope.new(@views, tips: Tips.new, titles:, facts:, inert:)
             end
 
             def tip(text, hidden: false) = @tips.tip(text, hidden:)
@@ -85,16 +86,23 @@ module LedgerViewer
 
             def chip(text, attrs = "") = Helpers.chip(text, attrs)
 
-            # The code of item ID as ItemCode draws it, its title and state
-            # the page's; `inert` for one inside a link of its own.
-            def code(id, inert: @inert, state: @states[id], title: @titles[id],
-                     **more)
-                ItemCode.html(id, state:, title:, inert:, **more)
+            # The code of item ID as ItemCode draws it, what it says the
+            # page's (its facts, else its title); `inert` for one inside a
+            # link of its own.
+            def code(id, inert: @inert, **more)
+                said = { title: @titles[id], **@facts.fetch(id, {}) }
+                ItemCode.html(id, inert:, **said, **more)
+            end
+
+            # The code of the item ID of a Node of the index, inert: it is
+            # drawn inside a link to the item.
+            def node_code(node, id, **more)
+                code(id, inert: true, **node.facts.fetch(id, {}), **more)
             end
 
             # The code of ID when the page knows the item, else nil.
             def known_code(id)
-                code(id) if @states.key?(id) || @titles.key?(id)
+                code(id) if @facts.key?(id) || @titles.key?(id)
             end
 
             # What turns an id of a text into a code: none on a page that

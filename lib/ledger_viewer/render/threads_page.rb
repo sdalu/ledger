@@ -7,6 +7,7 @@ require_relative "helpers"
 require_relative "reading"
 require_relative "thread_state"
 require_relative "threads_band"
+require_relative "threads_nodes"
 require_relative "threads_shell"
 require_relative "threads_tree"
 require_relative "written"
@@ -81,12 +82,10 @@ module LedgerViewer
                       "flagged" => "a thread rule or the tree raised it" }
                     .freeze
 
-            # `dir` holds the styles and scripts of ThreadsShell.
-            def initialize(views, scope, page, dir)
+            def initialize(views, scope, page)
                 @views = views
                 @scope = scope
                 @page = page
-                @dir = dir
             end
 
             # The page of the ledger `entry`: its Reading and the Facts of
@@ -99,8 +98,8 @@ module LedgerViewer
                                      verbatim: true)
                 @page.html(title: "Ledger #{shown[:name]}", body:,
                            stamp: shell.stamp, threads: true,
-                           styles: ThreadsShell::STYLES.map { file(it) },
-                           scripts: ThreadsShell::SCRIPTS.map { file(it) })
+                           styles: ThreadsShell::STYLES,
+                           scripts: ThreadsShell::SCRIPTS)
             end
 
             # The tree as the document the script reads: `nodes` in the
@@ -108,32 +107,15 @@ module LedgerViewer
             # on. Nothing in it changes with the clock: a request that finds
             # the ledger as it was draws the same data.
             def self.document(tree, reading, stamp, waker_on)
-                { nodes: tree.nodes.map { with_trigger(it, tree) },
+                { nodes: ThreadsNodes.of(tree),
                   here: tree.here&.id,
                   first: tree.default&.id,
                   asks: tree.answers.map(&:to_h),
                   rev: stamp, band: ThreadsBand.of(reading, waker_on) }
             end
 
-            # The node, the trigger its thread holds (nil for none) and the
-            # flags the ledger raises on it.
-            def self.with_trigger(node, tree)
-                node(node).merge(trigger: tree.trigger_of(node.id),
-                                 flags: tree.flags_of(node.id),
-                                 attach: tree.reading.attachments_of(node.id))
-            end
-
-            def self.node(node)
-                { id: node.id, kind: node.kind, title: node.title,
-                  state: node.state, parent: node.parent,
-                  parented: node.parented, children: node.children,
-                  next: node.next_step, ret: node.return_point,
-                  reason: node.reason, inside: node.open_inside,
-                  opened: ms(node.opened),
-                  touched: ms(node.touched), unread: node.unread }
-            end
-
-            def self.ms(time) = time && (time.to_f * 1000).round
+            # The node as the script reads it.
+            def self.node(node) = ThreadsNodes.node(node)
 
             # JSON for a script element: no `<` in it, so no `</script>`.
             def self.script_json(document)
@@ -151,12 +133,6 @@ module LedgerViewer
                   token: shell.token, tabs: TABS, legend: LEGEND, marks: MARKS,
                   kept: ThreadState::KEPT,
                   json: self.class.script_json(doc) }
-            end
-
-            # public/NAME, read once.
-            def file(name)
-                (@files ||= {})[name] ||=
-                    File.read(File.join(@dir, name), encoding: "UTF-8")
             end
         end
     end

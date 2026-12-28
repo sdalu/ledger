@@ -1,24 +1,24 @@
 # frozen_string_literal: true
 
-require_relative "../links_graph"
 require_relative "age"
+require_relative "assets"
 require_relative "closed_list"
 require_relative "closed_page"
+require_relative "code_facts"
 require_relative "helpers"
 require_relative "index"
 require_relative "notices"
 require_relative "ledger_page"
+require_relative "links_page"
 require_relative "page"
 require_relative "rail_nodes"
 require_relative "reading"
 require_relative "stamp"
-require_relative "state_words"
 require_relative "threads_page"
 require_relative "threads_pane"
 require_relative "threads_shell"
 require_relative "threads_tree"
 require_relative "views"
-require_relative "why"
 
 module LedgerViewer
     module Render
@@ -27,12 +27,15 @@ module LedgerViewer
         class Renderer
             VIEWS = File.expand_path("../../../views", __dir__)
 
+            # The files of public/, under the URLs the pages link them by.
+            attr_reader :assets
+
             def initialize(config, ledgers, views_dir: VIEWS)
                 views = Views.new(views_dir)
                 scope = Scope.new(views)
-                page = Page.new(views, scope, config.stylesheet, config.script)
-                @dir = File.dirname(config.stylesheet)
-                @index = Index.new(views, scope, page, @dir)
+                @assets = Assets.new(config.public_dir, prefix: config.prefix)
+                page = Page.new(views, scope, @assets)
+                @index = Index.new(views, scope, page)
                 @ledger = LedgerPage.new(scope, page, ledgers, config)
                 @page = page
                 @ledgers = ledgers
@@ -63,7 +66,7 @@ module LedgerViewer
                 data = @ledgers.read(entry)
                 tree = ThreadsTree.new(Reading.new(data), facts)
                 Age.mark(@ledger.record(entry, data, token, facts.noticed,
-                                        StateWords.of(tree)))
+                                        CodeFacts.of(tree)))
             end
 
             # The pane of item `id` of the ledger `entry`, a fragment, or
@@ -98,8 +101,9 @@ module LedgerViewer
             # (Ledgers::Closed).
             def closed_ledger(closed, token)
                 entry = closed.entry
+                scripts = %w[item_code.js]
                 @ledger.read_only(closed).html(entry, @ledgers.read(entry), "",
-                                               token)
+                                               token, scripts:)
             end
 
             # The links page of piece or decision `id` of the ledger
@@ -108,14 +112,12 @@ module LedgerViewer
             # ledger's (`closed`) is read-only like its page.
             def links(entry, id, closed: false)
                 name = Helpers.project_name(entry.project, entry.path)
-                locals = links_locals(entry, id, @ledgers.read(entry), name)
-                body = @views.render("ledger/links", @scope, locals)
+                body = links_page.body(entry, id, name)
                 look = if closed then { closed: true, stamp: "" }
                        else { links: true, stamp: Stamp.of(@ledgers.all) }
                        end
                 @page.html(title: "Why #{id} — #{name}", body:,
-                           styles: [public_file("links.css")],
-                           scripts: [public_file("item_code.js")],
+                           styles: %w[links.css], scripts: %w[item_code.js],
                            **look)
             end
 
@@ -143,29 +145,14 @@ module LedgerViewer
                            moved: @ledgers.moved_since(entry))
             end
 
-            # The links page's parts: its view, the links of its ids to
-            # their pages, the crumbs back to the ledger, and the way to
-            # the start's own row on the ledger page.
-            def links_locals(entry, id, data, name)
-                lid = entry.id
-                href = lambda do |to|
-                    Why.path(lid, to) if Why::STARTABLE.match?(to)
-                end
-                { view: LinksGraph.call(data, id), href:,
-                  crumbs: Why.crumbs(lid, name),
-                  card: Why.card(lid, id, Reading.new(data).decision_ids) }
+            def links_page
+                @links_page ||= LinksPage.new(@views, @scope, @ledgers)
             end
 
             def rail_nodes = @rail_nodes ||= RailNodes.new(@ledgers)
 
             def threads_page
-                @threads_page ||= ThreadsPage.new(@views, @scope, @page, @dir)
-            end
-
-            # public/NAME, read once, beside the viewer's stylesheet.
-            def public_file(name)
-                (@public ||= {})[name] ||=
-                    File.read(File.join(@dir, name), encoding: "UTF-8")
+                @threads_page ||= ThreadsPage.new(@views, @scope, @page)
             end
         end
     end

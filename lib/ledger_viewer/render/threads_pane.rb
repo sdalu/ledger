@@ -2,13 +2,13 @@
 
 require_relative "../say_tree_items"
 require_relative "age"
+require_relative "code_facts"
 require_relative "pane_age"
 require_relative "pane_entries"
 require_relative "pane_forms"
 require_relative "pane_kinds"
 require_relative "pane_stands"
 require_relative "pane_text"
-require_relative "state_words"
 require_relative "text"
 require_relative "why"
 
@@ -36,7 +36,7 @@ module LedgerViewer
                 @reading = reading
                 @tree = tree
                 @scope = scope.page(titles_of(tree),
-                                    states: StateWords.of(tree))
+                                    facts: CodeFacts.of(tree))
                 @lid = ids.fetch(:lid)
                 @token = ids.fetch(:token)
                 @mockups = ids.fetch(:mockups)

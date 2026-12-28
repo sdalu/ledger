@@ -493,7 +493,8 @@
     background: var(--ink);
     box-shadow: var(--shadow);
     pointer-events: none;
-    & b { display: block; margin-block-end: 0.125rem; }
+    & b, & span { display: block; }
+    & b { margin-block-end: 0.125rem; }
     @supports not (position-area: bottom) { inset: 10vh 0 auto; margin-inline: auto; }
     @media (forced-colors: active) { border: 1px solid CanvasText; }
   }

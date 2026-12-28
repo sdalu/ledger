@@ -202,7 +202,7 @@
   /* messages: a code of an item in them is a link that selects it */
   const linked = text => esc(text).replace(/\b([GPOUZ][1-9]\d*)\b/g, (m, id) => {
     const n = T().byId(id);
-    return n ? ItemCode.html(id, {state: n.state, title: n.title, view: T().view() === 'record' ? 'outline' : T().view()}) : m;
+    return n ? ItemCode.html(id, {...ItemCode.facts(n), view: T().view() === 'record' ? 'outline' : T().view()}) : m;
   });
   let toastTimer = 0;
   const toast = text => {

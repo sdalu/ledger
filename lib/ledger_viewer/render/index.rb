@@ -27,14 +27,13 @@ module LedgerViewer
             NOBODY = %(<span class="muted">No session has written yet.) \
                      "</span>"
 
-            # `dir` holds the scripts and styles the page shares with the
-            # ledger page (threads.css, threads_pane.css, threads_pane.js)
-            # and its own (index.css, index.js).
-            def initialize(views, scope, page, dir)
+            # STYLES and SCRIPTS name the files of public/ the page shares
+            # with the ledger page (threads.css, threads_pane.css,
+            # threads_pane.js) and its own (index.css, index.js).
+            def initialize(views, scope, page)
                 @views = views
                 @scope = scope
                 @page = page
-                @dir = dir
             end
 
             # SOURCES: a Source for each live ledger; `stamp` the page's
@@ -47,8 +46,7 @@ module LedgerViewer
                 summary = IndexSummary.new(nodes, roots)
                 body = body(view, nodes, roots, summary, token)
                 @page.html(title: title(summary), body:, stamp:, index: true,
-                           styles: STYLES.map { file(it) },
-                           scripts: SCRIPTS.map { file(it) })
+                           styles: STYLES, scripts: SCRIPTS)
             end
 
             # What the ledger page's rail says (Rail#page) of NODES, the
@@ -119,7 +117,7 @@ module LedgerViewer
                 link = view.link(node.lid, id)
                 %(◎ You were here: <a class="pk" #{link}>) +
                     "#{Text.escape(node.name)} › " \
-                    "#{@scope.code(id, state: node.states[id], inert: true)} " \
+                    "#{@scope.node_code(node, id)} " \
                     "#{Text.escape(found.pin[:title])}</a>"
             end
 
@@ -130,12 +128,6 @@ module LedgerViewer
                     "#{summary.waiting} waiting on you</span></a> in " \
                     "#{count} ledger#{Helpers.plural(count)}" \
                     "#{Text.escape(oldest)}"
-            end
-
-            # public/NAME, read once.
-            def file(name)
-                (@files ||= {})[name] ||=
-                    File.read(File.join(@dir, name), encoding: "UTF-8")
             end
         end
     end

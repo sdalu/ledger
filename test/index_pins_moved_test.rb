@@ -17,7 +17,7 @@ class IndexPinsMovedTest < ViewerTest
     def test_each_row_carries_its_pin_and_the_band_the_newest
         html = page
 
-        chip = %(<span class="code[^"]*"><span class="l">P</span>) +
+        chip = %(<span class="code[^"]*"[^>]*><span class="l">P</span>) +
                %(<span class="n">1</span></span>)
         assert_match(/◉ #{chip}/, row(html, @figures))
         here = %(◎ You were here: <a class="pk" )

@@ -54,6 +54,6 @@ class BandClosingTest < ViewerTest
         sign_in
         https "/l/#{@lid}"
 
-        assert_includes last_response.body, "thr-closing"
+        assert_includes assembled(last_response.body), "thr-closing"
     end
 end

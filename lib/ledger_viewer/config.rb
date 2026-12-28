@@ -83,10 +83,9 @@ module LedgerViewer
             freeze
         end
 
-        # The page's stylesheet and script, served from public/.
-        def stylesheet = File.join(ROOT, "public", "viewer.css")
-
-        def script = File.join(ROOT, "public", "viewer.js")
+        # The stylesheets, scripts and icon the pages link, served from
+        # here (Render::Assets).
+        def public_dir = File.join(ROOT, "public")
 
         # Where rakelib/tls.rake leaves the certificate and key.
         def tls_cert = File.join(@tls_dir, "cert.pem")

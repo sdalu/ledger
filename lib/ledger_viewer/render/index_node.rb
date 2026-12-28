@@ -1,12 +1,12 @@
 # frozen_string_literal: true
 
 require_relative "clock"
+require_relative "code_facts"
 require_relative "helpers"
 require_relative "index_figures"
 require_relative "index_goals"
 require_relative "index_waits"
 require_relative "reading"
-require_relative "state_words"
 require_relative "text"
 require_relative "threads_tree"
 
@@ -23,12 +23,12 @@ module LedgerViewer
         # step, {id:, text:, stored:} or nil; pin: the item the session
         # wrote last, {id:, title:, at:, attach:} or nil; moved: what moved
         # since the mark (MovedLately) or nil when never marked; up, related:
-        # the links the ledger holds (`ledger` of its document); states:
-        # {id => state} of each item of its tree, which colours its code.
+        # the links the ledger holds (`ledger` of its document); facts:
+        # {id => what its code says} of each item of its tree (CodeFacts).
         Node = Data.define(:lid, :ledger_id, :name, :place, :file, :updated,
                            :root, :more, :goals, :not_placed, :figures,
                            :waits, :step, :pin, :moved, :up, :related,
-                           :states)
+                           :facts)
 
         # The input of the index for one ledger: its Ledgers::Entry, its
         # Reading, the `ledger` header of its document (which holds its
@@ -60,12 +60,12 @@ module LedgerViewer
                 root, more = goals.root
                 Node.new(**names, **standing(waits, goals), **links,
                          root:, more:, goals: goals.live, step:, pin:,
-                         moved: @moved, states:)
+                         moved: @moved, facts:)
             end
 
             private
 
-            def states = StateWords.of(@tree)
+            def facts = CodeFacts.of(@tree)
 
             def names
                 path = @entry.path

@@ -42,9 +42,9 @@ class PageIdsTest < ViewerTest
         group = last_response.body[%r{<li class="q-group".*?</li>\n</ul>}m]
 
         link = %r{<a class="q-link pk" href="/l/\h+#outline/O1"[^>]*>}
-        code = '<span class="code is-waiting"><span class="l">O</span>' \
-               '<span class="n">1</span></span>'
-        assert_match(/#{link}#{Regexp.escape(code)}/, group)
+        head = %(<span class="code is-waiting" data-code="O1"[^>]*>)
+        halves = %(<span class="l">O</span><span class="n">1</span></span>)
+        assert_match(/#{link}#{head}#{halves}/, group)
         assert_match(%r{<a class="q-name" href="/l/\h+">\w+</a>}, group)
     end
 end

@@ -5,7 +5,8 @@
 // is found from the list at /closed, through the index's link). Checks: the
 // list, the banner, no form and no control that writes, no switch or tray
 // the script adds, no /stamp or /events fetched and no reload, the links
-// page read-only too, a fold that still opens, no overflow at 390 px.
+// page read-only too, a fold that still opens, no overflow at 390 px, the
+// one tip of a code (state, next step, age) on hover at 1280 and 390 px.
 // Prints one ok/FAIL line per check; exit 1 on any FAIL.
 const pw = require(process.env.PLAYWRIGHT_CORE);
 const [url, which] = process.argv.slice(2);
@@ -52,6 +53,26 @@ const WRITES = ['form', 'textarea', 'select', 'input', 'button[type="submit"]',
   t('no form, no control that writes, no section of what waits', writes.length === 0, writes.join(' '));
   t('no form element at all', await p.evaluate(() => document.forms.length) === 0);
   t('no switch', await p.evaluate(() => document.querySelectorAll('[role="switch"]').length) === 0);
+
+  // the one tip: an inert code of the page gives it on hover, closed on leaving
+  for (const w of [1280, 390]) {
+    await p.setViewportSize({width: w, height: 844});
+    const code = p.locator('span.code[data-state]:visible').first();
+    await code.scrollIntoViewIfNeeded();
+    await code.hover();
+    await p.waitForTimeout(350);
+    const tip = await p.evaluate(() => {
+      const b = document.getElementById('code-tip');
+      if (!b?.matches(':popover-open')) return null;
+      const g = k => b.querySelector('.tip-' + k)?.textContent ?? null;
+      return {head: b.querySelector('b')?.textContent, state: g('state'), next: g('next'), touched: g('touched')};
+    });
+    t(`a code gives the one tip on hover: state, next step, age, at ${w} px`, !!tip && /^[A-Z]\d+/.test(tip.head) && !!tip.state && /^(next: .+|no next step recorded)$/.test(tip.next) && /^(touched .+|no time recorded)$/.test(tip.touched), JSON.stringify(tip));
+    await p.mouse.move(0, 0);
+    await p.waitForTimeout(350);
+    t(`the tip closes when the pointer leaves, at ${w} px`, await p.evaluate(() => !document.getElementById('code-tip')?.matches(':popover-open')));
+  }
+  await p.setViewportSize({width: 390, height: 844});
 
   // the script has run (it keeps its folds): a fold opens and closes
   const fold = p.locator('details.done-fold').first();

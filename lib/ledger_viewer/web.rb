@@ -14,12 +14,13 @@ module LedgerViewer
     # Accounts::BUSY_MS is a 503.
     class Web < Sinatra::Base
         # Reachable without being admitted: the monitor's route, the two
-        # pages a browser signs in through, and the stylesheet they use
-        # (public/ is served before any filter, scripts included).
-        PUBLIC = %w[/health /sign-in /invite /viewer.css].freeze
+        # pages a browser signs in through; and the files of public/ they
+        # use (AssetFiles).
+        PUBLIC = %w[/health /sign-in /invite].freeze
 
         register Sesam::Sinatra
-        register Sends, WakerSwitch, MockupFiles, ClosedPages, ThreadsPages
+        register Sends, WakerSwitch, MockupFiles, ClosedPages, ThreadsPages,
+                 AssetFiles
 
         set :root, File.expand_path("../..", __dir__)
         set :erb, escape_html: true
@@ -54,7 +55,8 @@ module LedgerViewer
 
         before do
             same_site!
-            next if PUBLIC.include?(request.path_info) || sesam_open?
+            next if PUBLIC.include?(request.path_info) || asset_path?
+            next if sesam_open?
             next if keyed_mockup!
 
             redirect to("/sign-in", false) if page? && signed_out?
