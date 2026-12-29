@@ -37,6 +37,7 @@ module LedgerViewer
 
             def locals(node)
                 { thread: THREADS.include?(node.kind), facts: facts(node),
+                  raid_help: PaneRaid.help,
                   next_step: node.next_step, path: path(node),
                   return_point: point(node.return_point),
                   trigger: @tree.trigger_of(node.id), **around(node) }

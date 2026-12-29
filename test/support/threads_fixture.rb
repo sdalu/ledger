@@ -7,8 +7,10 @@ require_relative "ledger_commands"
 # criteria, and one item for each state the tree derives: pieces
 # planned, out with a doing line, deferred, awaiting a word, blocked,
 # verified, kept (awaiting, with evidence, with none), dropped and sent
-# back; an open and an answered question, and two noticed lines. Made
-# by bin/ledger's words in the caller's journal, in one transaction.
+# back; an open and an answered question, an open one a piece builds
+# (O3, which P1 answers) and two noticed lines; the piece with a plan is
+# after P1. Made by bin/ledger's words in the caller's journal, in one
+# transaction.
 module ThreadsFixture
     GOALS = [["--goal", "a page for the threads",
               "--title", "Threads page", "--short", "the tree of the work",
@@ -36,7 +38,8 @@ module ThreadsFixture
          "--verified-by", "me", "--evidence", "seen in the browser"],
         ["--title", "dropped idea", "--status", "dropped"],
         ["--title", "sent back to plan", "--status", "back"],
-        ["--title", "a piece with a plan", "--plan", "write the tests first"]
+        ["--title", "a piece with a plan", "--plan", "write the tests first",
+         "--after", "P1"]
     ].freeze
 
     KEPT = [
@@ -56,7 +59,12 @@ module ThreadsFixture
         ["which key?", "--title", "Return key",
          "--problem", "one key goes back", "--risk", "2/10 — a key",
          "--choices", "A = h; none | B = Home; none",
-         "--recommend", "A, short", "--no-picture", "words"]
+         "--recommend", "A, short", "--no-picture", "words"],
+        ["which order?", "--title", "Build order",
+         "--problem", "the plan has two orders", "--risk", "2/10 — a rerun",
+         "--choices", "A = tree first; none | B = map first; none",
+         "--recommend", "A, the tree is the base", "--no-picture", "words",
+         "--by", "P1"]
     ].freeze
 
     NOTICED = ["the old header wraps at 300 px", "a second stray line"].freeze
@@ -80,6 +88,7 @@ module ThreadsFixture
         PIECES.each { run.call("piece", "new", "--route", ROUTE, *it) }
         KEPT.each { run.call("piece", "new", *it) }
         QUESTIONS.each { run.call("ask", *it) }
+        run.call("piece", "P9", "--builds", "O3")
         NOTICED.each { run.call("noticed", it) }
     end
 end

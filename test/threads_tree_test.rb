@@ -37,8 +37,8 @@ class ThreadsTreeTest < Minitest::Test
         tree = built
         under = tree.children(tree["G1"]).map(&:id)
 
-        assert_equal %w[P1 P12 O1 Z2], under.values_at(0, 11, 12, 15)
-        assert_equal 16, under.length
+        assert_equal %w[P1 P12 O1 Z2], under.values_at(0, 11, 12, 16)
+        assert_equal 17, under.length
     end
 
     def test_the_nodes_are_in_the_outlines_order
@@ -54,13 +54,14 @@ class ThreadsTreeTest < Minitest::Test
                  "P5" => :waiting, "P6" => :done, "P7" => :dropped,
                  "P8" => :live, "P9" => :unopened, "P10" => :waiting,
                  "P11" => :done, "P12" => :live, "O1" => :waiting,
-                 "O2" => :done, "Z1" => :unopened, "Z2" => :unopened }
+                 "O2" => :done, "O3" => :waiting, "Z1" => :unopened,
+                 "Z2" => :unopened }
 
         assert_equal(want, built.nodes.to_h { [it.id, it.state] })
     end
 
     def test_the_waiting_nodes
-        assert_equal %w[P4 P5 P10 O1], built.waiting.map(&:id)
+        assert_equal %w[P4 P5 P10 O1 O3], built.waiting.map(&:id)
     end
 
     def test_the_noticed_lines_carry_their_row_ids

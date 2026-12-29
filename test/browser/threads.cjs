@@ -145,6 +145,30 @@ const page = url;
     await p.reload();
     await settle();
     t(`the selection survives a reload ${where}`, await hash() === '#outline/P4' && (await p.locator('#thr-pane [data-pane="P4"] h2').textContent()) === 'ask before going on', await hash());
+    // the help mark after RAID in the pane: a click opens a popover of the expansion, Escape and a second click close it, hover alone does not open it
+    const mark = p.locator('#thr-pane button.help-mark[popovertarget="raid-help"]');
+    const pop = p.locator('#raid-help');
+    const wide = async () => (await p.evaluate(() => document.querySelector('#thr-pane dt:has(.help-mark)').getBoundingClientRect().width));
+    t(`the RAID label carries a help mark, closed ${where}`, await mark.count() === 1 && await mark.getAttribute('aria-expanded') === 'false' && await mark.getAttribute('aria-label') === 'What RAID means' && !(await pop.evaluate(e => e.matches(':popover-open'))));
+    await mark.hover();
+    await settle();
+    t(`hover alone does not open it ${where}`, !(await pop.evaluate(e => e.matches(':popover-open'))));
+    await mark.click();
+    await settle();
+    t(`a click opens a popover that says the expansion and nothing else ${where}`, await pop.evaluate(e => e.matches(':popover-open')) && (await pop.textContent()) === 'Risks, Assumptions, Issues and Dependencies' && await mark.getAttribute('aria-expanded') === 'true');
+    await p.keyboard.press('Escape');
+    await settle();
+    t(`Escape closes it ${where}`, !(await pop.evaluate(e => e.matches(':popover-open'))) && await mark.getAttribute('aria-expanded') === 'false');
+    await mark.focus();
+    await p.keyboard.press('Enter');
+    await settle();
+    t(`Enter on the focused mark opens it, a second Enter closes it ${where}`, await pop.evaluate(e => e.matches(':popover-open')) && (await p.keyboard.press('Enter'), await settle(), !(await pop.evaluate(e => e.matches(':popover-open')))));
+    await mark.click();
+    await settle();
+    await p.mouse.click(2, 2);
+    await settle();
+    t(`an outside click closes it ${where}`, !(await pop.evaluate(e => e.matches(':popover-open'))));
+    t(`the label stays one line and narrow ${where}`, await p.evaluate(() => { const d = document.querySelector('#thr-pane dt:has(.help-mark)'); return document.querySelector('#thr-pane .help-mark').getBoundingClientRect().top - d.getBoundingClientRect().top < parseFloat(getComputedStyle(d).lineHeight || 24); }) && (await wide()) < 120);
     await p.keyboard.press('1');
     await settle();
     const rows = await p.evaluate(() => ({sel: [...document.querySelectorAll('.is-sel a.code')].map(e => e.dataset.code),
@@ -192,13 +216,13 @@ const page = url;
     t(`Focus shows the path from the root and the thread ${where}`, focus.crumbs.join() === 'G1,P2' && focus.big === 'draw the outline', JSON.stringify(focus));
     const capped = await p.locator('.thr-col:nth-child(1) .thr-mini').count();
     const more = (await p.locator('.thr-col:nth-child(1) a[data-go="outline"]').allTextContents()).join();
-    t(`Focus lists four siblings then +k more ${where}`, capped === 4 && more === `+${7 + extra} more`, capped + ' ' + more);
+    t(`Focus lists four siblings then +k more ${where}`, capped === 4 && more === `+${8 + extra} more`, capped + ' ' + more);
     await p.locator('.thr-col:nth-child(1) a[data-go="outline"]').click();
     await settle();
     t(`+k more opens the Outline at the parent ${where}`, await hash() === '#outline/G1', await hash());
     await p.keyboard.press('3');
     await settle();
-    t(`a goal's Focus lists the items inside it ${where}`, await hash() === '#focus/G1' && await p.locator('.thr-col:nth-child(2) .thr-mini').count() === 16 + extra);
+    t(`a goal's Focus lists the items inside it ${where}`, await hash() === '#focus/G1' && await p.locator('.thr-col:nth-child(2) .thr-mini').count() === 17 + extra);
 
 
     // Map: the tree in an SVG
@@ -224,6 +248,27 @@ const page = url;
     t(`the map draws every thread and an edge to each child ${where}`, drawn.nodes === shownAtFirst && drawn.edges === shownAtFirst - roots, JSON.stringify(drawn) + ' ' + shownAtFirst);
     t(`the map names each state in words, parked dashed, dropped struck ${where}`, drawn.states === 'done,dropped,live,parked,unopened,waiting' && drawn.words && drawn.parked !== 'none' && /line-through/.test(drawn.dropped), JSON.stringify(drawn));
     t(`the map draws the selection and the pin apart, the path heavier ${where}`, drawn.sel.join() === 'P4' && drawn.pin.join() === 'P2' && drawn.path.join() === 'G1' && drawn.lit === 1, JSON.stringify(drawn));
+
+    // what waits on what: a dashed link, an arrowhead at the one that waits, behind the boxes, unread and unfocusable; one into a closed group ends at the group; the goals stand side by side
+    const waits = Object.fromEntries(data.nodes.filter(n => n.waits.length).map(n => [n.id, n.waits.join()]));
+    t(`the model says what each item waits on, unsettled ones only ${where}`, JSON.stringify(Object.entries(waits).sort()) === JSON.stringify([['O3', 'P1'], ['P9', 'P1,O3']]), JSON.stringify(waits));
+    const linked = await p.evaluate(() => {
+      const links = [...document.querySelectorAll('.thr-map .thr-link')], first = document.querySelector('.thr-map .thr-gnode');
+      return {pairs: links.map(l => l.dataset.from + '>' + l.dataset.to).sort().join(), dash: links.every(l => getComputedStyle(l).strokeDasharray !== 'none'),
+        arrow: links.every(l => l.getAttribute('marker-end') === 'url(#thr-arrow)'), behind: links.every(l => l.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING),
+        mute: links.every(l => l.closest('[aria-hidden="true"]') && l.tabIndex < 0 && getComputedStyle(l).pointerEvents === 'none'), tabs: document.querySelectorAll('.thr-map .thr-link a, .thr-map .thr-links [tabindex]').length};
+    });
+    t(`the map draws a dashed link, an arrowhead at the waiting one, behind the boxes, from P1 to P9 and to the group that holds O1, and from that group to P9, which builds O3 ${where}`, linked.pairs === 'G1/question>P9,P1>G1/question,P1>P9' && linked.dash && linked.arrow && linked.behind && linked.mute && linked.tabs === 0, JSON.stringify(linked));
+    t(`a node says what it waits on in its name ${where}`, await scode('P9').getAttribute('aria-label') === 'P9, a piece with a plan, waits on P1, O3' && !/waits/.test(await scode('P1').getAttribute('aria-label')), await scode('P9').getAttribute('aria-label'));
+    const side = await p.evaluate(() => { const box = c => document.querySelector(`.thr-map a.code[data-code="${c}"]`).closest('.thr-gnode').querySelector('.box').getBoundingClientRect(), g1 = box('G1'), g2 = box('G2');
+      const top = Math.min(...[...document.querySelectorAll('.thr-map .box')].map(r => r.getBoundingClientRect().top)), right = Math.max(...[...document.querySelectorAll('.thr-map .thr-gnode')].filter(g => g !== document.querySelector('.thr-map a.code[data-code="G2"]').closest('.thr-gnode')).map(g => g.querySelector('.box').getBoundingClientRect().right));
+      return {g2left: g2.left, right, top: g2.top - top, g1left: g1.left}; });
+    t(`the goals stand side by side, G2 on the first row, past the whole tree of G1 ${where}`, side.top < 1 && side.g2left > side.right, JSON.stringify(side));
+    await p.evaluate(() => { location.hash = '#outline/P4'; });
+    await settle();
+    t(`the Outline draws no link ${where}`, (await visible()).includes('outline') && await p.locator('.thr-view:not([hidden]) .thr-link, .thr-view:not([hidden]) .thr-map').count() === 0);
+    await p.evaluate(() => { location.hash = '#map/P4'; });
+    await settle();
 
     // tab order follows the drawing: top to bottom, then left to right
     const placed = await p.evaluate(() => [...document.querySelectorAll('.thr-map a.code')].map(e => { const r = e.getBoundingClientRect(); return [e.dataset.code, r.top, r.left]; }));
@@ -257,6 +302,15 @@ const page = url;
     await p.keyboard.press(' ');
     await settle();
     t(`Enter folds and Space unfolds ${where}`, byKey === roots && await count() === shownAtFirst && await active() === 'thr-fold|G1', byKey + ' ' + await active());
+
+    // a fold takes the links between what it hides, and gives them back
+    await fold.focus();
+    await p.keyboard.press('Enter');
+    await settle();
+    const folded = await p.locator('.thr-link').count();
+    await p.keyboard.press(' ');
+    await settle();
+    t(`a fold hides the links between what it hides, an unfold draws them again ${where}`, folded === 0 && await p.locator('.thr-link').count() === 3, folded + ' then ' + await p.locator('.thr-link').count());
 
     // the goal's children stand under a folding group node by kind, each with its count; a closed one opens by its button, the selection's opens by itself
     const groups = await p.evaluate(() => [...document.querySelectorAll('.thr-gnode.is-group')].map(g => [g.querySelector('.hd').textContent, g.querySelector('.thr-fold')?.getAttribute('aria-expanded')]));

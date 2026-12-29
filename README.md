@@ -1283,7 +1283,9 @@ the next row, a parent midway between its first and last child (the
 geometry is `public/threads_layout.js`, run alone by
 `test/threads_layout_test.rb`); a parked thread is dashed, a dropped one
 struck, a done one dimmed by colour, the selection has a heavy border and
-the path to it heavier edges, the pin is drawn on its box. A minus or plus
+the path to it heavier edges, the pin is drawn on its box; the Map also
+draws what waits on what as dashed arrows to the item that waits (behind
+the boxes) and lays the goals side by side. A minus or plus
 button beside a thread with children folds its subtree on the map (the
 outline's rule for what is folded to begin with, the path to the
 selection always open); Tab follows the drawing, top to bottom then left

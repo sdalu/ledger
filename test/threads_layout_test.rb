@@ -20,8 +20,8 @@ class ThreadsLayoutTest < Minitest::Test
         at = boxes
         pitch = at["P4"]["y"] - at["P3"]["y"]
 
-        assert_equal [26, 26 + pitch, 26 + (2 * pitch), 26 + (3 * pitch)],
-                     values(at, %w[P3 P4 P2 G2], "y")
+        assert_equal [26, 26 + pitch, 26 + (2 * pitch)],
+                     values(at, %w[P3 P4 P2], "y")
     end
 
     def test_a_parent_stands_midway_between_its_first_and_last_child
@@ -34,10 +34,25 @@ class ThreadsLayoutTest < Minitest::Test
 
     def test_a_column_starts_past_the_widest_box_of_the_one_before
         at = boxes
-        widest = values(at, %w[G1 G2], "w").max
 
-        assert_equal [12, 12 + widest + 64], values(at, %w[G1 P1], "x")
+        assert_equal [12, 12 + at["G1"]["w"] + 64], values(at, %w[G1 P1], "x")
         assert_equal at["P1"]["x"], at["P2"]["x"]
+    end
+
+    def test_the_goals_stand_side_by_side_on_the_first_row
+        at = boxes
+        ids = %w[G1 P1 P2 P3 P4]
+        right = values(at, ids, "x").zip(values(at, ids, "w")).map(&:sum).max
+
+        assert_equal 26, at["G2"]["y"]
+        assert_operator at["G2"]["x"], :>=, right + 30 + 64
+    end
+
+    def test_the_map_is_as_wide_as_all_the_goals
+        map = run_js("L.map(tree, () => true)")
+        at = boxes
+
+        assert_operator map["width"], :>, at["G2"]["x"] + at["G2"]["w"]
     end
 
     def test_a_box_is_as_wide_as_its_text_within_bounds
@@ -60,7 +75,7 @@ class ThreadsLayoutTest < Minitest::Test
 
         drawn = at.keys.sort_by { at[it]["y"] }
 
-        assert_equal %w[P1 G1 P2 G2], drawn
+        assert_equal %w[P1 G1 P2], drawn - ["G2"]
         assert_equal [2, 0], values(at, %w[P1 G1], "hidden")
         assert_equal 26, at["P1"]["y"], "it takes the first row, as a leaf"
     end
@@ -97,6 +112,6 @@ class ThreadsLayoutTest < Minitest::Test
     def test_the_boxes_come_in_the_order_the_drawing_reads
         order = run_js("L.map(tree, () => true).boxes.map(b => b.id)")
 
-        assert_equal %w[P3 P1 P4 G1 P2 G2], order
+        assert_equal %w[P3 G2 P1 P4 G1 P2], order
     end
 end

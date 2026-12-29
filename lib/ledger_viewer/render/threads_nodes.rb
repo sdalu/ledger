@@ -1,22 +1,25 @@
 # frozen_string_literal: true
 
 require_relative "code_facts"
+require_relative "threads_waits"
 
 module LedgerViewer
     module Render
         # The nodes of a ThreadsTree as the page's script reads them: the
         # node, the trigger its thread holds (nil for none), the flags the
-        # ledger raises on it and, for a piece, the risk and plan its code
-        # says (CodeFacts).
+        # ledger raises on it, the ids it waits on (ThreadsWaits) and, for a
+        # piece, the risk and plan its code says (CodeFacts).
         module ThreadsNodes
             module_function
 
             # Every node of `tree`, in the outline's order.
             def of(tree)
                 facts = CodeFacts.of(tree)
+                waits = ThreadsWaits.of(tree.reading)
                 tree.nodes.map do |node|
                     node(node).merge(held(tree, node.id),
-                                     facts.fetch(node.id).slice(:risk, :plan))
+                                     facts.fetch(node.id).slice(:risk, :plan),
+                                     waits: waits.fetch(node.id, []))
                 end
             end
 

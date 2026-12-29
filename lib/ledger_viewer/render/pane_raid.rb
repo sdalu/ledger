@@ -2,6 +2,7 @@
 
 require_relative "raid"
 require_relative "reading"
+require_relative "text"
 require_relative "ties"
 
 module LedgerViewer
@@ -10,6 +11,19 @@ module LedgerViewer
         # to it, how long it has waited or stalled) and the ties of a piece
         # or a question, as two lines of its pane's Where it stands.
         class PaneRaid
+            # What the help mark beside the RAID label says, and all it says.
+            HELP = "Risks, Assumptions, Issues and Dependencies"
+
+            # The help mark and its popover, to stand after the label RAID:
+            # a button that opens a native popover of HELP.
+            def self.help
+                ['<button type="button" class="help-mark" ' \
+                 'popovertarget="raid-help" aria-expanded="false" ' \
+                 'aria-label="What RAID means">?</button>',
+                 '<span id="raid-help" class="help-pop" popover>',
+                 Text.escape(HELP), "</span>"].join
+            end
+
             def initialize(scope, reading)
                 @reading = reading
                 @raid = Raid.new(scope, reading)

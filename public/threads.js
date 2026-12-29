@@ -191,7 +191,7 @@
     return ids;
   };
   const mapIsOpen = (n, onPath) => mapOpen.has(n.id) ? mapOpen.get(n.id) : n.group ? onPath.has(n.id) : defaultOpen(n, onPath);
-  const scode = (n, x, y, w) => ItemCode.svg(n.id, {...ItemCode.facts(n), view: 'map'}, x, y, w);
+  const scode = (n, x, y, w) => ItemCode.svg(n.id, {...ItemCode.facts(n), view: 'map', waits: n.waits}, x, y, w);
   const foldButton = (n, b, x, y) => b.hasKids ? `<g class="thr-fold" data-fold="${n.id}" data-id="${n.id}" tabindex="0" role="button" aria-expanded="${!b.hidden}" aria-label="${b.hidden ? 'Unfold' : 'Fold'} ${esc(n.group ? n.word : n.title)}"><rect x="${x + b.w + 4}" y="${y + b.h / 2 - 10}" width="20" height="20" rx="10"/><text x="${x + b.w + 14}" y="${y + b.h / 2 + 4.5}" text-anchor="middle">${b.hidden ? '+' : '−'}</text></g>` : '';
   const mapNode = (b, onPath) => {
     const n = mapById[b.id], x = b.x, y = b.y;
@@ -204,6 +204,8 @@
     const ub = u ? `<g class="thr-ubadge"><circle cx="${x + b.w - 14}" cy="${y + b.h - 13}" r="9"/><text x="${x + b.w - 14}" y="${y + b.h - 9}" text-anchor="middle"><title>${u} unread</title>${u}</text></g>` : '';
     return `<g class="${cls}"${n.id === sel ? ' aria-current="true"' : ''}><rect class="box" x="${x}" y="${y}" width="${b.w}" height="${b.h}" rx="7"/>${scode(n, x + 8, y + 6, b.codeW)}<text class="hd" x="${x + 16 + b.codeW}" y="${y + 19}">${esc(word)}</text><a href="#map/${n.id}" data-go="map" data-id="${n.id}" tabindex="-1">${lines}</a>${ub}${spin}${attSvg(n, x + 8, y + b.h - 4)}${foldButton(n, b, x, y)}</g>`;
   };
+  // what waits on what, behind the boxes: dashed, an arrowhead at the one that waits; not read (each box says what it waits on) and not focusable
+  const mapLinks = links => !links.length ? '' : `<defs><marker id="thr-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z"/></marker></defs><g class="thr-links" aria-hidden="true">${links.map(l => `<path class="thr-link" data-from="${l.from}" data-to="${l.to}" d="M${l.x1} ${l.y1} C ${l.c1x} ${l.y1}, ${l.c2x} ${l.y2}, ${l.x2} ${l.y2}" marker-end="url(#thr-arrow)"/>`).join('')}</g>`;
   const renderMap = () => {
     const onPath = mapPath(), pathEdge = new Set(path(sel).map(n => n.id));
     const nodes = mapModel();
@@ -214,7 +216,7 @@
     const short = rt.title.length > 16 ? rt.title.slice(0, 15) + '…' : rt.title;
     // the root's chip in a gutter beside the scrolling box, not over it, so it covers no box; mapScroll shows the gutter only when the path does not fit the box
     const chip = `<div class="thr-rootgut" hidden><button type="button" class="thr-rootchip" data-root="${rt.id}" data-y="${rb.y + 18}" style="margin-block-start:${rb.y + 18}px" aria-label="Back to the root of the path, ${esc(rt.id + ', ' + rt.title)}"><b>${rt.id}</b> ${esc(short)}</button></div>`;
-    return `<div class="thr-mapwrap">${chip}<div class="thr-mapbox"><svg class="thr-map" role="group" aria-label="Thread map" viewBox="0 0 ${lay.width} ${lay.height}" width="${lay.width}" height="${lay.height}">${edges}${lay.boxes.map(b => mapNode(b, onPath)).join('')}</svg></div></div>`;
+    return `<div class="thr-mapwrap">${chip}<div class="thr-mapbox"><svg class="thr-map" role="group" aria-label="Thread map" viewBox="0 0 ${lay.width} ${lay.height}" width="${lay.width}" height="${lay.height}">${edges}${mapLinks(lay.links)}${lay.boxes.map(b => mapNode(b, onPath)).join('')}</svg></div></div>`;
   };
 
   /* D. board: a column per state, each card its code, title and next step; a long column shows CAP and "+k more" */

@@ -8,7 +8,8 @@ require "open3"
 module ThreadsLayoutSupport
     LAYOUT = File.expand_path("../../public/threads_layout.js", __dir__)
 
-    # G1 holds P1 (holding P3 and P4) and P2; G2 stands alone.
+    # G1 holds P1 (holding P3 and P4) and P2; G2 stands alone. P4 waits on
+    # P3 (one column) and P2 on P4 (a column to its right).
     TREE = [
         { id: "G1", parent: nil, children: %w[P1 P2], state: "live",
           title: "the goal" },
@@ -17,8 +18,9 @@ module ThreadsLayoutSupport
         { id: "P3", parent: "P1", children: [], state: "live",
           title: "first leaf" },
         { id: "P4", parent: "P1", children: [], state: "waiting",
-          title: "second leaf" },
+          title: "second leaf", waits: %w[P3] },
         { id: "P2", parent: "G1", children: [], state: "done",
+          waits: %w[P4],
           title: "a very long title that wraps over two lines and is " \
                  "then cut off with an ellipsis at the end" },
         { id: "G2", parent: nil, children: [], state: "done",

@@ -373,6 +373,10 @@
 
   /* events */
   root.addEventListener('thr:drawn', () => { drawPane(false); drawRecord(false); });
+  // a help mark says whether its popover is open (toggle does not bubble: captured)
+  document.addEventListener('toggle', e => {
+    document.querySelectorAll(`button[popovertarget="${e.target.id}"].help-mark`).forEach(b => b.setAttribute('aria-expanded', String(e.newState === 'open')));
+  }, true);
   document.addEventListener('submit', e => {
     const w = e.target.closest?.('form[action$="/withdraw"]');
     if (w && root.contains(w)) { e.preventDefault(); withdraw(w); return; }

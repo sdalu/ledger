@@ -6,6 +6,6 @@
 <% unless path.empty? %><dt>Return path</dt><dd><%== path %></dd><% end %>
 <dt>Trigger</dt><dd><% if trigger %><b><%= trigger.fetch(:state) %></b>: <%= trigger.fetch(:spec) %><% else %>none: not parked<% end %></dd>
 <% end %>
-<% facts.each do |name, html| %><dt><%= name %></dt><dd><%== html %></dd>
+<% facts.each do |name, html| %><dt><%= name %><% if name == "RAID" %><%== raid_help %><% end %></dt><dd><%== html %></dd>
 <% end %>
 </dl>

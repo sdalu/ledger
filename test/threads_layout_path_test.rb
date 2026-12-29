@@ -26,7 +26,7 @@ class ThreadsLayoutPathTest < Minitest::Test
 
         assert_operator at["P3"]["y"], :<, at["P4"]["y"]
         assert_operator at["P2"]["y"], :>, at["P4"]["y"]
-        assert_operator at["G2"]["y"], :>, at["P2"]["y"]
+        assert_equal 26, at["G2"]["y"], "a goal on its own row of its own"
     end
 
     def test_no_two_boxes_of_a_column_overlap_with_a_path
@@ -34,6 +34,8 @@ class ThreadsLayoutPathTest < Minitest::Test
         pitch = at["P4"]["y"] - at["P3"]["y"]
 
         at.values.group_by { it["x"] }.each_value do |column|
+            next if column.one?
+
             assert_operator min_gap(column), :>=, pitch
         end
     end

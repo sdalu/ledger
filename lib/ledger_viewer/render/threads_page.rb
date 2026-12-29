@@ -4,6 +4,7 @@ require "json"
 
 require_relative "clock"
 require_relative "helpers"
+require_relative "pane_raid"
 require_relative "reading"
 require_relative "thread_state"
 require_relative "threads_band"
@@ -75,7 +76,8 @@ module LedgerViewer
             end.freeze
 
             # What the marks beside a state say, the legend's second list.
-            MARKS = { "you are here" => "the item the session wrote last",
+            MARKS = { "RAID" => PaneRaid::HELP,
+                      "you are here" => "the item the session wrote last",
                       "unread" => "an answer filed and not read",
                       "sent, not filed" =>
                           "sent from this page; a session files it",

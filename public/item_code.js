@@ -26,14 +26,15 @@
   // the options of a code from a node of the page's model: what its tip says
   const facts = n => ({state: n.state, title: n.title, reason: n.reason, next: n.next, touched: n.touched, risk: n.risk, plan: n.plan});
   const isoOf = t => { const d = t ? new Date(t) : null; return d && !isNaN(d) ? d.toISOString() : ''; };
-  const label = (id, o) => `aria-label="${esc(o.title ? `${id}, ${o.title}` : id)}"`;
+  // the name a code reads as: its id and title, then what it waits on (o.waits, ids) when it waits
+  const label = (id, o) => `aria-label="${esc([o.title ? `${id}, ${o.title}` : id, o.waits?.length ? `waits on ${o.waits.join(', ')}` : ''].filter(Boolean).join(', '))}"`;
   const data = (id, o, named = false) => [`data-code="${esc(id)}"`, named ? label(id, o) : '', STATES.includes(o.state) ? `data-state="${o.state}"` : '',
     ...['title', 'reason', 'next'].map(k => o[k] ? `data-${k}="${esc(o[k])}"` : ''),
     o.touched ? `data-touched="${esc(isoOf(o.touched))}"` : '', o.risk != null && o.risk !== '' ? `data-risk="${esc(o.risk)}"` : '',
     o.plan ? `data-plan="${esc(o.plan)}"` : '',
     o.lid ? `data-lid="${esc(o.lid)}"` : ''].filter(Boolean).join(' ');
 
-  // the code of ID as markup: o = {state, title, reason, next, touched, risk, plan, lid, view, href, inert, attrs}
+  // the code of ID as markup: o = {state, title, reason, next, touched, risk, plan, waits, lid, view, href, inert, attrs}
   const html = (id, o = {}) => {
     if (!/^[A-Z]\d+$/.test(id)) return esc(id);
     const attrs = o.attrs ? ` ${o.attrs}` : '';

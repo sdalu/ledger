@@ -37,7 +37,9 @@ module ThreadReadings
 
     def piece(id, status = "planned", **fields)
         { "id" => id, "title" => "piece #{id}", "status" => status,
-          "awaits" => [], "for" => [], "doing" => nil, "plan" => nil,
+          "awaits" => [], "for" => [], "after" => [], "builds" => [],
+          "settled" => false,
+          "doing" => nil, "plan" => nil,
           "evidence" => nil, "kept_reason" => nil, "until" => nil,
           "attachments" => {},
           **fields.transform_keys(&:to_s) }

@@ -282,6 +282,9 @@
     @media (forced-colors: active) { border-color: CanvasText; }
   }
   .thr-edge { fill: none; stroke: var(--edge); stroke-width: 1.5; &.is-path { stroke: var(--accent); stroke-width: 2.5; } }
+  /* what waits on what: dashed, unlike the tree's solid edges, the arrowhead at the one that waits */
+  .thr-link { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 4; pointer-events: none; @media (forced-colors: active) { stroke: CanvasText; } }
+  .thr-map marker path { fill: var(--muted); @media (forced-colors: active) { fill: CanvasText; } }
   .thr-gnode {
     --c: var(--muted);
     &.is-live { --c: var(--accent); }

@@ -106,7 +106,7 @@ class ThreadsTreeParentsTest < Minitest::Test
         tree = built
         under = tree.children(tree["G1"])
 
-        assert_equal 15, under.length
+        assert_equal 16, under.length
         assert(under.none?(&:parented))
         assert_equal %w[P1 P12 O1], under.values_at(0, 10, 11).map(&:id)
     end

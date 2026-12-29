@@ -2,6 +2,7 @@
 
 require_relative "helper"
 require_relative "../support/edit_record_file"
+require_relative "../support/noon_today"
 require "ledger/derive"
 require "ledger/freshness"
 
@@ -10,6 +11,8 @@ require "ledger/freshness"
 # activity more than 20 minutes past the last write), and the two
 # outcome rows of the mechanism `freshness`.
 class FreshnessTest < JournalTest
+    include NoonToday
+
     Freshness = Ledger::Freshness
     SESSION = "s-fresh"
     MIN = 60_000
@@ -90,7 +93,7 @@ class FreshnessTest < JournalTest
     end
 
     def test_the_status_line_says_when_the_ledger_was_written_today
-        @journal.db[:events].update(at: Ledger::Write.now - (5 * MIN))
+        @journal.db[:events].update(at: noon_today)
         clock = Time.at(db[:events].max(:at) / 1000).strftime("%H:%M")
 
         assert_match(/ · written #{clock}\z/, status_line(mark))
