@@ -20,7 +20,7 @@ module LedgerViewer
 
         register Sesam::Sinatra
         register Sends, WakerSwitch, MockupFiles, ClosedPages, ThreadsPages,
-                 AssetFiles
+                 ModelPages, AssetFiles
 
         set :root, File.expand_path("../..", __dir__)
         set :erb, escape_html: true

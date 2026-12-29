@@ -7,6 +7,7 @@ require_relative "closed_page"
 require_relative "code_facts"
 require_relative "helpers"
 require_relative "index"
+require_relative "index_model"
 require_relative "nodes"
 require_relative "notices"
 require_relative "ledger_page"
@@ -54,13 +55,36 @@ module LedgerViewer
             def threads(entries, entry, token)
                 reading = Reading.new(@ledgers.read(entry))
                 rail = @index.rail(nodes.of(entries), entry.id)
-                shell = ThreadsShell.new(
-                    stamp: Stamp.of([entry]), token:, rail:,
-                    waker_on: @ledgers.waker(entry).on
-                )
-                threads_page.html(entry, reading, @ledgers.threads_facts(entry),
-                                  shell)
+                shell = ThreadsShell.new(stamp: Stamp.of([entry]), token:,
+                                         rail:, model: threads_model(entry))
+                threads_page.html(entry, reading, shell)
             end
+
+            # The model of the live ledger `entry`, JSON: what its page
+            # embeds and GET /l/ID/model answers, kept while the ledger
+            # has its version (and the minute, and its waker's state).
+            def threads_model(entry)
+                waker = @ledgers.waker(entry).on
+                @ledgers.derived.of(entry, :model, waker) do
+                    ThreadsPage.model(Reading.new(@ledgers.read(entry)),
+                                      @ledgers.threads_facts(entry),
+                                      Stamp.of([entry]), waker)
+                end
+            end
+
+            # The stamp that names `entry`'s model (its ETag), which is the
+            # page's own.
+            def threads_stamp(entry) = Stamp.of([entry])
+
+            # The index's model, JSON (IndexModel): the node of each of
+            # `entries` (Ledgers#all) and what moved in it since it was
+            # marked seen.
+            def index_model(entries)
+                IndexModel.json(nodes.moved_of(entries), Stamp.of(entries))
+            end
+
+            # The stamp that names the index's model (its ETag).
+            def index_stamp(entries) = Stamp.of(entries)
 
             # The Record tab of the ledger `entry`, a fragment: its own
             # controls and its record.

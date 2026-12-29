@@ -26,6 +26,8 @@ const TTL = Number(process.env.LEDGER_MOCKUP_TTL);
   let before = null;
   for (const page of pages) {
     await p.goto(base + page);
+    // the pane's fragment, which carries the link, is fetched once the page is loaded
+    await p.waitForSelector('a[href^="/m/k/"]', {state: 'attached', timeout: 3000}).catch(() => null);
     if ((before = await link())) break;
   }
   t('a ledger page carries a keyed picture link', !!before);

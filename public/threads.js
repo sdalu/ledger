@@ -3,12 +3,12 @@
 // The ledger's page (views/ledger/threads.erb): the ledger as a tree, drawn
 // in five views from the data the server embeds (script[data-threads-data]),
 // the sixth, Record, filled by threads_pane.js, one selection shared by all
-// of them and kept in the URL's fragment, #VIEW/ID. The viewer's own script
-// swaps that data element when the ledger changes elsewhere; the views are
-// drawn again from it, focus put back on the element that had it (by
-// data-id, or the code's data-code). It tells threads_pane.js (the band,
-// the pane, the sends) through window.Threads and the event thr:drawn on the
-// page's root. An item's code (public/item_code.js) selects its item in place
+// of them and kept in the URL's fragment, #VIEW/ID. When the ledger changes
+// elsewhere the viewer's own script fetches the model (GET data-model-url)
+// and hands it to follow(); the views are drawn again from it, focus put
+// back on the element that had it (by data-id, or the code's data-code).
+// It tells threads_pane.js (the band, the pane, the sends) through
+// window.Threads and the event thr:drawn on the page's root. An item's code (public/item_code.js) selects its item in place
 // and opens the pane on it; a record's code reveals the record. The page
 // writes a note of which view was opened, to POST data-record, and one thing
 // to the session: "Mark read" on an answer, a read entry posted to data-say
@@ -36,11 +36,41 @@
   const folds = new Map(), mapOpen = new Map(), boardOpen = new Set();
 
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  const load = () => {
-    const el = root.querySelector('script[data-threads-data]');
-    try { model = JSON.parse(el.textContent); } catch (e) { return false; }
+  // the model: the data the page was drawn with, and each later one the viewer's script fetches (GET data-model-url)
+  const adopt = data => {
+    if (!data || !Array.isArray(data.nodes)) return false;
+    model = data;
     byId = Object.fromEntries(model.nodes.map(n => [n.id, n]));
     askById = Object.fromEntries((model.asks || []).map(a => [a.id, a]));
+    return true;
+  };
+  const load = () => {
+    try { return adopt(JSON.parse(root.querySelector('script[data-threads-data]').textContent)); } catch (e) { return false; }
+  };
+  // the item codes the change that brought the model touched, or null when it is not known (a reset, a poll, an event naming none); read by threads_pane.js, which draws the pane again only when the item is among them
+  let touched = null;
+  // what the model itself says moved, beside what the event names: an item whose node, ask, sent-entry count or pick-up differs from the one drawn (an entry filed on an item moves none of the codes an event names)
+  const differ = (a, b) => JSON.stringify(a) !== JSON.stringify(b);
+  const moved = next => {
+    const out = new Set();
+    for (const n of next.nodes) if (differ(n, byId[n.id])) out.add(n.id);
+    for (const a of next.asks || []) if (differ(a, askById[a.id])) out.add(a.id);
+    const was = model.band || {}, now = next.band || {};
+    for (const id of new Set([...Object.keys(was.refs || {}), ...Object.keys(now.refs || {})])) if (differ((was.refs || {})[id], (now.refs || {})[id])) out.add(id);
+    for (const id of [...(was.pickups || []), ...(now.pickups || [])]) if (!(was.pickups || []).includes(id) || !(now.pickups || []).includes(id)) out.add(id);
+    return out;
+  };
+  // the model as the server has it now, JSON text: kept in the page's own element, then the views are drawn again from it, the focus put back
+  const follow = (text, changed) => {
+    let data;
+    try { data = JSON.parse(text); } catch (e) { return false; }
+    if (!data || !Array.isArray(data.nodes)) return false;
+    touched = Array.isArray(changed) && changed.length ? [...new Set([...changed, ...moved(data)])] : null;
+    adopt(data);
+    root.querySelector('script[data-threads-data]').textContent = text;
+    const slot = root.querySelector('[data-stamp-slot]');
+    if (slot && data.written !== undefined) slot.innerHTML = data.written;
+    render();
     return true;
   };
   const kids = id => (byId[id]?.children || []).map(c => byId[c]).filter(Boolean);
@@ -447,18 +477,10 @@
     if (n && d.open === defaultOpen(n, onPath)) folds.delete(n.id); else folds.set(d.dataset.id, d.open);
   }, true);
 
-  /* the data swapped by the viewer's script: the views are drawn again from it */
-  let queued = false;
-  new MutationObserver(() => {
-    if (queued) return;
-    queued = true;
-    queueMicrotask(() => { queued = false; if (load()) render(); });
-  }).observe(root, {childList: true});
-
   // what threads_pane.js reads and asks of this script
   window.Threads = {
     root, model: () => model, byId: id => byId[id], sel: () => sel, view: () => view,
-    path, go, open, reveal, note, render, nodes: () => model.nodes, markSmall, askSent, att, flagged, flagWord, flagsOf, shownViews, code
+    path, go, open, reveal, note, render, follow, touched: () => touched, nodes: () => model.nodes, markSmall, askSent, att, flagged, flagWord, flagsOf, shownViews, code
   };
   addEventListener('hashchange', render);
   twoViews.addEventListener('change', render);

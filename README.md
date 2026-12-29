@@ -1107,13 +1107,13 @@ A question already answered counts as the session's turn, not the
 user's. Every request reads the journal. When its ledger changes (any
 ledger, for the index), which the server pushes over `/events` and the
 page also polls for (every 3 s while the stream is not open, every 30 s
-while it is), the page shown fetches itself again and draws anew, in
-place, only the parts the server now draws differently: on a ledger page
-the head, the goal, the note, the order form, the cards, the section
-counts, the side list, the record folds and Done goals, your messages, a
-section coming or emptying and a card moving from one section to another;
-on the index its rows, its band, its queue and its summary; on the links page its head and
-both lists. There is no *Ledger changed* note and no *Refresh* button,
+while it is), the page shown fetches again what it draws from and draws
+anew, in place, only the parts the server now draws differently: a
+ledger's page fetches its model (`GET /l/ID/model`, below) and draws its
+views, band and pane from it; on the index its rows, its band, its queue
+and its summary; on the links page its head and both lists. (The ledger
+page's rail and its *written* slot are the server's, drawn with the page:
+they are as the page opened until it is loaded again.) There is no *Ledger changed* note and no *Refresh* button,
 and the index never reloads itself. The page does not move and the focus
 stays, and a fold keeps its open state. A part you hold (a form in it,
 the note and the order form included, differing from
@@ -1322,9 +1322,10 @@ the same token and origin checks); the session files it with
 read: the session files it* until then. Unread answers are counted as a
 badge on the Answers tab, on each thread holding some (outline, board
 cards, Focus cards) and as a disc on its box in the map. The views are drawn by the script from a JSON The views are drawn by the script from a JSON
-document in the page (`script[data-threads-data]`), which the page's live
-update swaps alone, the views drawn again from it with focus kept on the
-same code. The header's slot (`[data-stamp-slot]`) says when the ledger
+document in the page (`script[data-threads-data]`), the model, which the
+page's live update fetches again as `GET /l/ID/model` (the very JSON the page
+embeds, one builder for both), the views drawn again from it with focus
+kept on the same code. The header's slot (`[data-stamp-slot]`) says when the ledger
 was last written, and `stale since` when it stands stale, as the ledger
 page's head does (`Render::Written`). The page writes no ledger item: it posts the note of a
 view opened to `/l/ID/threads/seen`, which files an outcome row
@@ -1368,7 +1369,9 @@ trigger with *Pick up*), the entries sent and not filed, the pieces in
 flight with their doing line, the shape checks failing and the counts that
 were the old page's tiles (pieces verified, kept, criteria met, answers
 unread). The *pane* is GET `/l/ID/pane/ITEM`, a fragment the script fetches
-on each selection and again when the page's data moves (`rev`), keeping
+on each selection and again when the page's data moves (`rev`) by a change
+that touched its item (or that is not known to have touched others),
+keeping
 what was typed (by field id), the radio picked, the folds opened, the
 scroll and the focus. For every kind (goal, piece, question, ask, noticed
 line) the case or the answer comes first (a piece awaiting a word: *Your
@@ -2041,7 +2044,7 @@ Open too: sesam's JSON routes. Behind the
 sign-in: `/` (the index), `/l/ID` (a ledger's page; ID is ten hex
 digits), `/l/ID/why/P<n>` or `/l/ID/why/X<n>` (the links page of a piece
 or a decision: what led to it, what it led to; an id the ledger does not
-hold is a 404), `/l/ID/threads` (301 to `/l/ID`), `/l/ID/pane/ITEM` and `/l/ID/record` (the fragments of the page's pane and Record tab), `/closed` (the closed ledgers, below), `/closed/L<n>` and
+hold is a 404), `/l/ID/threads` (301 to `/l/ID`), `/l/ID/pane/ITEM` and `/l/ID/record` (the fragments of the page's pane and Record tab), `/l/ID/model` (the page's model, JSON) and `/model` (the index's: the node of each live ledger), `/closed` (the closed ledgers, below), `/closed/L<n>` and
 `/closed/L<n>/why/P<n>` or `/closed/L<n>/why/X<n>` (a closed ledger's page
 and its links page; `L<n>` is its row id, and a live ledger's or one the
 journal lacks is a 404), `/m/ID/NAME[/PATH]` and
@@ -2123,7 +2126,13 @@ is of another run of the viewer or older than the last 500 events. A page
 passes the stamp it was drawn with as `since`, and gets a `reset` at once
 when it is no longer current. A ledger page follows the events that name
 its own ledger alone, so a write to another ledger costs it no request; the
-index and the other pages follow any. The 3 s poll of `/stamp` runs beside
+index and the other pages follow any. On its own ledger's event (or a
+`reset`) a ledger page makes one request, `GET /l/ID/model`, which holds the
+stamp it has as `If-None-Match`; the pane's fragment is fetched again only
+when the event's `changed` names the pane's item (or is empty), the Record
+only while its tab is shown. Both models (`/l/ID/model`, `/model`) carry
+their stamp as `ETag` and `Cache-Control: no-cache`, and a request that
+holds the stamp is answered 304 with no body. The 3 s poll of `/stamp` runs beside
 it, slowed to 30 s while the stream is open and answered from the watcher's
 last read; a stream down for 10 s shows
 *Live updates paused — reconnecting* in the head, and the page opens it

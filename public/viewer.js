@@ -655,8 +655,6 @@
              ['[data-key]', e => e.dataset.key], ['details.done-fold[id]', e => e.id], ['li[id]', e => e.id]],
     index: [['p.queue-summary', () => 'summary'], ['[data-key]', e => e.dataset.key]],
     links: [['header.links-head', () => 'head'], ['section.links-back', () => 'back'], ['section.links-forward', () => 'forward']],
-    // the threads page draws its views from this data, in its own script: a part of its own, so a change swaps the data; the rail and the freshness stamp are the server's alone, each a part of its own, so the columns the script draws stay where they are
-    threads: [['script[data-threads-data]', () => 'threads-data'], ['aside.rail', () => 'rail'], ['.thr-stamp', () => 'stamp']],
   }[document.body.dataset.page] || [];
   const PART_SEL = PARTS.map(([sel]) => sel).join(', ');
   const isPart = el => !!PART_SEL && el.matches(PART_SEL);
@@ -1024,6 +1022,53 @@
     if (a && top !== a[1]) scrollBy(0, top - a[1]);
   };
   let swapping = false, again = false;
+  // a ledger page follows its ledger through its model (GET data-model-url,
+  // the data its views are drawn from), never the page: one request per
+  // change, answered 304 while the page already has it. The model, or why
+  // it could not be read: the session ended (signin), the ledger closed or
+  // unknown (closed), any other failure (paused)
+  const modelUrl = threadsPage ? document.getElementById('threads').dataset.modelUrl : '';
+  let modelTag = '"' + here + '"';
+  const fetchModel = async () => {
+    let r;
+    try {
+      r = await fetch(modelUrl, {cache: 'no-store', credentials: 'same-origin', headers: {'If-None-Match': modelTag}});
+    } catch (e) { return {fail: 'paused'}; }
+    if (r.status === 304) return {};
+    if (r.status === 401) return {fail: 'signin'};
+    if (r.status === 404) return {fail: 'closed'};
+    if (r.status !== 200) return {fail: 'paused'};
+    try {
+      const text = await r.text(), rev = JSON.parse(text).rev;
+      return rev ? {text, rev, tag: r.headers.get('ETag')} : {fail: 'paused'};
+    } catch (e) { return {fail: 'paused'}; }
+  };
+  // what the changes that came while the model was being fetched touched:
+  // undefined when none came, null when any of them is not known to
+  const joined = (a, b) => a === undefined ? b : (a && b ? [...new Set([...a, ...b])] : null);
+  let wanted, wantedStamp;
+  // a change made elsewhere: the model is fetched and the views drawn again
+  // from it (threads.js), the focus kept; a model that could not be read
+  // says why in place, and is tried again on the next change. CHANGED: the
+  // item codes the change touched, or null when they are not known; STAMP:
+  // the ledger's after it, when the change says it
+  const follow = async (changed, stamp) => {
+    if (swapping) { wanted = joined(wanted, changed); wantedStamp = stamp; return; }
+    swapping = true;
+    const {text, rev, tag, fail} = await fetchModel();
+    fetched(fail || '');
+    if (text && rev !== here) {
+      window.Threads.follow(text, changed);
+      here = rev;
+      document.body.dataset.stamp = rev;
+    }
+    if (tag) modelTag = tag;
+    swapping = false;
+    // changes that came meanwhile are asked for again unless the model fetched is the one they name
+    const [next, named] = [wanted, wantedStamp];
+    wanted = wantedStamp = undefined;
+    if (next !== undefined && named !== here) follow(next, named);
+  };
   // the page as the server has it now, or why it could not be read: the
   // session ended (signin), the ledger closed or unknown (closed), any
   // other failure or page of another kind (paused)
@@ -1045,7 +1090,7 @@
   // a change made elsewhere: the page is fetched again and only the parts
   // the server now draws differently are drawn anew; a page that could not
   // be read says why in place, and is tried again on the next change
-  const outside = async () => {
+  const outsidePage = async () => {
     if (swapping) { again = true; return; }
     swapping = true;
     const {doc, fail} = await fetchPage();
@@ -1066,8 +1111,9 @@
       known = waitingSig(doc);
     }
     swapping = false;
-    if (again) { again = false; outside(); }
+    if (again) { again = false; outsidePage(); }
   };
+  const outside = (changed = null, stamp) => threadsPage ? follow(changed, stamp) : outsidePage();
   // the keys of a mockup's files (/m/k/KEY/) lapse: a page left quiet
   // fetches itself, as the live update does, shortly before the earliest
   // lapses (5 minutes, at most half of the lifetime the page was drawn
@@ -1083,9 +1129,13 @@
   const keepKeys = async () => {
     if (renewing || swapping || sending || earliestKey() - Date.now() > keyLead) return;
     renewing = true;
-    const {doc} = await fetchPage();
-    const mine = document.querySelector('main'), fresh = doc && doc.querySelector('main');
-    if (mine && fresh && !sending) renew(mine, fresh);
+    // a ledger page keys its pictures in the pane's fragment: that is drawn again
+    if (threadsPage) await window.ThreadsPane?.draw(true);
+    else {
+      const {doc} = await fetchPage();
+      const mine = document.querySelector('main'), fresh = doc && doc.querySelector('main');
+      if (mine && fresh && !sending) renew(mine, fresh);
+    }
     renewing = false;
   };
   if (!closedPage) setInterval(keepKeys, 5000);
@@ -1103,7 +1153,7 @@
     // a ledger page follows its own ledger alone, and skips a change it
     // already shows (its own send): the event's stamp is the page's own
     if (threadsPage && lid && event.ledger && (event.ledger !== lid || event.stamp === here)) return;
-    outside();
+    outside(Array.isArray(event.changed) && event.changed.length ? event.changed : null, event.stamp);
   };
   // after the user's own send, the parts it drew again are as the server
   // sent them; the rest is drawn from the same page when somebody else

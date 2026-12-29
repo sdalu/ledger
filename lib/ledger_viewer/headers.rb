@@ -19,6 +19,9 @@ module LedgerViewer
         PAGE = { "Cache-Control" => "no-store",
                  "X-Content-Type-Options" => "nosniff",
                  "Content-Security-Policy" => PAGE_CSP }.freeze
+        # A model (GET /l/ID/model, /model): kept, but asked again each
+        # time, with its ETag.
+        MODEL = PAGE.merge("Cache-Control" => "no-cache").freeze
         # A file of public/, named by a digest of its bytes (Render::Assets):
         # kept for good.
         ASSET = { "Cache-Control" => "public, max-age=31536000, immutable",

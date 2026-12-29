@@ -2,6 +2,7 @@
 
 require "json"
 
+require_relative "age"
 require_relative "clock"
 require_relative "helpers"
 require_relative "pane_raid"
@@ -90,18 +91,25 @@ module LedgerViewer
                 @page = page
             end
 
-            # The page of the ledger `entry`: its Reading and the Facts of
-            # its journal, and what it is drawn with around them
-            # (ThreadsShell).
-            def html(entry, reading, facts, shell)
-                tree = ThreadsTree.new(reading, facts)
-                shown = locals(entry, tree, reading, shell).merge(shell.rail)
+            # The page of the ledger `entry`: its Reading, and what it is
+            # drawn with around it (ThreadsShell).
+            def html(entry, reading, shell)
+                shown = locals(entry, reading, shell).merge(shell.rail)
                 body = @views.render("ledger/threads", @scope, shown,
                                      verbatim: true)
                 @page.html(title: "Ledger #{shown[:name]}", body:,
                            stamp: shell.stamp, threads: true,
                            styles: ThreadsShell::STYLES,
                            scripts: ThreadsShell::SCRIPTS)
+            end
+
+            # The model of a ledger, as JSON for a script element: what
+            # the page embeds and GET /l/ID/model answers, built here and
+            # nowhere else. `facts` are the ThreadsFacts of its journal,
+            # `stamp` the page's, `waker_on` whether its waker is on.
+            def self.model(reading, facts, stamp, waker_on)
+                tree = ThreadsTree.new(reading, facts)
+                script_json(document(tree, reading, stamp, waker_on))
             end
 
             # The tree as the document the script reads: `nodes` in the
@@ -113,7 +121,15 @@ module LedgerViewer
                   here: tree.here&.id,
                   first: tree.default&.id,
                   asks: tree.answers.map(&:to_h),
-                  rev: stamp, band: ThreadsBand.of(reading, waker_on) }
+                  written: Age.mark(written(reading)), rev: stamp,
+                  band: ThreadsBand.of(reading, waker_on) }
+            end
+
+            # What the header's slot says of the ledger's last write
+            # (Written), the ages bracketed: the page draws it, and the
+            # model carries it so a followed change draws it again.
+            def self.written(reading)
+                Written.html(reading.updated, reading.stale_since)
             end
 
             # The node as the script reads it.
@@ -126,15 +142,13 @@ module LedgerViewer
 
             private
 
-            def locals(entry, tree, reading, shell)
-                doc = self.class.document(tree, reading, shell.stamp,
-                                          shell.waker_on)
+            def locals(entry, reading, shell)
                 name = Helpers.project_name(entry.project, entry.path)
                 { lid: entry.id, name:, place: Clock.short(entry.path),
-                  written: Written.html(reading.updated, reading.stale_since),
+                  written: self.class.written(reading),
                   token: shell.token, tabs: TABS, legend: LEGEND, marks: MARKS,
                   kept: ThreadState::KEPT,
-                  json: self.class.script_json(doc) }
+                  json: shell.model }
             end
         end
     end

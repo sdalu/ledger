@@ -6,9 +6,11 @@
 // draws again on each thr:drawn. The index (public/index.js) mounts the
 // same pane with a window.Threads of its own and no band.
 // The pane is the server's fragment for the selected item (GET data-pane-url
-// + ID), the Record tab the server's (GET data-record-url); each is fetched
-// again when the page's data moves (its rev), what was typed in them, the
-// folds opened and the focus kept. Every form of the pane posts to
+// + ID), the Record tab the server's (GET data-record-url); the pane is
+// fetched again when the page's data moves (its rev) and the change touched
+// its item (or is not known to have touched others), the Record only while
+// it is the tab shown; what was typed in them, the folds opened and the
+// focus kept. Every form of the pane posts to
 // data-say, one entry in the ledger's inbox, which a session files; the
 // page shows it as sent until then, with a Withdraw that takes it back
 // while no session has (the entry's words return to their form). A refusal
@@ -121,6 +123,8 @@
     if (!id) return;
     const first = S.paneId !== id;
     if (!force && !first && S.paneRev === rev) return;
+    // a change that touched other items leaves this one's fragment as it is, unless the model's own entry for the item moved (threads.js adds those to the event's codes: a comment filed moves none a change names)
+    if (!force && !first && S.paneRev !== null && !(t.touched?.() ?? [id]).includes(id)) { S.paneRev = rev; return; }
     if (first) { S.treeAct = null; S.confirm = null; }
     S.paneId = id; S.paneRev = rev;
     const seq = ++S.seq;
