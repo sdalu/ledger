@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "json"
+
 require "test_helper"
 require_relative "support/index_fixture"
 
@@ -25,10 +27,12 @@ class IndexPinsMovedTest < ViewerTest
     end
 
     def test_resume_has_one_row_for_each_project_with_its_last_item
-        resume = page[%r{<ul class="resume".*?</ul>}m]
+        model = JSON.parse(page[%r{data-rail-data[^>]*>(.*?)</script>}m, 1])
+        resume = model.dig("rail", "resume").map { |row| row["lid"] }
+        node = model["ledgers"].find { it["lid"] == lid(@figures) }
 
-        assert_equal 1, resume.scan('<li class="res">').length
-        assert_includes resume, %(href="/l/#{lid(@figures)}#outline/P1")
+        assert_equal [lid(@figures)], resume
+        assert_equal "P1", node["pin"]["id"]
     end
 
     def test_a_ledger_not_written_for_a_week_with_waits_is_dormant

@@ -1112,8 +1112,10 @@ anew, in place, only the parts the server now draws differently: a
 ledger's page fetches its model (`GET /l/ID/model`, below) and draws its
 views, band and pane from it; on the index its rows, its band, its queue
 and its summary; on the links page its head and both lists. (The ledger
-page's rail and its *written* slot are the server's, drawn with the page:
-they are as the page opened until it is loaded again.) There is no *Ledger changed* note and no *Refresh* button,
+page's *written* slot is the server's, drawn with the page: it is as the
+page opened until it is loaded again. The rail is drawn by `public/rail.js`
+from the index's model, below, on the ledger page and on the index, and
+follows any ledger.) There is no *Ledger changed* note and no *Refresh* button,
 and the index never reloads itself. The page does not move and the focus
 stays, and a fold keeps its open state. A part you hold (a form in it,
 the note and the order form included, differing from
@@ -2124,13 +2126,22 @@ once the ledger is no longer live). Each event has an `id`
 it, or one `reset` event, which every page takes as "read again", when the id
 is of another run of the viewer or older than the last 500 events. A page
 passes the stamp it was drawn with as `since`, and gets a `reset` at once
-when it is no longer current. A ledger page follows the events that name
-its own ledger alone, so a write to another ledger costs it no request; the
-index and the other pages follow any. On its own ledger's event (or a
-`reset`) a ledger page makes one request, `GET /l/ID/model`, which holds the
-stamp it has as `If-None-Match`; the pane's fragment is fetched again only
-when the event's `changed` names the pane's item (or is empty), the Record
-only while its tab is shown. Both models (`/l/ID/model`, `/model`) carry
+when it is no longer current. A ledger page follows its views
+through the events that name its own ledger; its rail, and the index's, follow
+every event. On any ledger's event (or a `reset`) a page with a rail makes
+one request, `GET /model`, which holds the stamp it has as `If-None-Match`
+(200 draws the rail again, 304 nothing; the scroll, the focus and the open
+state of the rail stay). On its own ledger's event (or a `reset`) a ledger
+page makes besides one request, `GET /l/ID/model`, which holds the stamp it
+has as `If-None-Match`; the pane's fragment is fetched again only when the
+event's `changed` names the pane's item (or is empty), the Record only while
+its tab is shown. So a write to another ledger costs a ledger page one small
+request, and one to its own at most two. `/model` carries, beside the node of each ledger, `rail`: the ledgers as the
+tree the rail shows (`tree`: `{lid, subs}`, or `{family, branches}` for the
+ledgers of one place with no relation among them) and the order of the
+squares (`minis`), of the queue (`queue`) and of Resume (`resume`), as lids;
+both pages embed it (`script[data-rail-data]`) for the first draw. The index's
+queue is its own, drawn by the server. Both models (`/l/ID/model`, `/model`) carry
 their stamp as `ETag` and `Cache-Control: no-cache`, and a request that
 holds the stamp is answered 304 with no body. The 3 s poll of `/stamp` runs beside
 it, slowed to 30 s while the stream is open and answered from the watcher's

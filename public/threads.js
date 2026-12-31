@@ -104,27 +104,14 @@
   const flagsOf = n => n.flags || [];
   const flagWord = f => FLAG_WORD[f.rule] || f.rule;
   const flag = n => flagsOf(n).length ? `<span class="thr-flag">flagged: ${esc(flagsOf(n).map(flagWord).join("; "))}</span>` : "";
-  /* attachments: a glyph and a count for each kind an item carries, under one name; the same glyphs and words as lib/ledger_viewer/render/attachments.rb (test/attachments_test.rb keeps them alike). The marker carries data-id so a redraw puts the focus back on it. */
-  const ATT = {
-    picture: {one: 'a picture', many: 'pictures', fold: 'pics', path: 'M1.5 2.5h9v7h-9z M1.5 9l3-3 2 2 1.5-1.5 2.5 2.5 M8 4.5h.01'},
-    page: {one: 'a page', many: 'pages', fold: 'pics', path: 'M1.5 2h9v8h-9z M1.5 4.5h9 M3 3.25h.01 M4.5 3.25h.01'},
-    figure: {one: 'a figure', many: 'figures', fold: 'pics', path: 'M1.5 1.5h9v9h-9z M3.5 4h5 M3.5 6h3.5 M3.5 8h4.5'},
-    diff: {one: 'a diff', many: 'diffs', fold: 'diff', path: 'M2.5 3.5h4 M4.5 1.5v4 M5.5 8.5h4 M2 10.5l8-9'}
-  };
-  const attKinds = n => Object.keys(ATT).filter(k => (n.attach || {})[k] > 0);
-  const attName = n => attKinds(n).map(k => n.attach[k] === 1 ? ATT[k].one : `${n.attach[k]} ${ATT[k].many}`).join(', ');
-  const att = n => {
-    const ks = attKinds(n);
-    if (!ks.length) return '';
-    const words = esc(attName(n));
-    const glyphs = ks.map(k => `<span class="k" data-att-fold="${ATT[k].fold}" aria-hidden="true"><svg class="thr-att-g" viewBox="0 0 12 12" width="14" height="14" aria-hidden="true" focusable="false"><path d="${ATT[k].path}"/></svg>${n.attach[k]}</span>`);
-    return `<button type="button" class="thr-att" data-att="${n.id}" data-id="${n.id}" data-att-fold="${ATT[ks[0]].fold}" aria-label="${words}" title="${words}">${glyphs.join('')}</button>`;
-  };
+  /* attachments: the marker of public/attachments.js, with data-id so a redraw puts the focus back on it */
+  const ATT = Attachments.table;
+  const att = n => Attachments.button(n.attach, n.id, ` data-id="${n.id}"`);
   // the map's: the same glyphs in the box's SVG, hung on its bottom edge, where the box has no room of its own
   const attSvg = (n, x, y) => {
-    const ks = attKinds(n);
+    const ks = Attachments.kinds(n.attach);
     if (!ks.length) return '';
-    const words = esc(attName(n)), cell = 28;
+    const words = esc(Attachments.name(n.attach)), cell = 28;
     const glyphs = ks.map((k, i) => `<g data-att-fold="${ATT[k].fold}" transform="translate(${x + 8 + i * cell} ${y + 2})"><path transform="scale(1.1667)" d="${ATT[k].path}"/><text x="16" y="11.5">${n.attach[k]}</text></g>`);
     return `<g class="thr-att" data-att="${n.id}" data-id="${n.id}" data-att-fold="${ATT[ks[0]].fold}" tabindex="0" role="button" aria-label="${words}"><title>${words}</title><rect class="bg" x="${x}" y="${y}" width="${ks.length * cell + 10}" height="18" rx="9"/>${glyphs.join('')}</g>`;
   };

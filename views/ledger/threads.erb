@@ -18,7 +18,9 @@
 <ul class="thr-akeys" aria-label="Attachments">
 <% attachment_legend.each do |kind, glyph, meaning| %><li title="<%= meaning %>"><span class="thr-att-key"><%== glyph %> <%= kind %></span></li>
 <% end %></ul>
-<dl class="thr-defs-list"><% legend.each do |state, meaning| %><dt><span class="thr-chip is-<%= state %>"><%= state %></span></dt><dd><%= meaning %></dd>
+<dl class="thr-defs-list"><dt class="thr-defs-group">Item codes</dt>
+<% legend_ids.each do |letter, meaning| %><dt><%== code("#{letter}12", inert: true) %></dt><dd><%= meaning %></dd>
+<% end %><% legend.each do |state, meaning| %><dt><span class="thr-chip is-<%= state %>"><%= state %></span></dt><dd><%= meaning %></dd>
 <% end %><dt>kept</dt><dd><%= kept %></dd>
 <% marks.each do |mark, meaning| %><dt><%= mark %></dt><dd><%= meaning %></dd>
 <% end %><% attachment_legend.each do |kind, glyph, meaning| %><dt><span class="thr-att-key"><%== glyph %> <%= kind %></span></dt><dd>a row with this glyph and a count carries <%= meaning %>; a click opens it in the pane</dd>
@@ -27,7 +29,7 @@
 </div>
 </div>
 <div class="shell-cols" data-ctx>
-<aside class="rail" id="rail" aria-label="Ledgers and what waits on you"><div class="rail-mini"><ul class="rail-minis"><%== rail_mini %></ul></div><div class="rail-full"><%== rail_full %></div></aside>
+<aside class="rail" id="rail" aria-label="Ledgers and what waits on you"><div class="rail-mini"><ul class="rail-minis" data-rail-slot="minis"></ul></div><div class="rail-full" data-rail-slot="full"></div></aside>
 <div class="thr-stage shell-stage">
 <% tabs.each do |tab| %><section class="thr-view shell-view" data-view="<%= tab.name %>" aria-labelledby="thr-h-<%= tab.name %>">
 <h2 id="thr-h-<%= tab.name %>" class="visually-hidden" tabindex="-1"><%= tab.label %></h2>
@@ -42,5 +44,6 @@
 <aside class="thr-context" id="thr-context" aria-label="Context of the selected item"></aside>
 </div>
 <script type="application/json" data-threads-data><%== json %></script>
+<script type="application/json" data-rail-data data-url="/model"><%== rail_json %></script>
 </div>
 

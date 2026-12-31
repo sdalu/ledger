@@ -43,7 +43,7 @@ const shot = process.env.SHOT || 'p46-after';
   const noScroll = () => p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
   // a click by the coordinates of an element's box: Firefox cannot work them out for an SVG element in a scrolled box
   const clickAt = async loc => {
-    await loc.evaluate(e => { const box = e.closest('.thr-mapbox'); if (box) box.scrollLeft += e.getBoundingClientRect().left - box.getBoundingClientRect().left - 20; window.scrollTo(0, scrollY + e.getBoundingClientRect().top - innerHeight / 2); });
+    await loc.evaluate(e => { const box = e.closest('.thr-mapbox'); if (box) box.scrollLeft += e.getBoundingClientRect().left - box.getBoundingClientRect().left - 20; window.scrollTo({top: scrollY + e.getBoundingClientRect().top - innerHeight / 2, behavior: 'instant'}); });
     const [x, y] = await loc.evaluate(e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
     await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.up();
   };
@@ -54,8 +54,15 @@ const shot = process.env.SHOT || 'p46-after';
     const g = k => b.querySelector('.tip-' + k)?.textContent ?? null;
     return {head: b.querySelector('b')?.textContent, state: g('state'), next: g('next'), touched: g('touched'), risk: g('risk'), plan: g('plan')};
   });
+  // a code brought to the middle at once and the page left still before the pointer moves: hover()
+  // scrolls with the page's smooth scroll, and a pointer landing mid-scroll leaves the code, which
+  // closes its tip as it should
+  const still = async loc => {
+    await loc.evaluate(e => e.scrollIntoView({block: 'center', inline: 'nearest', behavior: 'instant'}));
+    await p.waitForFunction(() => new Promise(r => { const y = scrollY; requestAnimationFrame(() => requestAnimationFrame(() => r(scrollY === y))); }), null, {timeout: 3000}).catch(() => null);
+  };
   const hoverAt = async loc => {
-    await loc.evaluate(e => { const box = e.closest('.thr-mapbox'); if (box) box.scrollLeft += e.getBoundingClientRect().left - box.getBoundingClientRect().left - 20; window.scrollTo(0, scrollY + e.getBoundingClientRect().top - innerHeight / 2); });
+    await loc.evaluate(e => { const box = e.closest('.thr-mapbox'); if (box) box.scrollLeft += e.getBoundingClientRect().left - box.getBoundingClientRect().left - 20; window.scrollTo({top: scrollY + e.getBoundingClientRect().top - innerHeight / 2, behavior: 'instant'}); });
     const [x, y] = await loc.evaluate(e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
     await p.mouse.move(x, y);
   };
@@ -64,7 +71,7 @@ const shot = process.env.SHOT || 'p46-after';
   // hover CODE, then focus ON (the code, or the link or button that holds an inert one; none where no link holds it): the same tip,
   // closed by the pointer leaving and by Escape; the same item says the same in every place
   const tipHere = async (name, code, on, where, drawer = false) => {
-    if (await code.evaluate(e => e instanceof SVGElement)) await hoverAt(code); else await code.hover();
+    if (await code.evaluate(e => e instanceof SVGElement)) await hoverAt(code); else { await still(code); await code.hover(); }
     await settle();
     const h = await tipNow();
     await p.mouse.move(0, 0);
@@ -119,6 +126,7 @@ const shot = process.env.SHOT || 'p46-after';
     // the tip: one, on hover and on keyboard focus, tied to the code by aria-describedby
     await open('outline', 'P13');
     const code = p.locator('.thr-view:not([hidden]) a.code[data-code="P14"]').first();
+    await still(code);
     await code.hover();
     await settle();
     const tip = () => p.evaluate(() => ({open: document.getElementById('code-tip')?.matches(':popover-open'), by: document.activeElement?.getAttribute('aria-describedby'), count: document.querySelectorAll('#code-tip').length, text: document.getElementById('code-tip')?.innerText}));

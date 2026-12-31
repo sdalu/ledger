@@ -1,2 +1,0 @@
-<%# Built by Render::Rail. %>
-<li><a href="/l/<%= node.lid %>"<%== %( aria-current="page") if here %> title="<%= node.name %>: <%= node.figures.waiting %> waiting on you"><span class="rm-n"><%= short %></span><% if node.figures.waiting.positive? %><span class="rm-c">&#x25C6; <%= node.figures.waiting %></span><% end %></a></li>

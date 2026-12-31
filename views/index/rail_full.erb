@@ -1,7 +1,0 @@
-<%# Built by Render::Index#rail. %>
-<h2>Ledgers</h2>
-<ul class="rail-tree"><%== tree %></ul>
-<h2>Waiting on you</h2>
-<%== queue %>
-<h2>Resume</h2>
-<% if resume.empty? %><p class="lede">No session has written in a ledger yet.</p><% else %><ul class="resume"><%== resume %></ul><% end %>

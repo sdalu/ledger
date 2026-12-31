@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "json"
+
 require "test_helper"
 require_relative "support/index_fixture"
 
@@ -34,11 +36,12 @@ class IndexCodesTest < ViewerTest
         assert_includes group, %(<span class="code is-waiting" data-code="O1")
     end
 
-    def test_resume_carries_the_code
-        resume = @html[%r{<ul class="resume".*?</ul>}m]
+    def test_resume_is_drawn_from_the_facts_the_code_is_made_of
+        model = JSON.parse(@html[%r{data-rail-data[^>]*>(.*?)</script>}m, 1])
+        node = model["ledgers"].find { it["pin"] && it["pin"]["id"] == "P1" }
 
-        link = '<a class="res-item pk"[^>]*>'
-        assert_match(/#{link}#{chip("P", 1)}/, resume)
+        assert_includes node["facts"]["P1"], "state"
+        assert_includes node["facts"]["P1"], "title"
     end
 
     def test_the_band_names_where_you_were_with_the_code

@@ -35,6 +35,8 @@
     color: var(--muted);
     & dt { margin: 0; }
     & dd { margin: 0; }
+    /* the group's name spans both columns, above its terms */
+    & dt.thr-defs-group { grid-column: 1 / -1; font-weight: 600; color: var(--ink); }
   }
   .thr-stage { min-inline-size: 0; }
   /* a view is a column of the shell: its width, not the window's, decides how it lays itself out */

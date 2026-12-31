@@ -10,7 +10,7 @@ class AttachmentsTest < Minitest::Test
     A = LedgerViewer::Render::Attachments
     ENTRY = Regexp.new("(\\w+): \\{one: '([^']*)', many: '([^']*)', " \
                        "fold: '(\\w+)', path: '([^']*)'\\}")
-    SCRIPT = File.read(File.expand_path("../public/threads.js", __dir__),
+    SCRIPT = File.read(File.expand_path("../public/attachments.js", __dir__),
                        encoding: "UTF-8")
 
     def test_the_name_says_each_kind_and_its_count
@@ -46,11 +46,19 @@ class AttachmentsTest < Minitest::Test
 
     def test_the_script_holds_the_glyphs_and_words_of_the_ruby_helper
         table = SCRIPT[/const ATT = \{(.*?)\n  \};/m, 1]
-        found = table.scan(ENTRY)
         kinds = A::KINDS.map do |kind, spec|
             [kind, spec.one, spec.many, spec.fold, spec.path]
         end
 
-        assert_equal kinds, found
+        assert_equal kinds, table.scan(ENTRY)
+    end
+
+    def test_no_other_script_keeps_a_table_of_its_own
+        others = %w[threads.js rail.js].map do |name|
+            File.read(File.expand_path("../public/#{name}", __dir__),
+                      encoding: "UTF-8")
+        end
+
+        others.each { refute_match(/many: '/, it) }
     end
 end

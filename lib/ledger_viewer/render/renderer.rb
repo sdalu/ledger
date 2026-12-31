@@ -54,9 +54,9 @@ module LedgerViewer
             # for its lid.
             def threads(entries, entry, token)
                 reading = Reading.new(@ledgers.read(entry))
-                rail = @index.rail(nodes.of(entries), entry.id)
                 shell = ThreadsShell.new(stamp: Stamp.of([entry]), token:,
-                                         rail:, model: threads_model(entry))
+                                         rail: index_model(entries),
+                                         model: threads_model(entry))
                 threads_page.html(entry, reading, shell)
             end
 

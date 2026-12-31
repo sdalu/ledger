@@ -150,6 +150,7 @@
   .ix-legend { margin: var(--space-m) 0 0; padding-inline: var(--space-s); font-size: var(--text-s);
     & h2 { display: block; margin: 0 0 var(--space-xs); font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
     & dl { display: grid; gap: var(--space-xs) var(--space-m); grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); margin: 0; }
+    & h3 { margin: var(--space-m) 0 var(--space-xs); font-size: var(--text-s); }
     & dt { font-weight: 600; } & dd { margin: 0; color: var(--muted); } }
 
   @media (forced-colors: active) {

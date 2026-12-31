@@ -2,26 +2,28 @@
 
 require_relative "helpers"
 require_relative "index_lists"
+require_relative "index_model"
 require_relative "index_node"
 require_relative "index_rows"
 require_relative "index_say"
 require_relative "index_summary"
 require_relative "index_tree"
 require_relative "index_view"
-require_relative "rail"
 
 module LedgerViewer
     module Render
         # The index page: the projects as a tree of ledgers, their live
         # goals under them, each row saying what it owes in six states;
         # the queue of what waits on the user, grouped by ledger; what
-        # moved since each ledger was marked seen; the last item written
-        # in each project (Resume), the pins, and the ledger page's pane
-        # mounted beside them, in which an item opens.
+        # moved since each ledger was marked seen; the pins, and the
+        # ledger page's pane mounted beside them, in which an item opens.
+        # The rail's squares and Resume are drawn by public/rail.js from
+        # the index's model, which the page embeds (IndexModel).
         class Index
             STYLES = %w[threads.css threads_pane.css threads_moved.css index.css
                         shell.css].freeze
-            SCRIPTS = %w[item_code.js index.js threads_pane.js shell.js].freeze
+            SCRIPTS = %w[item_code.js attachments.js rail.js index.js
+                         threads_pane.js shell.js].freeze
             NOT_MARKED = %(<span class="muted">Mark a ledger seen to count ) \
                          "what moved.</span>"
             NOBODY = %(<span class="muted">No session has written yet.) \
@@ -45,18 +47,10 @@ module LedgerViewer
                 roots = IndexTree.build(nodes)
                 view = IndexView.new(@views, @scope, now)
                 summary = IndexSummary.new(nodes, roots)
-                body = body(view, nodes, roots, summary, token)
+                carried = { token:, rail_json: IndexModel.json(nodes, stamp) }
+                body = body(view, nodes, roots, summary, carried)
                 @page.html(title: title(summary), body:, stamp:, index: true,
                            styles: STYLES, scripts: SCRIPTS)
-            end
-
-            # What the ledger page's rail says (Rail#page) of NODES, the
-            # Node of each live ledger; CURRENT the lid of the page's ledger.
-            def rail(nodes, current, now: @clock.call)
-                roots = IndexTree.build(nodes)
-                view = IndexView.new(@views, @scope, now)
-                summary = IndexSummary.new(nodes, roots)
-                Rail.new(view).page(nodes, roots, summary, current)
             end
 
             private
@@ -66,21 +60,21 @@ module LedgerViewer
                 count.zero? ? "All ledgers" : "(#{count}) All ledgers"
             end
 
-            def body(view, nodes, roots, summary, token)
+            # CARRIED: what the page's script reads, the form `token` and the
+            # JSON of the rail's model.
+            def body(view, nodes, roots, summary, carried)
                 lists = IndexLists.new(view, nodes)
                 shown = {
-                    **band(view, summary), **page(summary, token),
-                    resume: Rail.new(view).resume(summary),
+                    **band(view, summary), **page(summary), **carried,
                     tree: IndexRows.new(view).tree(roots),
-                    rail_mini: Rail.new(view).minis(nodes, nil),
                     queue: lists.queue, since: lists.since,
                     theirs: lists.theirs, legend: view.part("legend")
                 }
                 @views.render("index/body", @scope, shown, verbatim: true)
             end
 
-            def page(summary, token)
-                { token:, summary: line(summary), waits: summary.waiting }
+            def page(summary)
+                { summary: line(summary), waits: summary.waiting }
             end
 
             # The line under the title: what the page counts.

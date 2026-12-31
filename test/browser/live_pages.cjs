@@ -54,29 +54,33 @@ const base = new URL(url).origin;
     ok = await until(lid => !document.querySelector('a.nm-link[href="/l/' + lid + '"]'), lid2);
     t('a ledger closed leaves the index in place, no navigation' + w, ok && await marked());
 
-    // a ledger page follows its own ledger alone: another ledger's change
-    // costs it no request (the stamp's polls and the stream aside), its
-    // own one request of its model, and the pane's fragment when the change
-    // touched the item shown: two at most, never the page
+    // a ledger page follows its own ledger's views through its model: another
+    // ledger's change costs it one request, the index's model for the rail
+    // (the stamp's polls and the stream aside); its own, one request of its
+    // model and the same one for the rail, besides the pane's fragment when
+    // the change touched the item shown: never the page
     await open(url);
     const pagePath = new URL(url).pathname;
-    let asked = 0, modelAsked = 0, pageAsked = 0;
+    let asked = 0, modelAsked = 0, pageAsked = 0, railAsked = 0, paneAsked = 0;
     p.on('request', r => {
       const at = new URL(r.url()).pathname;
       if (r.method() !== 'GET' || /\/(stamp|events)$/.test(at)) return;
       asked++;
       if (at === pagePath + '/model') modelAsked++;
+      if (at === '/model') railAsked++;
+      if (at.includes('/pane/')) paneAsked++;
       if (at === pagePath) pageAsked++;
     });
     runAt(path.join(path.dirname(path.dirname(address)) + '-live-' + (++made), '.claude', 'LEDGER.md'),
         'new', '--goal', 'another ledger', '--title', 'Other ' + made, '--short', 'another', '--date', '2026-12-27');
     await p.waitForTimeout(3500);
-    t('a change to another ledger costs a ledger page no request' + w, asked === 0, asked + ' requests');
+    t('a change to another ledger costs a ledger page one request, the rail\'s model' + w, asked === 1 && railAsked === 1 && modelAsked === 0, asked + ' requests, ' + railAsked + ' of /model');
+    asked = railAsked = paneAsked = 0;
     runAt(address, 'piece', 'P1', '--title', 'write the lexer, renamed ' + (++renamed));
     for (let waited = 0; modelAsked === 0 && waited < 10000; waited += 250) await p.waitForTimeout(250);
     await p.waitForTimeout(1500);
     t('a change to its own ledger fetches its model, once' + w, modelAsked === 1, modelAsked + ' requests');
-    t('and costs two requests at most, never the page' + w, asked <= 2 && pageAsked === 0, asked + ' requests, ' + pageAsked + ' of the page');
+    t('and costs two requests besides the pane\'s fragment, one of them the rail\'s, never the page' + w, asked - paneAsked <= 2 && railAsked === 1 && pageAsked === 0, asked + ' requests, ' + paneAsked + ' of the pane, ' + railAsked + ' of /model, ' + pageAsked + ' of the page');
 
     // the links page: its parts drawn in place
     await open(url + '/why/P1');

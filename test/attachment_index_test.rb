@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "json"
+
 require "test_helper"
 require_relative "support/index_fixture"
 
@@ -41,11 +43,11 @@ class AttachmentIndexTest < ViewerTest
         refute_includes queue_item(@figures, "O1"), "thr-att"
     end
 
-    def test_the_resume_row_carries_the_marker_of_the_last_item
-        resume = page[%r{<ul class="resume".*?</ul>}m]
+    def test_the_resume_row_is_given_the_attachments_of_the_last_item
+        model = JSON.parse(page[%r{data-rail-data[^>]*>(.*?)</script>}m, 1])
+        node = model["ledgers"].find { it["lid"] == lid(@figures) }
 
-        assert_includes resume, %(data-att="P1" data-att-lid="#{lid(@figures)}")
-        assert_includes resume, %(aria-label="a picture")
+        assert_equal({ "picture" => 1 }, node["pin"]["attach"])
     end
 
     def test_the_marker_sits_beside_the_link_not_inside_it

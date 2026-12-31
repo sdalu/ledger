@@ -661,7 +661,8 @@
   const keyOf = el => { const p = PARTS.find(([sel]) => el.matches(sel)); return p ? p[1](el) : ''; };
   // what the script adds between the server's elements, which no page
   // fetched has: left where it is
-  const OWN = '.view-status';
+  // the rail's model is the rail script's (public/rail.js)
+  const OWN = '.view-status, script[data-rail-data]';
   // the rest of the page is made of places and parts of their own: an
   // element holding parts is a place, whose children are laid out as the
   // page fetched lays them out; any other element is a part, drawn whole
@@ -1141,14 +1142,17 @@
   if (!closedPage) setInterval(keepKeys, 5000);
   const changed = stamp => {
     if (sending || stamp.trim() === here) return;
+    window.Rail?.follow();
     if (last) outside();
   };
-  // an event of the stream names the ledger that moved: a ledger page
-  // follows its own ledger alone, the index and the rest follow any; a
+  // an event of the stream names the ledger that moved: the rail follows
+  // any ledger (one request of the model, public/rail.js), a ledger page
+  // its own ledger alone for the rest, the index and the rest any; a
   // reset (null), or an event that cannot be read, concerns every page
   const moved = data => {
     let event = {};
     try { event = (data && JSON.parse(data)) || {}; } catch (e) {}
+    window.Rail?.follow();
     if (sending || !last) return;
     // a ledger page follows its own ledger alone, and skips a change it
     // already shows (its own send): the event's stamp is the page's own

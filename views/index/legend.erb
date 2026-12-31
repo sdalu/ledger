@@ -11,6 +11,10 @@
 <div><dt>◉ session wrote last</dt><dd>the item the session wrote last in that ledger; the one at the top, "you were here", is the newest of all.</dd></div>
 <div><dt><span class="st is-dormant">dormant</span></dt><dd>not written for 7 days while something waits on you.</dd></div>
 </dl>
+<h3>Item codes</h3>
+<dl>
+<% legend_ids.each do |letter, meaning| %><div><dt><%== code("#{letter}12", inert: true) %></dt><dd><%= meaning %></dd></div>
+<% end %></dl>
 <h3>Attachments</h3>
 <dl>
 <% attachment_legend.each do |kind, glyph, meaning| %><div><dt><span class="thr-att-key"><%== glyph %> <%= kind %></span></dt><dd>an item row carries this glyph and a count when it has <%= meaning %>; a click opens it in the pane.</dd></div>

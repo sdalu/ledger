@@ -35,6 +35,9 @@ module LedgerViewer
                 @owed ||= newest([*asked, *answers, *fired])
             end
 
+            # The three lists by name, for the index's model.
+            def to_h = { owed:, held:, sent: }
+
             def held
                 @held ||= newest(@reading.questions.select { it["preparing"] }
                                          .map { held_wait(it) })

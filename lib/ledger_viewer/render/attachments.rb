@@ -10,8 +10,9 @@ module LedgerViewer
         # counts are the export's `attachments` (a node's `attach`). A click
         # on it opens the item's pane on the fold that shows them: Pictures
         # for a picture, a page and a figure, the change for a diff.
-        # public/threads.js draws the same marker for the rows it draws, from
-        # the same glyphs (test/attachments_test.rb keeps the two alike).
+        # public/attachments.js draws the same marker for the rows the
+        # scripts draw, from the same glyphs (test/attachments_test.rb keeps
+        # the two alike).
         module Attachments
             # One kind: its words for one and for several, the pane's fold,
             # what the legend says and the glyph's strokes in a 12 by 12 box.

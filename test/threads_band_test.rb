@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "json"
+
 require "test_helper"
 require_relative "support/threads_page"
 
@@ -60,14 +62,15 @@ class ThreadsBandTest < ViewerTest
         refute_includes html, 'class="thr-why"'
     end
 
-    def test_the_rail_carries_the_ledger_and_what_it_owes
+    def test_the_rail_is_drawn_from_the_model_with_the_ledger_and_what_it_owes
         html = page
         rail = html[%r{<aside class="rail".*?</aside>}m]
+        model = JSON.parse(html[%r{data-rail-data[^>]*>(.*?)</script>}m, 1])
 
-        assert_includes rail, %(href="/l/#{@lid}")
-        assert_includes rail, 'aria-current="page"'
-        assert_includes rail, "Waiting on you"
-        assert_includes rail, "Resume"
+        assert_includes rail, 'data-rail-slot="minis"'
+        assert_includes rail, 'data-rail-slot="full"'
+        assert_includes model["rail"]["minis"], @lid
+        assert_includes model["rail"]["queue"], @lid
     end
 
     def test_the_tabs_are_one_row_of_the_six_views

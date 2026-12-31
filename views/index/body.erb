@@ -24,7 +24,7 @@
 <%== legend %>
 </div>
 <div class="shell-cols">
-<aside class="rail" id="rail" aria-label="What waits on you, and Resume"><div class="rail-mini"><ul class="rail-minis"><%== rail_mini %></ul></div><div class="rail-full">
+<aside class="rail" id="rail" aria-label="What waits on you, and Resume"><div class="rail-mini"><ul class="rail-minis" data-rail-slot="minis"></ul></div><div class="rail-full">
 <div class="idx-queue-wrap" id="queue">
 <section class="idx-block" aria-labelledby="h-queue">
 <h2 id="h-queue">Waiting on you</h2>
@@ -33,7 +33,7 @@
 </div>
 <section class="idx-block" id="resume" aria-labelledby="h-resume">
 <h2 id="h-resume">Resume</h2>
-<% if resume.empty? %><p class="lede">No session has written in a ledger yet.</p><% else %><ul class="resume" data-key="resume"><%== resume %></ul><% end %>
+<div data-rail-slot="resume"></div>
 </section>
 </div></aside>
 <div class="idx-stage shell-stage">
@@ -58,4 +58,5 @@
 <div class="thr-pane-scroll" data-pane-body></div>
 </article>
 </div>
+<script type="application/json" data-rail-data data-url="/model"><%== rail_json %></script>
 </div>

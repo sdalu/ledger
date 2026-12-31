@@ -94,7 +94,7 @@ module LedgerViewer
             # The page of the ledger `entry`: its Reading, and what it is
             # drawn with around it (ThreadsShell).
             def html(entry, reading, shell)
-                shown = locals(entry, reading, shell).merge(shell.rail)
+                shown = locals(entry, reading, shell)
                 body = @views.render("ledger/threads", @scope, shown,
                                      verbatim: true)
                 @page.html(title: "Ledger #{shown[:name]}", body:,
@@ -148,7 +148,7 @@ module LedgerViewer
                   written: self.class.written(reading),
                   token: shell.token, tabs: TABS, legend: LEGEND, marks: MARKS,
                   kept: ThreadState::KEPT,
-                  json: shell.model }
+                  json: shell.model, rail_json: shell.rail }
             end
         end
     end

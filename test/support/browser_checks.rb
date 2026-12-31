@@ -50,6 +50,7 @@ module BrowserRun
                ["attachments", AttachmentsFixture, "attachments.cjs"],
                ["moved", MovedFixture, "moved.cjs"],
                ["ported", PortedFixture, "ported.cjs"],
+               ["rail", PortedFixture, "rail.cjs"],
                ["live_pages", PortedFixture, "live_pages.cjs"]].freeze
     end
 end
