@@ -67,6 +67,15 @@ module LedgerViewer
             def decision_rows = @data.fetch("decisions")
             def links = @data.fetch("links")
 
+            # The decision that answers the question ID, its row: the
+            # latest `answers` edge to it; nil while none is filed.
+            def answer_of(id)
+                edge = links.reverse_each.find do |link|
+                    link["kind"] == "answers" && link["to"] == id
+                end
+                edge && decision_rows.find { it["id"] == edge["from"] }
+            end
+
             # When the ledger last changed: its last event.
             def updated = Time.iso8601(@data.fetch("ledger")["updated_at"])
 

@@ -411,6 +411,22 @@ const page = url;
     await contrastBoth(where);
     await p.keyboard.press('h');
     await settle();
+
+    // an answered question's pane shows the choice made and the options it had, and nothing to send
+    await p.evaluate(() => { location.hash = '#outline/O2'; });
+    await p.waitForSelector('#thr-pane [data-pane="O2"] [data-section="answered"]', {timeout: 8000});
+    await settle();
+    const answered = await p.evaluate(() => {
+      const s = document.querySelector('#thr-pane [data-pane="O2"] [data-section="answered"]');
+      const li = [...s.querySelectorAll('li')];
+      return {first: li[0]?.className, firstText: li[0]?.textContent.replace(/\s+/g, ' ').trim(), count: li.length, other: li[1]?.textContent.replace(/\s+/g, ' ').trim(), chosen: s.querySelectorAll('.is-chosen').length,
+        code: !!s.querySelector('[data-code="X1"]'), shots: s.querySelectorAll('li.is-chosen .thr-shot svg, li.is-chosen .thr-shot img').length, sendable: [...s.querySelectorAll('form, input, button, textarea, select')].filter(e => !e.closest('.thr-shot')).length, rec: s.textContent.includes('recommended'), form: !!document.querySelector('#thr-pane [data-pane="O2"] form[data-form="answer"]')};
+    });
+    t(`an answered question's pane leads with its choice, marked in words, first ${where}`, answered.first === 'is-chosen' && /chosen/.test(answered.firstText) && /A/.test(answered.firstText) && answered.chosen === 2, JSON.stringify(answered));
+    t(`it lists the other option with its effect, the recommended one marked ${where}`, answered.count === 2 && /B/.test(answered.other) && /Home/.test(answered.other) && answered.rec, JSON.stringify(answered));
+    t(`the chosen option's picture is inside its box ${where}`, answered.shots >= 1, JSON.stringify(answered));
+    t(`it names the decision by its code and holds nothing to send ${where}`, answered.code && answered.sendable === 0 && !answered.form, JSON.stringify(answered));
+    t(`the answered pane scrolls no sideways ${where}`, await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
   }
 
   // the page notes its use as outcome rows

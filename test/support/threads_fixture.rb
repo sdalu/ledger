@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "browser_fixture"
 require_relative "ledger_commands"
 
 # A ledger for the threads page (test/threads_tree_test.rb, test/browser/
@@ -75,10 +76,17 @@ module ThreadsFixture
         end
         journal.transaction do
             items(run)
+            picture(run)
             run.call("answer", "O2", "--decision", "\"A = h\" — short")
             run.call("goal", "G1", "--done", "all of it kept")
             run.call("piece", "P2", "--doing", "folding the rows, then the map")
         end
+    end
+
+    # O2's option A, drawn: an answered question keeps it in its box.
+    def self.picture(run)
+        file = File.join(BrowserFixture::MOCKUPS, "return-key-a.svg")
+        run.call("mockup", file, "--question", "O2", "--choice", "A")
     end
 
     def self.items(run)

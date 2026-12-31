@@ -3,6 +3,7 @@
 require_relative "builds_line"
 require_relative "commit_diff"
 require_relative "gates"
+require_relative "pane_answered"
 require_relative "pane_folds"
 require_relative "text"
 
@@ -21,7 +22,7 @@ module LedgerViewer
             def lead
                 case @node.kind
                 when :piece then piece_lead
-                when :question then @forms.answer(@row, open: open_question?)
+                when :question then question_lead
                 when :noticed then @forms.noticed
                 else ""
                 end
@@ -30,6 +31,15 @@ module LedgerViewer
             # What follows the case: an ask's mark read comes after its
             # answer and its words.
             def after = @node.kind == :ask ? @forms.read(@row) : ""
+
+            # The answer form of an open question, the choice made of an
+            # answered one.
+            def question_lead
+                return @forms.answer(@row, open: true) if open_question?
+
+                PaneAnswered.new(@views, @scope, @reading, ids(@node))
+                            .html(@row)
+            end
 
             def piece_lead
                 return @forms.pickup if trigger_fired?

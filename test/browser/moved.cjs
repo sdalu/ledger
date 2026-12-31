@@ -103,6 +103,9 @@ const [url, which] = process.argv.slice(2);
     t('each option has a comment box under it' + w, await answer.locator('details.thr-note').count() === 2);
     await answer.locator('details.thr-note summary').first().click();
     t('a click on the summary opens the box' + w, await answer.locator('details.thr-note').first().evaluate(d => d.open) && await answer.locator('textarea[name^="note:A"]').isVisible());
+    // the box just opened: Firefox may still be laying the details out, so wait for the layout, then judge it
+    const boxIn = () => { const e = document.querySelector('[data-pane-body] form[data-form="answer"] textarea[name^="note:A"]'), c = document.querySelector('#thr-pane'); if (!e || !c) return false; const r = e.getBoundingClientRect(), k = c.getBoundingClientRect(); return r.left >= k.left - 1 && r.right <= k.right + 1 && document.documentElement.scrollWidth <= document.documentElement.clientWidth; };
+    await p.waitForFunction(boxIn, null, {timeout: 2000}).catch(() => null);
     t('the box stays inside the pane' + w, await inside('[data-pane-body] form[data-form="answer"] textarea[name^="note:A"]', '#thr-pane') && await noScroll());
     await shot('options');
     await answer.locator('input[name="choice"][value^="B ="]').check();

@@ -1,0 +1,10 @@
+<%# Read only: no form, no input, no button; the chosen option is marked in words as well as by its border. %>
+<section class="thr-psec thr-answered" data-section="answered"><h3>Answered</h3>
+<p class="thr-answered-by">Answered by <%= who %><% unless at.empty? %>, <%= at %><% end %><% if decision %>. Decision <%== code(decision) %><% end %>.</p>
+<% unless words.empty? %><p class="thr-prose thr-answered-words"><b>In the user's words:</b> <%= words %></p>
+<% end %><% unless says.empty? %><p class="thr-prose thr-answered-words"><b>The decision says:</b> <%= says %></p>
+<% end %><% unless chosen %><p class="thr-hint">The record does not say which option was chosen.</p>
+<% end %><% groups.each do |group| %><% if group[:item] %><h4 class="thr-answered-item"><%= group[:item] %></h4>
+<% end %><ul class="thr-opts thr-answered-opts"><% group[:options].each do |option| %><li<% if option[:chosen] %> class="is-chosen"<% end %>><% if option[:chosen] %><span class="thr-mtag is-chosen">&#x2714; chosen</span> <% end %><b><%= option[:label] %></b><% if option[:recommended] %> <span class="thr-mtag">recommended</span><% end %> <span class="thr-effect"><%= option[:effect] %><% unless option[:cost].empty? %> (cost: <%= option[:cost] %>)<% end %></span><% unless option[:shot].empty? %><div class="thr-shot"><%== option[:shot] %></div><% end %></li>
+<% end %></ul>
+<% end %></section>

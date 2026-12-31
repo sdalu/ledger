@@ -188,6 +188,12 @@
   .thr-choice { display: flex; gap: var(--space-xs); align-items: flex-start; padding: var(--space-xs); border: 1px solid var(--rule); border-radius: var(--radius); font-weight: 400 !important; font-size: var(--text-s) !important; color: var(--ink); }
   .thr-choice input { margin-block-start: 0.2rem; }
   .thr-effect { color: var(--muted); font-size: var(--text-xs); }
+  /* an answered question: the chosen option is marked by a word, a check and a heavier edge, not by colour alone */
+  .thr-answered { display: grid; gap: var(--space-xs); }
+  .thr-answered > * { margin: 0; }
+  .thr-answered-item { font-size: var(--text-s); }
+  .thr-answered-opts li { padding: var(--space-xs); border: 1px solid var(--rule); border-radius: var(--radius); overflow-wrap: anywhere; &.is-chosen { border: 2px solid var(--accent); background: var(--inset); } }
+  .thr-mtag.is-chosen { border-color: var(--accent); color: var(--ink); font-weight: 600; }
   .thr-treeform { display: grid; gap: var(--space-xs); &[hidden] { display: none; } }
   .thr-tkind[hidden] { display: none; }
   .thr-pickup { padding: var(--space-s); border: 1px solid var(--ask); border-radius: var(--radius); }
